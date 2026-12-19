@@ -1,0 +1,26 @@
+<!--
+  Status-bar / notification variant of the Dolby Music mark.
+
+  Notification small icons are silhouettes: Android drops colour and keeps the
+  alpha channel, so the fill is opaque white. The group scales the 240x160 art
+  down to a 16-unit box centred in the 24x24 canvas, leaving a comfortable
+  margin on every side.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.090909"
+        android:scaleY="0.090909"
+        android:translateX="1.091"
+        android:translateY="4.727">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M32,32 H72 A48,48 0 0 1 72,128 H32 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M208,32 H168 A48,48 0 0 0 168,128 H208 Z" />
+    </group>
+</vector>

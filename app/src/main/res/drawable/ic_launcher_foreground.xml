@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!--
+      Dolby Music mark. The 240x160 art is centred in the square canvas and
+      scaled so it fills about 59% of the width, leaving generous clear space
+      around it and staying inside the adaptive-icon safe zone.
+    -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M212,348.36 H348.36 A163.64,163.64 0 0 1 348.36,675.64 H212 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.6"
+        android:pathData="M812,348.36 H675.64 A163.64,163.64 0 0 0 675.64,675.64 H812 Z" />
+</vector>

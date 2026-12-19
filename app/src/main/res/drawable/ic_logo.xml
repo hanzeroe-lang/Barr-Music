@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="18dp"
+    android:viewportWidth="240"
+    android:viewportHeight="160">
+    <!-- Dolby Music mark: the white D and its dimmer mirror on black. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M32,32 H72 A48,48 0 0 1 72,128 H32 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.6"
+        android:pathData="M208,32 H168 A48,48 0 0 0 168,128 H208 Z" />
+</vector>
