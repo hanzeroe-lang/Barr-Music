@@ -79,13 +79,9 @@ object AppUpdateChecker {
     private var activeCall: Call? = null
 
     /**
-     * Where releases are published. The repo is moving to the TeamBitChord
-     * organization, from v1.12 on; until the move, the new repo doesn't exist
-     * and answers 404, and the old one still has the releases. GitHub sends a
-     * transferred repo's old address on to its new one, so after the move both
-     * may answer with the same releases. Either way the newest version wins.
+     * Where Dolby Music releases are published.
      */
-    private val RELEASE_REPOS = listOf("Dolby-Music/Dolby-Music")
+    private val RELEASE_REPOS = listOf("hanzeroe-lang/dolby-music")
 
     private fun releasesUrl(repo: String) = "https://api.github.com/repos/$repo/releases"
     private fun latestReleaseUrl(repo: String) = "${releasesUrl(repo)}/latest"
@@ -273,12 +269,15 @@ object AppUpdateChecker {
             .orEmpty()
 
         supportedAbis.forEach { abi ->
-            apks.firstOrNull { it.name.substringBeforeLast('.').endsWith("_$abi", ignoreCase = true) }
-                ?.let { return it }
+            apks.firstOrNull {
+                val n = it.name.lowercase()
+                n.contains("_${abi.lowercase()}") || n.contains("-${abi.lowercase()}")
+            }?.let { return it }
         }
         return apks.firstOrNull { asset ->
-            asset.name.substringBeforeLast('.').substringAfter(prefix).none { it == '_' }
-        }
+            val n = asset.name.lowercase()
+            n.contains("universal") || asset.name.substringBeforeLast('.').substringAfter(prefix).none { it == '_' }
+        } ?: apks.firstOrNull()
     }
 
     /**
@@ -315,7 +314,7 @@ object AppUpdateChecker {
         _download.value = DownloadState.Downloading(0f)
 
         val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
-        val target = File(dir, "bitchord-${info.version}.apk")
+        val target = File(dir, "dolbymusic-${info.version}.apk")
         val partial = File(dir, target.name + PARTIAL_SUFFIX)
         // Drop anything that isn't this version's partial download.
         dir.listFiles()?.forEach { if (it != partial) it.delete() }
