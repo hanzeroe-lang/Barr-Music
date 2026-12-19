@@ -502,7 +502,7 @@ private fun artworkPageSurface(
                 reduceDynamicBlur || hazeState == null -> Modifier.background(container)
                 else -> Modifier.optimizedHazeEffect(
                     state = hazeState,
-                    style = HazeMaterials.regular(container),
+                    style = HazeMaterials.thin(container.copy(alpha = 0.70f)),
                 )
             },
         )

@@ -5852,7 +5852,11 @@ class PlaybackService : MediaLibraryService() {
             }
             val better = withContext(Dispatchers.IO) {
                 QualityUpgrade.lookAgain(mediaId, playingSeconds)
-            } ?: return@launch
+            }
+            if (better == null) {
+                NerdStats.onLosslessRaceEnd(mediaId)
+                return@launch
+            }
             try {
                 swapIn(mediaId, better)
             } finally {
