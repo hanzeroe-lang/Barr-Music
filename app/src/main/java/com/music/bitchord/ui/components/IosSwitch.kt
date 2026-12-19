@@ -133,7 +133,7 @@ fun IosSwitch(
                 }
                 .size(ThumbWidth, ThumbHeight)
                 .shadow(2.dp, CircleShape)
-                .background(Color.White, CircleShape),
+                .background(if (checked) Color.Black else Color.White, CircleShape),
         )
     }
 }

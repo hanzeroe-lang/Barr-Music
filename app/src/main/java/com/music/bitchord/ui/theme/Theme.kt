@@ -25,7 +25,7 @@ import com.music.bitchord.data.settings.AppFont
 val AccentRed = Color(0xFFFA2D48)
 
 // Dolby Music accent, used for selected navigation and brand marks.
-val Emerald = Color(0xFF10A45A)
+val Emerald = Color.White
 
 private val DarkColors = darkColorScheme(
     primary = Emerald,
@@ -131,6 +131,25 @@ private val LegacyTypography = Typography(
  * Vazirmatn for Persian UI, where SF Pro Display lacks Arabic-script glyphs.
  * Letter spacing stays at 0 so cursive Persian letters stay joined cleanly.
  */
+val SpotifyMix = FontFamily(
+    Font(R.font.spotify_mix_regular, FontWeight.W400),
+    Font(R.font.spotify_mix_regular, FontWeight.W500),
+    Font(R.font.spotify_mix_medium, FontWeight.W600),
+    Font(R.font.spotify_mix_bold, FontWeight.W700),
+    Font(R.font.spotify_mix_extrabold, FontWeight.W800),
+)
+
+private val SpotifyMixTypography = Typography(
+    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.4).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.3).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.2).sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.1).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = 0.0.sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, letterSpacing = 0.1.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.15.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.15.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.2.sp),
+).withFamily(SpotifyMix)
 val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_regular, FontWeight.W400),
     Font(R.font.vazirmatn_medium, FontWeight.W500),
@@ -182,6 +201,7 @@ fun BitChordTheme(
         typography = when {
             isPersian -> VazirmatnTypography
             font == AppFont.LEGACY -> LegacyTypography
+            font == AppFont.SPOTIFY_MIX -> SpotifyMixTypography
             else -> BitChordTypography
         },
         content = content,

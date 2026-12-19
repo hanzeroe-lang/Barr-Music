@@ -2418,21 +2418,19 @@ private fun PlayerTheme.description(): String = stringResource(
 )
 
 @Composable
-private fun AppFont.localizedLabel(): String = stringResource(
-    when (this) {
-        AppFont.DEFAULT -> R.string.font_default
-        AppFont.LEGACY -> R.string.font_legacy
-    },
-)
+private fun AppFont.localizedLabel(): String = when (this) {
+    AppFont.SPOTIFY_MIX -> "Spotify Mix"
+    AppFont.DEFAULT -> stringResource(R.string.font_default)
+    AppFont.LEGACY -> stringResource(R.string.font_legacy)
+}
 
 /** The typeface each [AppFont] sets, named under its label. */
 @Composable
-private fun AppFont.description(): String = stringResource(
-    when (this) {
-        AppFont.DEFAULT -> R.string.font_default_subtitle
-        AppFont.LEGACY -> R.string.font_legacy_subtitle
-    },
-)
+private fun AppFont.description(): String = when (this) {
+    AppFont.SPOTIFY_MIX -> "Spotify Mix typeface"
+    AppFont.DEFAULT -> stringResource(R.string.font_default_subtitle)
+    AppFont.LEGACY -> stringResource(R.string.font_legacy_subtitle)
+}
 
 @Composable
 private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(

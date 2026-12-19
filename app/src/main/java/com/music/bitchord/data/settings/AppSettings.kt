@@ -117,7 +117,7 @@ enum class BitPerfectMode {
 enum class SpatialAudioMode(val label: String, val detail: String) {
     ENHANCED("Enhanced", "Wider stage with balanced clarity"),
     ATMOS("Dolby Atmos", "Deeper 3D wrap-around, more immersive"),
-    SURROUND("Dolby Music Surround-Sound", "Apple-like 3D depth: layered, crisp, immersive"),
+    SURROUND("Spatial Audio", "Apple-like 3D depth: layered, crisp, immersive"),
 }
 
 enum class SpatialDirection(val label: String) {
@@ -157,7 +157,7 @@ enum class ThemeMode(val label: String) {
  * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
  * app shipped with before that, every weight its own and spaced tight.
  */
-enum class AppFont { DEFAULT, LEGACY }
+enum class AppFont { DEFAULT, LEGACY, SPOTIFY_MIX }
 
 /**
  * Which of the equaliser's two tabs is driving the sound.
