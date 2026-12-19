@@ -384,6 +384,7 @@ fun SettingsScreen(
     ) {
         showPerformanceConfirmation = true
     }
+    var showUploadDialog by remember { mutableStateOf(false) }
     val localMusicFolderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { folder ->
@@ -1684,6 +1685,15 @@ fun SettingsScreen(
                     )
                 }
             }
+            row("Upload a song", "upload", "import", "local") {
+                SettingsRow(
+                    icon = SfIcons.FileUpload,
+                    title = "Upload a song",
+                    subtitle = "Add your own audio file with cover, lyrics, and metadata",
+                    onClick = { showUploadDialog = true },
+                )
+            }
+            if (showUploadDialog) LocalUploadDialog(onDismiss = { showUploadDialog = false })
             val filterNonMusicAudioTitle = stringResource(R.string.filter_non_music_audio)
             row(filterNonMusicAudioTitle, "podcast", "recording") {
                 SettingsRow(

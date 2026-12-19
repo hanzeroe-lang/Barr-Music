@@ -688,7 +688,7 @@ private fun HomeTitle(
             Icon(
                 painter = painterResource(Res.drawable.ic_logo),
                 contentDescription = null,
-                tint = Color(0xFF34C759),
+                tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .height(logoHeight)
                     .aspectRatio(LOGO_ASPECT),

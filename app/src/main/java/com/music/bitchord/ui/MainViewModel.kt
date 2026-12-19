@@ -2791,6 +2791,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return UiState.Success(rows)
     }
 
+    private fun localUploadSearchResults(query: String): List<SearchResult> {
+        val q = query.trim().lowercase()
+        if (q.isBlank()) return emptyList()
+        return com.music.bitchord.data.local.LocalUploadStore.songs().filter {
+            it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) || (it.albumName ?: "").lowercase().contains(q)
+        }.map { SearchResult.Track(it) }
+    }
     private fun searchResultKey(row: SearchResult): String = when (row) {
         is SearchResult.TopTrack -> "v:${row.song.videoId}"
         is SearchResult.Track -> "v:${row.song.videoId}"
