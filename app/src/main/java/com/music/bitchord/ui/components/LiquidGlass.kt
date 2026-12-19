@@ -98,7 +98,7 @@ private const val FROST_RESOLUTION_SCALE = 0.25f
  * its edge from [Highlight], and this is that edge for everything that does not.
  */
 internal val GLASS_EDGE_WIDTH = 0.5.dp
-internal val GLASS_EDGE_COLOR = Color.White.copy(alpha = 0.18f)
+internal val GLASS_EDGE_COLOR = Color.White.copy(alpha = 0.14f)
 
 /**
  * Icon and label colour for content sitting on a glass surface.
@@ -161,7 +161,7 @@ fun Modifier.lightweightLiquidGlass(
             if (useGlass) {
                 HighlightElement(
                     shapeProvider = shapeProvider,
-                    highlight = { Highlight(width = 0.8f.dp, blurRadius = 0.12f.dp, alpha = 1f) },
+                    highlight = { Highlight(width = 0.6f.dp, blurRadius = 0.22f.dp, alpha = 0.85f) },
                 )
             } else {
                 Modifier
@@ -186,7 +186,7 @@ fun Modifier.liquidGlassRim(shape: CornerBasedShape): Modifier {
     return then(
         HighlightElement(
             shapeProvider = shapeProvider,
-            highlight = { Highlight(width = 0.8f.dp, blurRadius = 0.12f.dp, alpha = 1f) },
+            highlight = { Highlight(width = 0.6f.dp, blurRadius = 0.22f.dp, alpha = 0.85f) },
         ),
     )
 }
@@ -254,7 +254,7 @@ fun Modifier.liquidGlass(
                 )
             }
         },
-        highlight = { Highlight(width = 0.8f.dp, blurRadius = 0.12f.dp, alpha = 1f) },
+        highlight = { Highlight(width = 0.6f.dp, blurRadius = 0.22f.dp, alpha = 0.85f) },
         shadow = { Shadow.Default },
         onDrawSurface = {
             drawRect(color = surfaceTintColor, size = size)

@@ -29,26 +29,24 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     private var sampleRate: Int = 0
     private var channelCount: Int = 0
 
-    // Crossfeed / spatial delays
     private var delayL = FloatArray(0)
     private var delayR = FloatArray(0)
     private var d1 = 0
     private var d2 = 0
     private var d3 = 0
     private var d4 = 0
-    // Room/early reflection taps
     private var roomL = FloatArray(0)
     private var roomR = FloatArray(0)
     private var r1 = 0
     private var r2 = 0
+    private var r3 = 0
 
-    // Simple filter states
     private var lpBassL = 0f
     private var lpBassR = 0f
-    private var lpAirL = 0f
-    private var lpAirR = 0f
-    private var apL = 0f
-    private var apR = 0f
+    private var ap1L = 0f
+    private var ap1R = 0f
+    private var ap2L = 0f
+    private var ap2R = 0f
 
     private val limiter = PeakLimiter()
 
@@ -63,28 +61,29 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             return
         }
         fun ms(m: Float) = (sampleRate * m / 1000f).roundToInt().coerceAtLeast(1)
-        val maxDelay = ms(28f)
+        val maxDelay = ms(36f)
         if (delayL.size != maxDelay) {
             delayL = FloatArray(maxDelay)
             delayR = FloatArray(maxDelay)
         }
-        val roomSize = ms(60f)
+        val roomSize = ms(90f)
         if (roomL.size != roomSize) {
             roomL = FloatArray(roomSize)
             roomR = FloatArray(roomSize)
         }
         d1 = 0
-        d2 = ms(7f) % delayL.size
-        d3 = ms(13f) % delayL.size
-        d4 = ms(21f) % delayL.size
+        d2 = ms(9f) % delayL.size
+        d3 = ms(18f) % delayL.size
+        d4 = ms(31f) % delayL.size
         r1 = ms(23f) % roomL.size
-        r2 = ms(41f) % roomL.size
+        r2 = ms(47f) % roomL.size
+        r3 = ms(71f) % roomL.size
         onFlush()
     }
 
     private fun resetState() {
-        d1 = 0; d2 = 0; d3 = 0; d4 = 0; r1 = 0; r2 = 0
-        lpBassL = 0f; lpBassR = 0f; lpAirL = 0f; lpAirR = 0f; apL = 0f; apR = 0f
+        d1 = 0; d2 = 0; d3 = 0; d4 = 0; r1 = 0; r2 = 0; r3 = 0
+        lpBassL = 0f; lpBassR = 0f; ap1L = 0f; ap1R = 0f; ap2L = 0f; ap2R = 0f
     }
 
     fun process(block: AudioBlock) {
@@ -102,57 +101,49 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         }
     }
 
-    // Returns processed pair
     private fun processSample(left: Float, right: Float): Pair<Float, Float> {
-        // Bass anchor: lowpass extract, keep centered.
-        lpBassL += 0.060f * (left - lpBassL)
-        lpBassR += 0.060f * (right - lpBassR)
+        // Bass anchor: lowpass extract, keep centered/solid.
+        lpBassL += 0.055f * (left - lpBassL)
+        lpBassR += 0.055f * (right - lpBassR)
         val bass = (lpBassL + lpBassR) * 0.5f
         val midL = left - lpBassL
         val midR = right - lpBassR
 
-        // Vocal/front presence: center mid energy slightly boosted.
+        // Front/center presence (vocals) + wide sides (instruments/ambience).
         val center = (midL + midR) * 0.5f
         val side = (midL - midR) * 0.5f
+        val wideL = center * 0.88f + side * 2.20f
+        val wideR = center * 0.88f - side * 2.20f
 
-        // Widen side/instruments into a hemispherical stage.
-        val wideL = center * 0.95f + side * 1.75f
-        val wideR = center * 0.95f - side * 1.75f
+        // Two-stage all-pass decorrelation for a larger, less "mono" stage.
+        val c1 = 0.22f
+        val c2 = -0.18f
+        val y1L = c1 * wideL + ap1L; ap1L = wideL - c1 * y1L
+        val y1R = c1 * wideR + ap1R; ap1R = wideR - c1 * y1R
+        val y2L = c2 * y1L + ap2L; ap2L = y1L - c2 * y2L
+        val y2R = c2 * y1R + ap2R; ap2R = y1R - c2 * y2R
+        val decorL = wideL * 0.60f + y2L * 0.40f
+        val decorR = wideR * 0.60f + y2R * 0.40f
 
-        // Decorrelate highs a bit for wrap-around feel.
-        val apCoef = 0.28f
-        val decL = apCoef * wideL + apL - apCoef * (apCoef * wideL + apL)
-        apL = wideL
-        val decR = apCoef * wideR + apR - apCoef * (apCoef * wideR + apR)
-        apR = wideR
-        val airLsrc = wideL * 0.72f + decL * 0.28f
-        val airRsrc = wideR * 0.72f + decR * 0.28f
-        lpAirL += 0.45f * (airLsrc - lpAirL)
-        lpAirR += 0.45f * (airRsrc - lpAirR)
-
-        // Write to delay lines.
-        delayL[d1] = airLsrc
-        delayR[d1] = airRsrc
+        delayL[d1] = decorL
+        delayR[d1] = decorR
 
         fun tap(buf: FloatArray, idx: Int): Float = buf[idx]
-        val l7 = tap(delayL, d2)
-        val r7 = tap(delayR, d2)
-        val l13 = tap(delayL, d3)
-        val r13 = tap(delayR, d3)
-        val l21 = tap(delayL, d4)
-        val r21 = tap(delayR, d4)
+        val lA = tap(delayL, d2); val rA = tap(delayR, d2)
+        val lB = tap(delayL, d3); val rB = tap(delayR, d3)
+        val lC = tap(delayL, d4); val rC = tap(delayR, d4)
 
-        // Crossfeed delayed opposite channels (far-ear simulation).
-        val crossL = (r7 * 0.16f + r13 * 0.10f + r21 * 0.06f)
-        val crossR = (l7 * 0.16f + l13 * 0.10f + l21 * 0.06f)
+        // Crossfeed delayed opposite channels (ear-to-ear / wrap-around).
+        val crossL = rA * 0.20f + rB * 0.14f + rC * 0.08f
+        val crossR = lA * 0.20f + lB * 0.14f + lC * 0.08f
 
-        // Early reflections / room depth.
-        val reflLIn = airLsrc * 0.18f + roomL[r2] * 0.12f
-        val reflRIn = airRsrc * 0.18f + roomR[r2] * 0.12f
-        roomL[r1] = reflLIn
-        roomR[r1] = reflRIn
-        val roomOutL = roomL[r2] * 0.20f + roomR[r2] * 0.06f
-        val roomOutR = roomR[r2] * 0.20f + roomL[r2] * 0.06f
+        // Early reflections for depth (hemispheric room feel).
+        val reflInL = decorL * 0.16f + roomL[r3] * 0.10f + roomR[r2] * 0.04f
+        val reflInR = decorR * 0.16f + roomR[r3] * 0.10f + roomL[r2] * 0.04f
+        roomL[r1] = reflInL
+        roomR[r1] = reflInR
+        val roomOutL = roomL[r2] * 0.18f + roomR[r3] * 0.08f
+        val roomOutR = roomR[r2] * 0.18f + roomL[r3] * 0.08f
 
         d1 = (d1 + 1) % delayL.size
         d2 = (d2 + 1) % delayL.size
@@ -160,20 +151,15 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         d4 = (d4 + 1) % delayL.size
         r1 = (r1 + 1) % roomL.size
         r2 = (r2 + 1) % roomL.size
+        r3 = (r3 + 1) % roomL.size
 
-        // Mix: centered bass + widened mids + crossfeed + room, then tame peaks.
-        var outL = bass * 0.92f + wideL * 0.62f + crossL + roomOutL
-        var outR = bass * 0.92f + wideR * 0.62f + crossR + roomOutR
-
-        // gentle presence lift for center (vocals) without making it harsh
-        outL += center * 0.10f
-        outR += center * 0.10f
+        // Final mix: anchored bass + front vocals + wide instruments + crossfeed + room.
+        var outL = bass * 0.90f + decorL * 0.58f + center * 0.12f + crossL + roomOutL
+        var outR = bass * 0.90f + decorR * 0.58f + center * 0.12f + crossR + roomOutR
 
         val peak = max(abs(outL), abs(outR))
         val g = if (peak > 0.98f) 0.98f / peak else 1.0f
-        outL *= g
-        outR *= g
-        return outL to outR
+        return (outL * g) to (outR * g)
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {

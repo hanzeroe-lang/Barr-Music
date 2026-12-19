@@ -2661,6 +2661,7 @@ fun NowPlayingScreen(
                                         value = { volume.level.value },
                                         onValueChange = onVolumeChange,
                                         onValueChangeFinished = onVolumeChangeFinished,
+                                        interactionEnabled = !lockVolumeBar,
                                     )
                                 }
                             },
@@ -4740,6 +4741,7 @@ fun NowPlayingScreen(
                             value = { volume.level.value },
                             onValueChange = onVolumeChange,
                             onValueChangeFinished = onVolumeChangeFinished,
+                            interactionEnabled = !lockVolumeBar,
                         )
                         // The volume slider already has 13dp below its drawn track.
                         // Balance that invisible inset with the caption gap below the icons.

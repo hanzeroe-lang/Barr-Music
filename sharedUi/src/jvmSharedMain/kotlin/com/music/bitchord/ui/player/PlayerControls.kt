@@ -745,6 +745,7 @@ internal fun VolumeRow(
     value: () -> Float,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
+    interactionEnabled: Boolean = true,
 ) {
     val chrome = LocalPlayerChrome.current
     Row(
@@ -769,6 +770,7 @@ internal fun VolumeRow(
             vibrant = ink != null,
             activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
             inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
+            interactionEnabled = interactionEnabled,
         )
         Spacer(Modifier.width(10.dp))
         Icon(
