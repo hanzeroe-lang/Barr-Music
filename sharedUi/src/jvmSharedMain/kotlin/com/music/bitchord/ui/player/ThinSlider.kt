@@ -36,6 +36,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -104,6 +105,7 @@ fun ThinSlider(
      * are — see [vibrantChrome]. The colours are then the dodge's ink.
      */
     vibrant: Boolean = false,
+    interactionEnabled: Boolean = true,
 ) {
     var dragging by remember { mutableStateOf(false) }
     val height by animateDpAsState(
@@ -161,7 +163,8 @@ fun ThinSlider(
             // One gesture loop for both taps and drags. Two separate detectors
             // — a drag one plus a tap one — meant taps never landed: the drag
             // detector took the pointer and a tap has no drag to report.
-            .pointerInput(Unit) {
+            .pointerInput(interactionEnabled) {
+                if (!interactionEnabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dragging = true
@@ -249,14 +252,20 @@ fun ThinSlider(
             val filled = size.width * fraction * fillFactor
             if (filled > 0f) {
                 val alpha = if (dragging) activeColor.alpha else mixPulse?.alpha(activeColor.alpha) ?: activeColor.alpha
+                val filledW = filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width)
                 drawRoundRect(
                     color = activeColor.copy(alpha = alpha),
-                    size = Size(
-                        filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width),
-                        size.height,
-                    ),
+                    size = Size(filledW, size.height),
                     cornerRadius = radius,
                 )
+                // Apple Music-style: progress edge is flat, not rounded.
+                if (filledW > size.height / 2f && filledW < size.width - 1f) {
+                    drawRect(
+                        color = activeColor.copy(alpha = alpha),
+                        topLeft = Offset(filledW - size.height / 2f, 0f),
+                        size = Size(size.height / 2f, size.height),
+                    )
+                }
             }
         }
         // Composed only while switching or mixing. The infinite animation therefore costs no

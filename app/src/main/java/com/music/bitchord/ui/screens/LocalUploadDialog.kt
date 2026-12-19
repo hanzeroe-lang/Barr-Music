@@ -1,4 +1,4 @@
-package com.music.bitchord.ui.screens
+﻿package com.music.bitchord.ui.screens
 
 import android.content.Context
 import android.net.Uri
@@ -8,10 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -32,9 +29,11 @@ import androidx.compose.ui.unit.dp
 import com.music.bitchord.data.LocalGroups
 import com.music.bitchord.data.local.LocalUpload
 import com.music.bitchord.data.local.LocalUploadStore
-import com.music.bitchord.data.model.ArtistRef
+import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun LocalUploadDialog(onDismiss: () -> Unit) {
@@ -50,7 +49,6 @@ fun LocalUploadDialog(onDismiss: () -> Unit) {
     var quality by remember { mutableStateOf("HIGH") }
     var linkArtist by remember { mutableStateOf(true) }
     var linkAlbum by remember { mutableStateOf(true) }
-    var coverIsVideo by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -61,11 +59,7 @@ fun LocalUploadDialog(onDismiss: () -> Unit) {
         }
     }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            coverUri = uri
-            val type = context.contentResolver.getType(uri).orEmpty()
-            coverIsVideo = type.startsWith("video/") || type == "image/gif"
-        }
+        if (uri != null) coverUri = uri
     }
 
     AlertDialog(
@@ -75,7 +69,7 @@ fun LocalUploadDialog(onDismiss: () -> Unit) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { audioPicker.launch(arrayOf("audio/*")) }) { Text(if (audioUri == null) "Choose audio" else "Audio selected") }
-                    TextButton(onClick = { coverPicker.launch(arrayOf("image/*", "video/*")) }) { Text(if (coverUri == null) "Choose cover" else "Cover selected") }
+                    TextButton(onClick = { coverPicker.launch(arrayOf("image/*")) }) { Text(if (coverUri == null) "Choose cover image" else "Cover selected") }
                 }
                 OutlinedTextField(title, { title = it }, label = { Text("Song name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(artist, { artist = it }, label = { Text("Artist(s), comma separated") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -92,7 +86,7 @@ fun LocalUploadDialog(onDismiss: () -> Unit) {
                     FilterChip(selected = linkAlbum, onClick = { linkAlbum = !linkAlbum }, label = { Text("Link album") })
                 }
                 OutlinedTextField(lyrics, { lyrics = it }, label = { Text("Paste lyrics (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
-                if (coverIsVideo) Text("Animated cover selected. A still frame is used in lists.", style = MaterialTheme.typography.bodySmall)
+                Text("Saved to Library → Personal Music. Still images only.", style = MaterialTheme.typography.bodySmall)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
@@ -104,7 +98,19 @@ fun LocalUploadDialog(onDismiss: () -> Unit) {
                 scope.launch {
                     runCatching {
                         val audioName = LocalUploadStore.importAudio(context, a, title)
-                        val cover = coverUri?.let { LocalUploadStore.importCover(context, it) }
+                        val coverName = coverUri?.let { uri ->
+                            withContext(Dispatchers.IO) {
+                                val ext = (context.contentResolver.getType(uri)?.substringAfterLast('/') ?: "jpg")
+                                    .let { if (it == "jpeg") "jpg" else it }
+                                    .takeIf { it in listOf("jpg", "png", "webp") } ?: "jpg"
+                                val name = "cover_${UUID.randomUUID()}.$ext"
+                                val dir = File(context.filesDir, "local_uploads").also { it.mkdirs() }
+                                context.contentResolver.openInputStream(uri)!!.use { input ->
+                                    File(dir, name).outputStream().use { out -> input.copyTo(out) }
+                                }
+                                name
+                            }
+                        }
                         val names = LocalUploadStore.buildArtistRefs(artist)
                         val upload = LocalUpload(
                             id = UUID.randomUUID().toString(),
@@ -114,16 +120,18 @@ fun LocalUploadDialog(onDismiss: () -> Unit) {
                             albumName = album.trim().ifBlank { null },
                             albumId = if (linkAlbum && album.isNotBlank()) null else album.trim().takeIf { it.isNotBlank() }?.let { LocalGroups.albumPageId("local:uploads", it) },
                             audioFileName = audioName,
-                            coverFileName = cover?.first,
-                            posterFileName = cover?.first,
-                            coverIsVideo = cover?.second == true,
+                            coverFileName = coverName,
+                            posterFileName = coverName,
+                            coverIsVideo = false,
                             explicit = explicit,
                             quality = quality,
                             lyricsText = lyrics.trim().ifBlank { null },
+                            linkArtist = linkArtist,
+                            linkAlbum = linkAlbum,
                         )
                         LocalUploadStore.add(upload)
                     }.onSuccess { onDismiss() }
-                        .onFailure { error = it.message ?: "Could not import song."; busy = false }
+                        .onFailure { e -> error = e.message ?: "Could not import song."; busy = false }
                 }
             }) { Text(if (busy) "Saving..." else "Save") }
         },

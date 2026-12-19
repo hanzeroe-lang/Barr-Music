@@ -488,7 +488,7 @@ object AppSettings {
     val karaokeEnabled = MutableStateFlow(false)
 
     /** Karaoke offered at all (Settings, in beta): without it the lyrics view has no mic. */
-    val karaokeFeature = MutableStateFlow(false)
+    val karaokeFeature = MutableStateFlow(true)
 
     /** Karaoke's four levels (vocals, drums, bass, other), 1 as recorded and 0 as much out as the stems find. */
     val karaokeMix = MutableStateFlow(com.music.bitchord.ui.player.KaraokeMix())
@@ -546,6 +546,7 @@ object AppSettings {
 
     /** Hides the volume slider on the main player, leaving the rest of the layout to reflow. */
     val hideVolumeBar = MutableStateFlow(false)
+    val lockVolumeBar = MutableStateFlow(false)
 
     /** Hides the drag handle at the top of the main player; dragging down still closes it. */
     val hidePlayerHandle = MutableStateFlow(false)
@@ -1285,6 +1286,7 @@ object AppSettings {
         )
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, true)
         hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
+        lockVolumeBar.value = prefs.getBoolean(KEY_LOCK_VOLUME_BAR, false)
         hidePlayerHandle.value = prefs.getBoolean(KEY_HIDE_PLAYER_HANDLE, false)
         hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
         hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, true)
@@ -1298,7 +1300,7 @@ object AppSettings {
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
         homeSpeedDial.value = prefs.getBoolean(KEY_HOME_SPEED_DIAL, false)
-        karaokeFeature.value = prefs.getBoolean(KEY_KARAOKE_FEATURE, false)
+        karaokeFeature.value = prefs.getBoolean(KEY_KARAOKE_FEATURE, true)
         hideHomeChips.value = prefs.getBoolean(KEY_HIDE_HOME_CHIPS, false)
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
         homeLayout.value = prefs.getString(KEY_HOME_LAYOUT, null)
@@ -1787,6 +1789,11 @@ object AppSettings {
     fun setStopOnTaskRemoved(value: Boolean) {
         stopOnTaskRemoved.value = value
         prefs.edit().putBoolean(KEY_STOP_ON_TASK_REMOVED, value).apply()
+    }
+
+    fun setLockVolumeBar(value: Boolean) {
+        lockVolumeBar.value = value
+        prefs.edit().putBoolean(KEY_LOCK_VOLUME_BAR, value).apply()
     }
 
     fun setHideVolumeBar(value: Boolean) {
@@ -2776,6 +2783,7 @@ object AppSettings {
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"
     private const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
+    private const val KEY_LOCK_VOLUME_BAR = "lock_volume_bar"
     private const val KEY_HIDE_PLAYER_HANDLE = "hide_player_handle"
     private const val KEY_HIDE_STATUS_BAR_IN_PLAYER = "hide_status_bar_in_player"
     private const val KEY_HIDE_SONG_STATUS = "hide_song_status"

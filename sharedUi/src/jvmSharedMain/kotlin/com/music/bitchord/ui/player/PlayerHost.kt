@@ -300,6 +300,8 @@ interface PlayerSettingsSource {
     val hideLyricsPreview: StateFlow<Boolean>
     val showQueueHistory: StateFlow<Boolean>
     val hideVolumeBar: StateFlow<Boolean>
+    /** Locks the volume slider so swipes don't change volume; device buttons still update it. */
+    val lockVolumeBar: StateFlow<Boolean>
     /** Hides the drag handle at the top of the main player. */
     val hidePlayerHandle: StateFlow<Boolean>
     /** Hide the device status bar while the player is up. Always false where there is none. */

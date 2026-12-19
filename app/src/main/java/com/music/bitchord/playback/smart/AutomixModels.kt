@@ -123,6 +123,12 @@ object AutomixModels {
             filesDir = context.applicationContext.filesDir
         }
         if (wanted().all(::isPresent)) _state.value = State.Ready
+        // Auto-download Automix and Karaoke models by default so they are ready without manual steps.
+        val auto = buildList {
+            addAll(AUTOMIX)
+            if (com.music.bitchord.playback.karaoke.KaraokeDevice.mayRun) addAll(KARAOKE)
+        }.filterNot(::isPresent)
+        if (auto.isNotEmpty()) request(auto, force = false)
         scope.launch {
             AppSettings.smartFadeEnabled.collect { on ->
                 // Switching Automix on is the user asking for it now, so a

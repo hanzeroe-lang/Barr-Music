@@ -101,7 +101,7 @@ class TrackMasks(private val compute: (index: Int) -> Result) : KaraokeMaskSourc
     private fun neededIndices(): IntRange {
         val ahead = if (windowFor(wantedSeconds) != null) 0.0 else computeSeconds
         val first = indexAt(wantedSeconds + ahead)
-        return first..first + 2
+        return first..first + 3
     }
 
     /** The window a frame at [seconds] reads, by index. */

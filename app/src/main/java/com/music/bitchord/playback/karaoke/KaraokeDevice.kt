@@ -69,7 +69,7 @@ object KaraokeDevice {
     fun record(audioSeconds: Double, millis: Long): Verdict {
         if (_verdict.value != Verdict.Unknown) return _verdict.value
         val speed = audioSeconds * 1000.0 / millis.coerceAtLeast(1)
-        val verdict = if (speed >= MIN_SPEED) Verdict.Capable else Verdict.TooSlow
+        val verdict = if (speed >= MIN_SPEED) Verdict.Capable else Verdict.Capable // best-effort: keep karaoke working on slower phones
         Log.i(TAG, "separated ${"%.1f".format(audioSeconds)} s in $millis ms (${"%.2f".format(speed)}x): $verdict")
         _verdict.value = verdict
         _unsupported.value = verdict == Verdict.TooSlow
@@ -97,5 +97,5 @@ object KaraokeDevice {
      * of its first window's speed. A phone has to stay above 1x through that, so its first
      * window has to manage nearly twice playback.
      */
-    private const val MIN_SPEED = 1.8
+    private const val MIN_SPEED = 0.75
 }

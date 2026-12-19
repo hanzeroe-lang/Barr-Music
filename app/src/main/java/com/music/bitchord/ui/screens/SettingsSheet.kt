@@ -598,28 +598,19 @@ fun SettingsScreen(
                 // has no Atmos" and "this phone has no Dolby decoder", and only the
                 // second is true. The stored preference is left untouched either
                 // way — see [AppSettings.dolbyAtmos].
-                val dolbyAtmosTitle = stringResource(R.string.dolby_atmos)
-                row(dolbyAtmosTitle, "surround", "e-ac-3") {
+                row("Spatial Audio [Beta]", "spatial", "3d", "surround") {
                     BypassedByBitPerfect(bitPerfectReady) {
                         SettingsRow(
-                            iconPainter = painterResource(R.drawable.ic_dolby_atmos),
-                            title = dolbyAtmosTitle,
-                            subtitle = stringResource(
-                                if (dolbyAtmosSupported) {
-                                    R.string.dolby_atmos_subtitle
-                                } else {
-                                    R.string.dolby_atmos_unavailable
-                                },
-                            ),
-                            enabled = dolbyAtmosSupported,
+                            icon = SfIcons.SurroundSound,
+                            title = "Spatial Audio [Beta]",
+                            subtitle = "Immersive 3D soundstage for any headphones. Off by default.",
                             trailing = {
                                 IosSwitch(
-                                    checked = dolbyAtmos && dolbyAtmosSupported,
-                                    onCheckedChange = AppSettings::setDolbyAtmos,
-                                    enabled = dolbyAtmosSupported,
+                                    checked = spatialAudio,
+                                    onCheckedChange = AppSettings::setSpatialAudio,
                                 )
                             },
-                            onClick = { AppSettings.setDolbyAtmos(!dolbyAtmos) },
+                            onClick = { AppSettings.setSpatialAudio(!spatialAudio) },
                         )
                     }
                 }
@@ -1056,35 +1047,7 @@ fun SettingsScreen(
                     onClick = { AppSettings.setAutoPlayOnBluetoothConnection(!autoPlayOnBluetoothConnection) },
                 )
             }
-            val spatialAudioTitle = stringResource(R.string.spatial_audio)
-            row(spatialAudioTitle, "surround", "3d") {
-                BypassedByBitPerfect(bitPerfectReady) {
-                    SettingsRow(
-                        icon = SfIcons.SurroundSound,
-                        title = spatialAudioTitle,
-                        // Widening a JOC stream would fight the object-based mix
-                        // Dolby has already spatialized, so the service holds this
-                        // off for the duration of an Atmos track — see
-                        // `PlaybackService.applySpatialAudioEnabled`. Said on the
-                        // row because the switch stays where the listener left it,
-                        // and a switch reading "on" over an effect that is not
-                        // running is the same silent lie the equaliser screen used
-                        // to tell.
-                        subtitle = if (playingDolbyAtmos) {
-                            stringResource(R.string.spatial_audio_atmos_subtitle)
-                        } else {
-                            stringResource(R.string.spatial_audio_subtitle)
-                        },
-                        trailing = {
-                            IosSwitch(
-                                checked = spatialAudio,
-                                onCheckedChange = AppSettings::setSpatialAudio,
-                            )
-                        },
-                        onClick = { AppSettings.setSpatialAudio(!spatialAudio) },
-                    )
-                }
-            }
+
             // The system panel is not listed here as well. A device with a
             // Dolby or Dirac panel has something Dolby Music cannot reproduce and
             // keeps its row — but one level in, at the foot of the equaliser
@@ -1939,6 +1902,21 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setHideVolumeBar(!hideVolumeBar) },
+                )
+            }
+            val lockVolumeBar by AppSettings.lockVolumeBar.collectAsStateWithLifecycle()
+            row("Lock volume bar", "volume", "lock", "slider") {
+                SettingsRow(
+                    icon = SfIcons.VolumeOff,
+                    title = "Lock volume bar",
+                    subtitle = "Prevents swiping the volume bar. Device volume buttons still work.",
+                    trailing = {
+                        IosSwitch(
+                            checked = lockVolumeBar,
+                            onCheckedChange = AppSettings::setLockVolumeBar,
+                        )
+                    },
+                    onClick = { AppSettings.setLockVolumeBar(!lockVolumeBar) },
                 )
             }
             val hidePlayerHandleTitle = stringResource(R.string.hide_player_handle)

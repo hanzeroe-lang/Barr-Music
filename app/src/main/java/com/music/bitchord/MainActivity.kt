@@ -3402,6 +3402,7 @@ private fun BitChordApp(
                                 val folder = if (page.browseId.isDeviceFolder()) {
                                     val isDownloads = page.browseId == "local:downloads"
                                     val isCache = page.browseId == CACHE_FOLDER_BROWSE_ID
+                                    val isPersonalMusic = page.browseId == com.music.bitchord.data.LocalGroups.directoryPageId("local:all", "Personal Music")
                                     // The whole device: the one folder that is an offline
                                     // player in its own right, with playlists of its own
                                     // and the directories the files are kept in.
@@ -3421,7 +3422,7 @@ private fun BitChordApp(
                                         sort = folderSortOf(page.browseId),
                                         viewType = folderViewTypeOf(page.browseId),
                                         collections = downloadCollections,
-                                        selectable = isDownloads || isCache,
+                                        selectable = isDownloads || isCache || isPersonalMusic,
                                         onOpenGroup = viewModel::openLocalGroup,
                                         onGroupLongPress = { group ->
                                             openBrowseMenu(
@@ -3436,14 +3437,24 @@ private fun BitChordApp(
                                                 ),
                                             )
                                         },
-                                        onDelete = if (isDownloads) {
-                                            { selected ->
-                                                scope.launch {
-                                                    selected.forEach { song -> Downloads.delete(context, song.videoId) }
+                                        onDelete = when {
+                                            isDownloads -> {
+                                                { selected ->
+                                                    scope.launch {
+                                                        selected.forEach { song -> Downloads.delete(context, song.videoId) }
+                                                    }
                                                 }
                                             }
-                                        } else {
-                                            null
+                                            isPersonalMusic -> {
+                                                { selected ->
+                                                    scope.launch {
+                                                        selected.forEach { song -> com.music.bitchord.data.local.LocalUploadStore.remove(song.videoId.removePrefix("localupload:")) }
+                                                        viewModel.reloadLocalDetail(page.browseId)
+                                                        viewModel.loadLibrary()
+                                                    }
+                                                }
+                                            }
+                                            else -> null
                                         },
                                         onUpload = if (isDownloads &&
                                             com.music.bitchord.data.webdav.WebDavConfig.isConfigured(webdavUrl)
