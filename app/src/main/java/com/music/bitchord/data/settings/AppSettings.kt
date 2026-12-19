@@ -117,6 +117,7 @@ enum class BitPerfectMode {
 enum class SpatialAudioMode(val label: String, val detail: String) {
     ENHANCED("Enhanced", "Wider stage with balanced clarity"),
     ATMOS("Dolby Atmos", "Deeper 3D wrap-around, more immersive"),
+    SURROUND("Dolby Music Surround-Sound", "Dome-like cinema surround: crisper, clearer, sky/back separation"),
 }
 
 enum class DownloadQuality(
@@ -1339,8 +1340,8 @@ object AppSettings {
         spotifyCanvasAutoHide.value = false
         prioritizeSpotifyCanvas.value = false
         updateEffectiveSpotifyCanvasSettings()
-        signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
-        signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
+        signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, true)
+        signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "https://artistsignature.velixir.run/").orEmpty()).ifBlank { "https://artistsignature.velixir.run" }
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
         portraitCoverArt.value = prefs.getBoolean(KEY_PORTRAIT_COVER_ART, false)
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)

@@ -41,8 +41,8 @@ buildscript {
  * No "v" in the name â€” the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["bitchordVersionCode"] = 56
-extra["bitchordVersionName"] = "1.11.10"
+extra["bitchordVersionCode"] = 57
+extra["bitchordVersionName"] = "1.11.11"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",
@@ -82,6 +82,7 @@ allprojects {
     tasks.matching { it.name.startsWith("lint", ignoreCase = true) }
         .configureEach { enabled = false }
 }
+
 
 
 
