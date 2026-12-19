@@ -194,8 +194,9 @@ object LocalMediaRepository {
      * Queries MediaStore for all audio files available on the device.
      */
     suspend fun getLocalMusic(context: Context): List<Song> = withContext(Dispatchers.IO) {
+        val uploads = com.music.bitchord.data.local.LocalUploadStore.songs()
         if (!hasStoragePermission(context)) {
-            return@withContext extraLocalMusic?.invoke(context, emptyList()) ?: emptyList()
+            return@withContext extraLocalMusic?.invoke(context, uploads) ?: uploads
         }
 
         val songs = mutableListOf<Song>()
@@ -266,7 +267,8 @@ object LocalMediaRepository {
             }
         }.onFailure { Log.w(TAG, "Failed scanning device local music: ${it.message}") }
 
-        extraLocalMusic?.invoke(context, songs) ?: songs
+        val merged = (uploads + songs).distinctBy { it.videoId }
+        extraLocalMusic?.invoke(context, merged) ?: merged
     }
 
     private val AUDIO_PROJECTION = arrayOf(

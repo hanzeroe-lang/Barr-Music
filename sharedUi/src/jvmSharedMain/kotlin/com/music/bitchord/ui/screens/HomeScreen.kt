@@ -390,7 +390,7 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
     }
 }
 
-private val ChipShape = RoundedCornerShape(8.dp)
+private val ChipShape = RoundedCornerShape(50)
 private val CHIP_SPACING = 8.dp
 /** The unselected chip's fill: the page's ink, faint enough to sit on the backdrop. */
 private const val CHIP_FILL_ALPHA = 0.1f
@@ -688,7 +688,7 @@ private fun HomeTitle(
             Icon(
                 painter = painterResource(Res.drawable.ic_logo),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = Color(0xFF34C759),
                 modifier = Modifier
                     .height(logoHeight)
                     .aspectRatio(LOGO_ASPECT),

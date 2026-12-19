@@ -470,6 +470,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // on them would cost every such file the synced lyrics it got
             // before the file's own words were read at all.
             var embeddedPlain: List<LyricLine>? = null
+            // A user upload can carry its own pasted/stored lyrics text.
+            com.music.bitchord.data.local.LocalUploadStore.lyricsFor(videoId)?.let { text ->
+                val parsed = com.music.bitchord.data.lyrics.EmbeddedLyrics.linesOf(text).orEmpty()
+                if (parsed.isNotEmpty()) {
+                    _lyrics.value = parsed
+                    _lyricsSource.value = null
+                    _lyricsChecked.value = true
+                    if (com.music.bitchord.data.lyrics.EmbeddedLyrics.isSynced(parsed)) return@launch
+                    embeddedPlain = parsed
+                }
+            }
             if (localUri != null) {
                 EmbeddedLyrics.forUri(getApplication(), localUri)?.let { embedded ->
                     _lyrics.value = embedded

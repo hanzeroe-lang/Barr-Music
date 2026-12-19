@@ -157,6 +157,12 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        com.music.bitchord.data.local.LocalUploadStore.init(this)
+        // One-time migration: let uploads that never got lyrics retry.
+        if (AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)) {
+            // version bump hook already consumed elsewhere when needed; keep store open.
+        }
+        com.music.bitchord.data.local.LocalUploadStore.clearStaleTranscribeFlags()
         // The durable scrobble queue: it has to be open before the first listen
         // can be accepted, and delivery starts from the flush below.
         ScrobbleRetry.install(this)

@@ -145,11 +145,10 @@ class ReplayYear(val data: ReplayYearData) {
 
     companion object {
         /**
-         * Which year's story the button opens on [today], or null when it isn't
-         * up: only December, 1st to 31st, for the year that is ending.
+         * Which year's story the button opens. Dolby Music keeps Replay
+         * available once there is listening history for the year.
          */
-        fun yearShown(today: LocalDate): Int? =
-            if (today.month == Month.DECEMBER) today.year else null
+        fun yearShown(today: LocalDate): Int? = today.year
 
         /**
          * The song most played by [artist], other than any in [avoid].
@@ -208,7 +207,8 @@ fun rememberReplayYear(active: Boolean): ReplayYear? {
         if (!active) return@LaunchedEffect
         val shown = ReplayYear.yearShown(LocalDate.now()) ?: run { year = null; return@LaunchedEffect }
         delay(HOME_SETTLE_MS)
-        val data = ListeningStats.year(shown)
+        val primary = ListeningStats.year(shown)
+        val data = if (!primary.summary.isEmpty) primary else ListeningStats.year(shown - 1)
         year = if (data.summary.isEmpty) null else ReplayYear(data)
     }
     return year
