@@ -8730,6 +8730,15 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
+            AppSettings.spatialAudioMode.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.spatialDirection.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.spatialMotion.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
             AppSettings.loudnessNormalization.collect {
                 setupLoudness(player?.currentMediaItem?.mediaId)
             }
@@ -8801,8 +8810,26 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun applySpatialAudioEnabled() {
         val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
+        val mode = when (AppSettings.spatialAudioMode.value) {
+            com.music.bitchord.data.settings.SpatialAudioMode.ATMOS -> 1
+            com.music.bitchord.data.settings.SpatialAudioMode.SURROUND -> 2
+            else -> 0
+        }
+        val direction = when (AppSettings.spatialDirection.value) {
+            com.music.bitchord.data.settings.SpatialDirection.BACK -> 1
+            com.music.bitchord.data.settings.SpatialDirection.ABOVE -> 2
+            com.music.bitchord.data.settings.SpatialDirection.BELOW -> 3
+            else -> 0
+        }
+        val motion = AppSettings.spatialMotion.value
         spatialAudioProcessorA.enabled = enabled
         spatialAudioProcessorB.enabled = enabled
+        spatialAudioProcessorA.mode = mode
+        spatialAudioProcessorB.mode = mode
+        spatialAudioProcessorA.direction = direction
+        spatialAudioProcessorB.direction = direction
+        spatialAudioProcessorA.motion = motion
+        spatialAudioProcessorB.motion = motion
     }
 
     /**

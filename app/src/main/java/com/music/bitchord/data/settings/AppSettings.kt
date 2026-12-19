@@ -117,7 +117,14 @@ enum class BitPerfectMode {
 enum class SpatialAudioMode(val label: String, val detail: String) {
     ENHANCED("Enhanced", "Wider stage with balanced clarity"),
     ATMOS("Dolby Atmos", "Deeper 3D wrap-around, more immersive"),
-    SURROUND("Dolby Music Surround-Sound", "Dome-like cinema surround: crisper, clearer, sky/back separation"),
+    SURROUND("Dolby Music Surround-Sound", "3D dome/cinema: vocal/instrument separation, direction & motion"),
+}
+
+enum class SpatialDirection(val label: String) {
+    FRONT("In front"),
+    BACK("Behind"),
+    ABOVE("Above"),
+    BELOW("Below"),
 }
 
 enum class DownloadQuality(
@@ -451,6 +458,8 @@ object AppSettings {
     val spatialAudio = MutableStateFlow(false)
     /** Spatial processing mode: ENHANCED (current) or ATMOS (more immersive). */
     val spatialAudioMode = MutableStateFlow(SpatialAudioMode.ENHANCED)
+    val spatialDirection = MutableStateFlow(SpatialDirection.FRONT)
+    val spatialMotion = MutableStateFlow(true)
 
     /**
      * The app's own equaliser, master switch.
@@ -1256,6 +1265,8 @@ object AppSettings {
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
         spatialAudioMode.value = runCatching { SpatialAudioMode.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_MODE, null) ?: SpatialAudioMode.ENHANCED.name) }.getOrDefault(SpatialAudioMode.ENHANCED)
+        spatialDirection.value = runCatching { SpatialDirection.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_DIRECTION, null) ?: SpatialDirection.FRONT.name) }.getOrDefault(SpatialDirection.FRONT)
+        spatialMotion.value = prefs.getBoolean(KEY_SPATIAL_AUDIO_MOTION, true)
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
         equalizerMode.value = runCatching {
             EqualizerMode.valueOf(prefs.getString(KEY_EQ_MODE, null) ?: EqualizerMode.DYNAMIC.name)
@@ -1674,6 +1685,16 @@ object AppSettings {
     fun setSpatialAudioMode(value: SpatialAudioMode) {
         spatialAudioMode.value = value
         prefs.edit().putString(KEY_SPATIAL_AUDIO_MODE, value.name).apply()
+    }
+
+    fun setSpatialDirection(value: SpatialDirection) {
+        spatialDirection.value = value
+        prefs.edit().putString(KEY_SPATIAL_AUDIO_DIRECTION, value.name).apply()
+    }
+
+    fun setSpatialMotion(value: Boolean) {
+        spatialMotion.value = value
+        prefs.edit().putBoolean(KEY_SPATIAL_AUDIO_MOTION, value).apply()
     }
 
     fun setEqualizerEnabled(value: Boolean) {
@@ -2769,6 +2790,8 @@ object AppSettings {
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
     private const val KEY_SPATIAL_AUDIO_MODE = "spatial_audio_mode"
+    private const val KEY_SPATIAL_AUDIO_DIRECTION = "spatial_audio_direction"
+    private const val KEY_SPATIAL_AUDIO_MOTION = "spatial_audio_motion"
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
     private const val KEY_EQ_MODE = "equalizer_mode"
     private const val KEY_EQ_TONE_X = "equalizer_tone_x"

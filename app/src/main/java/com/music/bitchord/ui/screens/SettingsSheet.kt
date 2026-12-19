@@ -256,6 +256,8 @@ fun SettingsScreen(
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val spatialAudioMode by AppSettings.spatialAudioMode.collectAsStateWithLifecycle()
+    val spatialDirection by AppSettings.spatialDirection.collectAsStateWithLifecycle()
+    val spatialMotion by AppSettings.spatialMotion.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
@@ -635,6 +637,38 @@ fun SettingsScreen(
                                         if (selected) {
                                             Icon(SfIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                         }
+                                    }
+                                }
+
+                                if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.SURROUND) {
+                                    Text("Sound direction", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                    com.music.bitchord.data.settings.SpatialDirection.entries.forEach { dir ->
+                                        val selected = dir == spatialDirection
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .clickable { AppSettings.setSpatialDirection(dir) }
+                                                .padding(vertical = 6.dp, horizontal = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(dir.label, modifier = Modifier.weight(1f), color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                            if (selected) Icon(SfIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { AppSettings.setSpatialMotion(!spatialMotion) }
+                                            .padding(vertical = 6.dp, horizontal = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("3D motion", color = MaterialTheme.colorScheme.onSurface)
+                                            Text("Slowly circles sound around you for a cinema/dome feel", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        IosSwitch(checked = spatialMotion, onCheckedChange = AppSettings::setSpatialMotion)
                                     }
                                 }
                             }
