@@ -1,4 +1,4 @@
-﻿package com.music.bitchord.playback
+package com.music.bitchord.playback
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
@@ -71,19 +71,24 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             roomL = FloatArray(roomSize)
             roomR = FloatArray(roomSize)
         }
-        d1 = 0
-        d2 = ms(9f) % delayL.size
-        d3 = ms(18f) % delayL.size
-        d4 = ms(31f) % delayL.size
-        r1 = ms(23f) % roomL.size
-        r2 = ms(47f) % roomL.size
-        r3 = ms(71f) % roomL.size
+        resetIndices()
         onFlush()
     }
 
     private fun resetState() {
-        d1 = 0; d2 = 0; d3 = 0; d4 = 0; r1 = 0; r2 = 0; r3 = 0
         lpBassL = 0f; lpBassR = 0f; ap1L = 0f; ap1R = 0f; ap2L = 0f; ap2R = 0f
+    }
+
+    private fun resetIndices() {
+        d1 = 0
+        if (delayL.isNotEmpty() && sampleRate > 0) {
+            fun ms(m: Float) = (sampleRate * m / 1000f).roundToInt().coerceIn(1, delayL.size - 1)
+            d2 = ms(9f); d3 = ms(18f); d4 = ms(31f)
+        } else { d2 = 0; d3 = 0; d4 = 0 }
+        if (roomL.isNotEmpty() && sampleRate > 0) {
+            fun ms(m: Float) = (sampleRate * m / 1000f).roundToInt().coerceIn(1, roomL.size - 1)
+            r1 = ms(23f); r2 = ms(47f); r3 = ms(71f)
+        } else { r1 = 0; r2 = 0; r3 = 0 }
     }
 
     fun process(block: AudioBlock) {
@@ -174,6 +179,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         delayL.fill(0f); delayR.fill(0f)
         roomL.fill(0f); roomR.fill(0f)
         resetState()
+        resetIndices()
         limiter.reset()
     }
 
@@ -181,6 +187,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         delayL = FloatArray(0); delayR = FloatArray(0)
         roomL = FloatArray(0); roomR = FloatArray(0)
         resetState()
+        d1 = 0; d2 = 0; d3 = 0; d4 = 0; r1 = 0; r2 = 0; r3 = 0
         channelCount = 0
         sampleRate = 0
         limiter.reset()
