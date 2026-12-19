@@ -1492,6 +1492,17 @@ fun SettingsScreen(
                     }
                 }
             }
+            if (animatedCanvas) {
+                val disableSpotifyCanvas by AppSettings.disableSpotifyCanvas.collectAsStateWithLifecycle()
+                row("Disable Spotify Canvas", "spotify", "canvas", "disable", divided = false) {
+                    SettingsSubRow(
+                        title = "Disable Spotify Canvas",
+                        subtitle = "Hide Spotify Canvas motion artwork",
+                        checked = disableSpotifyCanvas,
+                        onCheckedChange = AppSettings::setDisableSpotifyCanvas,
+                    )
+                }
+            }
             val artistSignaturesTitle = stringResource(R.string.artist_signatures)
             row(artistSignaturesTitle, "signature", "artist", "logo") {
                 SettingsRow(

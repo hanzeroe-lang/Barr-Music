@@ -88,7 +88,7 @@ class ReplayYearBadge(
 fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Modifier) {
     val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val glyphs = remember(badge.year) { "REPLAY'" + (badge.year % 100).toString().padStart(2, '0') }
-    val fill = pillColor(rememberArtworkColors(badge.artworkUrl).colors)
+    val fill = Color(0xFF34C759)
 
     // Time into the roll-in and the roll-out, in ms.
     val rollIn = remember { Animatable(0f) }

@@ -140,6 +140,7 @@ object SourceRegistry {
     private lateinit var prefs: SharedPreferences
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private const val DEFAULT_QBZ_URL = "https://qbz-api.fly.dev"
 
     /** Every configured source, enabled or not. */
     val configs = MutableStateFlow<List<SourceConfig>>(emptyList())
@@ -195,7 +196,8 @@ object SourceRegistry {
 
         // The retired built-in module is removed, while a custom module entered
         // by the user is preserved.
-        return seeded
+        val withQbz = if (seeded.none { it.kind == SourceKind.ADDON && it.baseUrl.equals(DEFAULT_QBZ_URL, ignoreCase = true) }) seeded + SourceConfig(kind = SourceKind.ADDON, baseUrl = DEFAULT_QBZ_URL, label = "Qobuz", enabled = true) else seeded
+        return withQbz
             .filterNot { it.kind == SourceKind.MODULE }
             .map { config ->
                 when {

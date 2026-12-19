@@ -28,8 +28,10 @@ val AccentRed = Color(0xFFFA2D48)
 val Emerald = Color(0xFF34C759)
 
 private val DarkColors = darkColorScheme(
-    primary = Color.White,
+    primary = Emerald,
     onPrimary = Color.Black,
+    secondary = Emerald,
+    onSecondary = Color.Black,
     background = Color.Black,
     onBackground = Color.White,
     surface = Color(0xFF0D0D0F),
@@ -40,8 +42,10 @@ private val DarkColors = darkColorScheme(
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color.Black,
+    primary = Emerald,
     onPrimary = Color.White,
+    secondary = Emerald,
+    onSecondary = Color.White,
     background = Color.White,
     onBackground = Color.Black,
     surface = Color(0xFFF7F7F9),

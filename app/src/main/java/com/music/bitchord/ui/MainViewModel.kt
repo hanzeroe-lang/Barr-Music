@@ -2641,9 +2641,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // one. Only fall back to a spinner with neither.
                 val exact = searchCache.get(key)
                 val cached = exact?.rows ?: prefixMatch(request.query, request.filter)
-                val localMatches = localUploadSearchResults(request.query)
-                val cachedWithLocal = (localMatches + (cached ?: emptyList())).distinctBy(::searchResultKey).takeIf { it.isNotEmpty() } ?: cached
-                _results.value = cachedWithLocal?.let { UiState.Success(it) } ?: UiState.Loading
+
+                _results.value = cached?.let { UiState.Success(it) } ?: UiState.Loading
                 // An explicit submit still has to reach the server even when
                 // the same query is cached: that call is what records it in
                 // the account's history.
@@ -2785,8 +2784,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         key: String,
         requestId: Long,
     ): UiState<List<SearchResult>> {
-        val localMatches = localUploadSearchResults(key.substringBefore('|'))
-        val rows = (localMatches + page.rows).distinctBy(::searchResultKey)
+        val rows = page.rows
         if (rows.isEmpty()) return UiState.Error(text(R.string.no_results))
         searchCache.put(key, SearchCacheEntry(rows, page.continuation))
         searchSession = SearchSession(key, requestId, _filter.value, page.continuation)

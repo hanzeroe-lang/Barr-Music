@@ -99,7 +99,7 @@ object LocalGroups {
         val group = parse(browseId) ?: return emptyList()
         return when (group.kind) {
             ALBUM -> folderSongs.filter { it.albumName == group.name }.sortedForAlbum()
-            FOLDER -> folderSongs.filter { it.directory() == group.name }.sortedByTitle()
+            FOLDER -> if (group.name == "Personal Music") folderSongs.filter { it.videoId.startsWith("localupload:") }.sortedByTitle() else folderSongs.filter { it.directory() == group.name }.sortedByTitle()
             else -> folderSongs.filter { it.artist == group.name }.sortedByTitle()
         }
     }
@@ -123,11 +123,25 @@ object LocalGroups {
      * Releases lead within their own alphabetical run rather than being sorted
      * together, because a tag grouping is a guess and a recorded release is not.
      */
+    fun personalMusicGroup(folderId: String, songs: List<Song>): LocalGroup? {
+        val mine = songs.filter { it.videoId.startsWith("localupload:") }
+        if (mine.isEmpty()) return null
+        return LocalGroup(
+            browseId = directoryPageId(folderId, "Personal Music"),
+            title = "Personal Music",
+            subtitle = "Your uploaded songs",
+            thumbnailUrl = mine.firstOrNull()?.thumbnailUrl,
+            type = BrowseType.PLAYLIST,
+            songs = mine.sortedByTitle(),
+        )
+    }
+
     fun albumsOf(
         folderId: String,
         songs: List<Song>,
         collections: List<DownloadedCollection>,
     ): List<LocalGroup> {
+        val personal = personalMusicGroup(folderId, songs)
         val asked = collections.map { collection ->
             LocalGroup(
                 browseId = Downloads.pageIdFor(collection.id),
@@ -153,7 +167,7 @@ object LocalGroups {
                 if (name == null || name.lowercase(Locale.ROOT) in claimed) return@mapNotNull null
                 album(folderId, name, group)
             }
-        return (asked + derived).sortedWith(
+        return (listOfNotNull(personal) + asked + derived).sortedWith(
             compareByDescending<LocalGroup> { it.downloadId != null }
                 .thenBy { it.title.lowercase(Locale.ROOT) },
         )
@@ -177,13 +191,16 @@ object LocalGroups {
      * directories of the same name in different places stay two rows; the
      * subtitle is what tells them apart.
      */
-    fun foldersOf(folderId: String, songs: List<Song>): List<LocalGroup> =
-        songs.groupBy { it.directory() }
+    fun foldersOf(folderId: String, songs: List<Song>): List<LocalGroup> {
+        val real = songs.groupBy { it.directory() }
             .mapNotNull { (path, group) ->
                 if (path == null) return@mapNotNull null
                 folder(folderId, path, group)
             }
+        val personal = personalMusicGroup(folderId, songs)
+        return (listOfNotNull(personal) + real)
             .sortedWith(compareBy<LocalGroup> { it.title.lowercase(Locale.ROOT) }.thenBy { it.subtitle })
+    }
 
     /**
      * The grouping [browseId] names, rebuilt from [songs] — its own rows, as
@@ -219,14 +236,25 @@ object LocalGroups {
         songs = songs.sortedByTitle(),
     )
 
-    private fun folder(folderId: String, path: String, songs: List<Song>) = LocalGroup(
-        browseId = directoryPageId(folderId, path),
-        title = path.substringAfterLast('/').ifBlank { path },
-        subtitle = path.substringBeforeLast('/', "").readablePath(),
-        thumbnailUrl = songs.firstNotNullOfOrNull { it.thumbnailUrl },
-        type = BrowseType.PLAYLIST,
-        songs = songs.sortedByTitle(),
-    )
+    private fun folder(folderId: String, path: String, songs: List<Song>): LocalGroup {
+        if (path == "Personal Music") return personalMusicGroup(folderId, songs) ?: LocalGroup(
+            browseId = directoryPageId(folderId, path),
+            title = "Personal Music",
+            subtitle = "Your uploaded songs",
+            thumbnailUrl = null,
+            type = BrowseType.PLAYLIST,
+            songs = emptyList(),
+        )
+        val mine = songs.filter { it.directory() == path }
+        return LocalGroup(
+            browseId = directoryPageId(folderId, path),
+            title = path.substringAfterLast('/').ifBlank { path },
+            subtitle = path.substringBeforeLast('/', "").readablePath(),
+            thumbnailUrl = mine.firstNotNullOfOrNull { it.thumbnailUrl },
+            type = BrowseType.PLAYLIST,
+            songs = mine.sortedByTitle(),
+        )
+    }
 
     /** The directory a device file sits in, or null when its path isn't known. */
     private fun Song.directory(): String? =
