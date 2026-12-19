@@ -255,6 +255,7 @@ fun SettingsScreen(
     // which caches the codec-list walk for the life of the process.
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
+    val spatialAudioMode by AppSettings.spatialAudioMode.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
@@ -598,12 +599,12 @@ fun SettingsScreen(
                 // has no Atmos" and "this phone has no Dolby decoder", and only the
                 // second is true. The stored preference is left untouched either
                 // way — see [AppSettings.dolbyAtmos].
-                row("Spatial Audio [Beta]", "spatial", "3d", "surround") {
+                row("Spatial Audio [Beta]", "spatial", "3d", "surround", "atmos") {
                     BypassedByBitPerfect(bitPerfectReady) {
                         SettingsRow(
                             icon = SfIcons.SurroundSound,
                             title = "Spatial Audio [Beta]",
-                            subtitle = "Immersive 3D soundstage for any headphones. Off by default.",
+                            subtitle = if (spatialAudio) "${spatialAudioMode.label}: ${spatialAudioMode.detail}" else "Immersive 3D soundstage for any headphones. Off by default.",
                             trailing = {
                                 IosSwitch(
                                     checked = spatialAudio,
@@ -612,6 +613,32 @@ fun SettingsScreen(
                             },
                             onClick = { AppSettings.setSpatialAudio(!spatialAudio) },
                         )
+                        androidx.compose.animation.AnimatedVisibility(visible = spatialAudio) {
+                            Column(
+                                Modifier.padding(start = 56.dp, end = 16.dp, bottom = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                com.music.bitchord.data.settings.SpatialAudioMode.entries.forEach { mode ->
+                                    val selected = mode == spatialAudioMode
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable { AppSettings.setSpatialAudioMode(mode) }
+                                            .padding(vertical = 8.dp, horizontal = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(mode.label, style = MaterialTheme.typography.bodyMedium, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                            Text(mode.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        if (selected) {
+                                            Icon(SfIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1455,17 +1482,7 @@ fun SettingsScreen(
                     }
                 }
             }
-            if (animatedCanvas) {
-                val disableSpotifyCanvas by AppSettings.disableSpotifyCanvas.collectAsStateWithLifecycle()
-                row("Disable Spotify Canvas", "spotify", "canvas", "disable", divided = false) {
-                    SettingsSubRow(
-                        title = "Disable Spotify Canvas",
-                        subtitle = "Hide Spotify Canvas motion artwork",
-                        checked = disableSpotifyCanvas,
-                        onCheckedChange = AppSettings::setDisableSpotifyCanvas,
-                    )
-                }
-            }
+
             val artistSignaturesTitle = stringResource(R.string.artist_signatures)
             row(artistSignaturesTitle, "signature", "artist", "logo") {
                 SettingsRow(

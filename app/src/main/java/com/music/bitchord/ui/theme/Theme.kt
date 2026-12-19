@@ -25,7 +25,7 @@ import com.music.bitchord.data.settings.AppFont
 val AccentRed = Color(0xFFFA2D48)
 
 // Dolby Music accent, used for selected navigation and brand marks.
-val Emerald = Color(0xFF34C759)
+val Emerald = Color(0xFF10A45A)
 
 private val DarkColors = darkColorScheme(
     primary = Emerald,

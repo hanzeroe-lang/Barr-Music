@@ -374,36 +374,28 @@ private fun HomeChipRow(
 @Composable
 private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
-    val fill by animateColorAsState(if (selected) Color(0xFF34C759).copy(alpha = 0.20f) else Color.White.copy(alpha = 0.10f), label = "chipFill")
-    val border by animateColorAsState(if (selected) Color(0xFF34C759).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.22f), label = "chipBorder")
-    val label by animateColorAsState(if (selected) Color(0xFF34C759) else ink, label = "chipLabel")
-    val glass = com.music.bitchord.ui.components.LocalGlassPillModifier.current
-    val glassTint = if (selected) Color(0xFF34C759).copy(alpha = 0.18f) else null
+    val accent = MaterialTheme.colorScheme.primary
+    val fill by animateColorAsState(if (selected) accent else ink.copy(alpha = CHIP_FILL_ALPHA), label = "chipFill")
+    val label by animateColorAsState(if (selected) Color.Black else ink, label = "chipLabel")
     Box(
         modifier = Modifier
             .clip(ChipShape)
-            .then(
-                if (glass != null) glass(ChipShape, glassTint)
-                else Modifier
-                    .background(fill)
-                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.03f))), ChipShape)
-                    .border(0.8.dp, border, ChipShape)
-            )
+            .background(fill)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = title,
             color = label,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.W600,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
-private val ChipShape = RoundedCornerShape(50)
+private val ChipShape = RoundedCornerShape(10.dp)
 private val CHIP_SPACING = 8.dp
 /** The unselected chip's fill: the page's ink, faint enough to sit on the backdrop. */
 private const val CHIP_FILL_ALPHA = 0.1f
