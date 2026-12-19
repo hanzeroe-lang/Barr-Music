@@ -61,6 +61,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -372,8 +373,8 @@ private fun HomeChipRow(
 @Composable
 private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
-    val fill by animateColorAsState(if (selected) Color(0xFF34C759).copy(alpha = 0.28f) else ink.copy(alpha = 0.10f), label = "chipFill")
-    val border by animateColorAsState(if (selected) Color(0xFF34C759).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.18f), label = "chipBorder")
+    val fill by animateColorAsState(if (selected) Color(0xFF34C759).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.10f), label = "chipFill")
+    val border by animateColorAsState(if (selected) Color(0xFF34C759).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.22f), label = "chipBorder")
     val label by animateColorAsState(if (selected) Color(0xFF34C759) else ink, label = "chipLabel")
     Box(
         modifier = Modifier
