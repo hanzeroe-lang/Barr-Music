@@ -117,7 +117,7 @@ enum class BitPerfectMode {
 enum class SpatialAudioMode(val label: String, val detail: String) {
     ENHANCED("Enhanced", "Wider stage with balanced clarity"),
     ATMOS("Dolby Atmos", "Deeper 3D wrap-around, more immersive"),
-    SURROUND("Dolby Music Surround-Sound", "3D dome/cinema: vocal/instrument separation, direction & motion"),
+    SURROUND("Dolby Music Surround-Sound", "Apple-like 3D depth: layered, crisp, immersive"),
 }
 
 enum class SpatialDirection(val label: String) {
