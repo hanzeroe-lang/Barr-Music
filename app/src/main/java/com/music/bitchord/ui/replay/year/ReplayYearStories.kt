@@ -1,4 +1,4 @@
-﻿package com.music.bitchord.ui.replay.year
+package com.music.bitchord.ui.replay.year
 
 import androidx.compose.runtime.snapshotFlow
 import com.music.bitchord.ui.haptics.Haptic
@@ -80,6 +80,7 @@ import com.music.bitchord.ui.player.rememberArtworkColors
 import com.music.bitchord.ui.replay.BACK_ZONE
 import com.music.bitchord.ui.replay.Segment
 import com.music.bitchord.ui.replay.StoryFrame
+import com.music.bitchord.ui.replay.HideSystemBars
 import com.music.bitchord.ui.replay.rotated
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -112,6 +113,7 @@ fun ReplayYearStories(
     /** Holds everything while something (the share sheet) is up in front. */
     paused: Boolean = false,
 ) {
+    HideSystemBars()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val slides = year.slides
@@ -131,7 +133,7 @@ fun ReplayYearStories(
     val onScreen by lifecycle.currentStateFlow.collectAsState()
     val hidden = !onScreen.isAtLeast(Lifecycle.State.STARTED)
 
-    // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ The soundtrack ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+    // ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ The soundtrack ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
     val player = remember { YearClipPlayer(context.applicationContext, scope) }
     DisposableEffect(player) { onDispose { player.release() } }
     LaunchedEffect(muted) { player.muted = muted }
@@ -381,7 +383,7 @@ private fun Building() {
 }
 
 /**
- * The cross, the progress segments, and the name Ã¢â‚¬â€ the Replay story's chrome,
+ * The cross, the progress segments, and the name ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the Replay story's chrome,
  * with a mute button beside the cross since this one has a soundtrack.
  */
 @Composable
@@ -521,16 +523,18 @@ private fun writeMuted(context: Context, muted: Boolean) {
 /** How long a card holds before moving on. About the length of a chorus. */
 private const val PAGE_MS = 15_000f
 
-/** The "building" screen shows at least this long, so it reads as a moment rather than a flickerÃ¢â‚¬Â¦ */
+/** The "building" screen shows at least this long, so it reads as a moment rather than a flickerÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ */
 private const val BUILD_MIN_MS = 1_200L
 
-/** Ã¢â‚¬Â¦and never longer than this, whatever is still being looked up. */
+/** ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦and never longer than this, whatever is still being looked up. */
 private const val BUILD_MAX_MS = 2_500L
 
 private const val LOOKUPS_AT_ONCE = 3
 private const val PRIME_AFTER_MS = 1_200L
 private const val SNAP_LEAD_MS = 250L
 private const val SWIPE_PX = 120f
+
+
 
 
 

@@ -1,4 +1,4 @@
-﻿package com.music.bitchord.ui.replay
+package com.music.bitchord.ui.replay
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -125,6 +125,7 @@ fun ReplayStories(
      */
     paused: Boolean = false,
 ) {
+    HideSystemBars()
     // A category with nothing in it has no card: an empty page in the middle of
     // a story reads as the app having lost something.
     val pages = remember(summary) {
