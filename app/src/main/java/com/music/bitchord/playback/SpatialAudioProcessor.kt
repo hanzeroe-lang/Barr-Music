@@ -95,6 +95,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     private fun processSample(left: Float, right: Float): Pair<Float, Float> {
         val atmos = mode == 1
         val surround = mode == 2
+        val cinema = mode == 3
 
         // Keep bass tight/centered.
         val bassA = 0.06f
@@ -107,8 +108,8 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val side = (mL - mR) * 0.5f
 
         // Clean width/depth (no aggressive panning). Surround is deepest but still crisp.
-        val sideGain = when { surround -> 1.85f; atmos -> 1.55f; else -> 1.25f }
-        val midGain = when { surround -> 0.98f; atmos -> 0.96f; else -> 0.98f }
+        val sideGain = when { cinema -> 2.75f; surround -> 1.85f; atmos -> 1.55f; else -> 1.25f }
+        val midGain = when { cinema -> 0.94f; surround -> 0.98f; atmos -> 0.96f; else -> 0.98f }
         val wL = mid * midGain + side * sideGain
         val wR = mid * midGain - side * sideGain
 
@@ -120,7 +121,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val y2R = c2 * y1R + ap2R; ap2R = y1R - c2 * y2R
         val y3L = c3 * y2L + ap3L; ap3L = y2L - c3 * y3L
         val y3R = c3 * y2R + ap3R; ap3R = y2R - c3 * y3R
-        val diffMix = when { surround -> 0.34f; atmos -> 0.26f; else -> 0.18f }
+        val diffMix = when { cinema -> 0.52f; surround -> 0.34f; atmos -> 0.26f; else -> 0.18f }
         val dffL = wL * (1f - diffMix) + y3L * diffMix
         val dffR = wR * (1f - diffMix) + y3R * diffMix
 
@@ -132,15 +133,21 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val dl3 = tap(dL, i3); val dr3 = tap(dR, i3)
         val dl4 = tap(dL, i4); val dr4 = tap(dR, i4)
 
-        val early = when { surround -> 0.10f; atmos -> 0.08f; else -> 0.05f }
-        val cross = when { surround -> 0.07f; atmos -> 0.05f; else -> 0.03f }
-        val earlyL = dl1 * early + dl3 * (early * 0.6f) + dr2 * cross + dr4 * (cross * 0.5f)
-        val earlyR = dr1 * early + dr3 * (early * 0.6f) + dl2 * cross + dl4 * (cross * 0.5f)
+        val early = when { cinema -> 0.20f; surround -> 0.10f; atmos -> 0.08f; else -> 0.05f }
+        val cross = when { cinema -> 0.15f; surround -> 0.07f; atmos -> 0.05f; else -> 0.03f }
+        var earlyL = dl1 * early + dl3 * (early * 0.6f) + dr2 * cross + dr4 * (cross * 0.5f)
+        var earlyR = dr1 * early + dr3 * (early * 0.6f) + dl2 * cross + dl4 * (cross * 0.5f)
+        if (cinema) {
+            // 4DX: six virtual sources spread around the listener. Each decorrelated
+            // delay tap carries a different "instrument" at its own angle.
+            earlyL += dr1 * 0.11f + dr3 * 0.09f + dl2 * 0.07f + dl4 * 0.06f
+            earlyR += dl1 * 0.11f + dl3 * 0.09f + dr2 * 0.07f + dr4 * 0.06f
+        }
 
         // Soft ambience tail (diffuse, low) for "in the song" depth.
         eL[e1] = dffL * 0.08f + eR[e3] * 0.02f
         eR[e1] = dffR * 0.08f + eL[e3] * 0.02f
-        val tail = when { surround -> 0.12f; atmos -> 0.09f; else -> 0.05f }
+        val tail = when { cinema -> 0.20f; surround -> 0.12f; atmos -> 0.09f; else -> 0.05f }
         val tailL = eL[e2] * tail + eR[e3] * (tail * 0.35f)
         val tailR = eR[e2] * tail + eL[e3] * (tail * 0.35f)
 
@@ -150,9 +157,9 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         // Preserve clarity: keep dry signal dominant, add subtle air.
         val airL = dffL - airLpL; airLpL += 0.16f * (dffL - airLpL)
         val airR = dffR - airLpR; airLpR += 0.16f * (dffR - airLpR)
-        val airGain = when { surround -> 0.035f; atmos -> 0.025f; else -> 0.015f }
+        val airGain = when { cinema -> 0.055f; surround -> 0.035f; atmos -> 0.025f; else -> 0.015f }
 
-        val dry = when { surround -> 0.92f; atmos -> 0.94f; else -> 0.97f }
+        val dry = when { cinema -> 0.82f; surround -> 0.92f; atmos -> 0.94f; else -> 0.97f }
         var outL = bass * 0.96f + dffL * dry + earlyL + tailL + airL * airGain
         var outR = bass * 0.96f + dffR * dry + earlyR + tailR + airR * airGain
 

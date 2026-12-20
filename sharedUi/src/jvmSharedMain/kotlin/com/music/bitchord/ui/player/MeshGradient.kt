@@ -125,10 +125,12 @@ fun MeshGradientBackground(
     paused: Boolean = false,
     /** Keep the cover's own colour proportions instead of the tuned four-blob profile. */
     coverFidelity: Boolean = false,
+    /** How many colour blobs to draw (up to 6). More means more of the cover's colours show. */
+    blobCount: Int = 4,
 ) {
     MeshGradientBackground(palette, modifier, trackKey, driftMillis, continuous, blurRadius, animated,
         colorFadeMillis, paused, mix = null, snapKey = null, settled = false, currentIsOutgoing = false,
-        coverFidelity = coverFidelity)
+        coverFidelity = coverFidelity, blobCount = blobCount)
 }
 
 @Composable
@@ -138,19 +140,21 @@ internal fun MeshGradientBackground(
     colorFadeMillis: Int = 1400, paused: Boolean = false, mix: AutoMixAmbientMix?,
     snapKey: Any?, settled: Boolean, currentIsOutgoing: Boolean,
     directStill: Boolean = false, coverFidelity: Boolean = false,
+    blobCount: Int = 4,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val count = blobCount.coerceIn(1, 6)
 
     val lastDrawn = remember { LastLegacyAmbientColors() }
     val held = remember(mix) {
         if (mix == null) null else lastDrawn.colors ?: run {
             val slots = (cachedArtworkPalette(mix.outgoingUrl)
                 ?: if (currentIsOutgoing) palette else MeshPalette(FallbackColors)
-            ).tunedSlots(coverFidelity)
+            ).tunedSlots(coverFidelity, count)
             LegacyAmbientColors(slots, slots.first().dimmed())
         }
     }
-    val tuned = held?.slots ?: palette.tunedSlots(coverFidelity)
+    val tuned = held?.slots ?: palette.tunedSlots(coverFidelity, count)
 
     // Each colour slot crossfades independently when the track (palette) changes,
     // unless "reduce animation" is on, in which case colours snap straight to target.
@@ -227,8 +231,10 @@ internal fun MeshGradientBackground(
             Offset(0.80f, 0.20f),
             Offset(0.75f, 0.80f),
             Offset(0.25f, 0.75f),
+            Offset(0.50f, 0.12f),
+            Offset(0.50f, 0.90f),
         )
-        val speeds = listOf(1f, -0.7f, 0.85f, -1.15f)
+        val speeds = listOf(1f, -0.7f, 0.85f, -1.15f, 1.35f, -1.55f)
         val drift = phase.value
 
         val e = mix?.ease() ?: 0f
@@ -236,9 +242,9 @@ internal fun MeshGradientBackground(
         if (held == null && trackKey != null) {
             lastDrawn.colors = LegacyAmbientColors(slots, if (directStill) tuned.first().dimmed() else baseColor.value)
         }
-        slots.forEachIndexed { index, slot ->
-            val color = ambientColor(slot, target?.slots?.get(index), e)
-            val anchor = anchors[index]
+        slots.take(count).forEachIndexed { index, slot ->
+            val color = ambientColor(slot, target?.slots?.getOrNull(index), e)
+            val anchor = anchors[index % anchors.size]
             val center = Offset(
                 x = (anchor.x + 0.16f * cos(drift * speeds[index] + index * 1.7f)) * size.width,
                 y = (anchor.y + 0.16f * sin(drift * speeds[index] * 0.9f + index * 2.3f)) * size.height,
@@ -276,8 +282,8 @@ internal fun MeshGradientBackground(
 private class LastLegacyAmbientColors(var colors: LegacyAmbientColors? = null)
 private class LegacyAmbientColors(val slots: List<Color>, val base: Color)
 
-private fun MeshPalette.tunedSlots(coverFidelity: Boolean = false): List<Color> =
-    (colors.ifEmpty { FallbackColors } + FallbackColors).take(4).map {
+private fun MeshPalette.tunedSlots(coverFidelity: Boolean = false, count: Int = 4): List<Color> =
+    (colors.ifEmpty { FallbackColors } + FallbackColors).take(count).map {
         if (coverFidelity) it else it.tuned()
     }
 
@@ -458,18 +464,56 @@ private fun paletteOf(bitmap: ImageBitmap): List<Color> {
  */
 internal fun coverPaletteOf(bitmap: ImageBitmap): MeshPalette = MeshPalette(paletteOf(bitmap))
 
+/**
+ * A wider palette for the animated legacy backdrop: up to six distinct colours
+ * sampled from the cover, so more of its actual colour variety shows on screen.
+ */
+internal fun coverPaletteOfMany(bitmap: ImageBitmap): MeshPalette = MeshPalette(paletteOfMany(bitmap))
+
+private fun paletteOfMany(bitmap: ImageBitmap): List<Color> {
+    fun swatchesOf(clearFilters: Boolean): List<Color> =
+        paletteSwatches(bitmap, 48, clearFilters)
+            .sortedByDescending { it.population }
+            .map { Color(it.rgb) }
+
+    val found = swatchesOf(clearFilters = false).ifEmpty { swatchesOf(clearFilters = true) }
+    val distinct = found.distinctEnoughMany()
+    return when {
+        distinct.isEmpty() -> FallbackColors
+        distinct.size >= 6 -> distinct.take(6)
+        else -> distinct.expandedToSix()
+    }
+}
+
+/** Drop near-duplicates using a tighter threshold so six blobs stay visibly different. */
+private fun List<Color>.distinctEnoughMany(): List<Color> {
+    val kept = mutableListOf<Color>()
+    forEach { color -> if (kept.none { it.isCloseTo(color, hue = 22f, light = 0.18f) }) kept += color }
+    return kept
+}
+
+private fun Color.isCloseTo(other: Color, hue: Float = 15f, light: Float = 0.12f): Boolean {
+    val a = hsl()
+    val b = other.hsl()
+    val hueGap = abs(a[0] - b[0]).let { min(it, 360f - it) }
+    return hueGap < hue && abs(a[2] - b[2]) < light
+}
+
+private fun List<Color>.expandedToSix(): List<Color> {
+    val out = toMutableList()
+    var step = 1
+    while (out.size < 6) {
+        out += this[(out.size - size) % size].shifted(24f * step, 0.12f * step)
+        step++
+    }
+    return out
+}
+
 /** Drop near-duplicates, so the four blobs don't collapse into one wash. */
 private fun List<Color>.distinctEnough(): List<Color> {
     val kept = mutableListOf<Color>()
     forEach { color -> if (kept.none { it.isCloseTo(color) }) kept += color }
     return kept
-}
-
-private fun Color.isCloseTo(other: Color): Boolean {
-    val a = hsl()
-    val b = other.hsl()
-    val hueGap = abs(a[0] - b[0]).let { min(it, 360f - it) }
-    return hueGap < 15f && abs(a[2] - b[2]) < 0.12f
 }
 
 /** Fill the empty slots off the art itself, fanning hue and lightness out. */

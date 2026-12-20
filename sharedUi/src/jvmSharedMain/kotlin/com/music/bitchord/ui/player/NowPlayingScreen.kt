@@ -398,7 +398,9 @@ private fun LegacyMeshBackdrop(
     val artPalette = key(snapKey) { rememberArtworkColors(url, frame, seed, canvasKey) }
     // Dolby Music: the legacy backdrop is an animated take on Simple, so its
     // blobs are coloured by the same pre-blurred cover rather than a quantiser.
-    val palette = blurImage?.let { coverPaletteOf(it) } ?: artPalette
+    // Six blobs sampled from the cover and faster drift make it read as a
+    // living, cover-coloured mesh rather than four slow static washes.
+    val palette = blurImage?.let { coverPaletteOfMany(it) } ?: artPalette
     val mix = ambient.mixFor(settled != null)
     MeshGradientBackground(
         palette = palette,
@@ -411,6 +413,8 @@ private fun LegacyMeshBackdrop(
         directStill = ambient.direct != null && frame == null,
         continuous = true,
         coverFidelity = blurImage != null,
+        driftMillis = 2_000,
+        blobCount = 6,
     )
 }
 
@@ -1958,7 +1962,7 @@ fun NowPlayingScreen(
         // and the sleeve needs that room more than the caption does. A
         // tablet's landscape has room for both.
         if (!(sideways && !fullscreenInPlace)) {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(12.dp))
             Box(
                 modifier = Modifier.fillMaxWidth().height(20.dp),
                 contentAlignment = Alignment.TopCenter,
@@ -4734,9 +4738,9 @@ fun NowPlayingScreen(
                         // as one. Both of its own gaps take half the spread, so on a
                         // tall screen it holds the centre rather than drifting up
                         // under the seek bar.
-                        Spacer(Modifier.height(2.dp + controlSpread / 2))
+                        Spacer(Modifier.height(0.dp + controlSpread / 2))
                         transport()
-                        Spacer(Modifier.height(4.dp + controlSpread / 2))
+                        Spacer(Modifier.height(0.dp + controlSpread / 2))
                         VolumeRow(
                             value = { volume.level.value },
                             onValueChange = onVolumeChange,
@@ -4762,7 +4766,7 @@ fun NowPlayingScreen(
                     }
 
                     playerActions()
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(12.dp))
                     }
                     }
                     }

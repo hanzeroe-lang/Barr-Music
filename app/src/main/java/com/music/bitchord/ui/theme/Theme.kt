@@ -9,6 +9,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -42,9 +43,9 @@ private val DarkColors = darkColorScheme(
 )
 
 private val LightColors = lightColorScheme(
-    primary = Emerald,
+    primary = Color(0xFF1C1C1E),
     onPrimary = Color.White,
-    secondary = Emerald,
+    secondary = Color(0xFF1C1C1E),
     onSecondary = Color.White,
     background = Color.White,
     onBackground = Color.Black,
@@ -132,11 +133,11 @@ private val LegacyTypography = Typography(
  * Letter spacing stays at 0 so cursive Persian letters stay joined cleanly.
  */
 val SpotifyMix = FontFamily(
-    Font(R.font.spotify_mix_regular, FontWeight.W400),
+    Font(R.font.spotify_mix_light, FontWeight.W400),
     Font(R.font.spotify_mix_regular, FontWeight.W500),
-    Font(R.font.spotify_mix_medium, FontWeight.W600),
-    Font(R.font.spotify_mix_bold, FontWeight.W700),
-    Font(R.font.spotify_mix_extrabold, FontWeight.W800),
+    Font(R.font.spotify_mix_regular, FontWeight.W600),
+    Font(R.font.spotify_mix_medium, FontWeight.W700),
+    Font(R.font.spotify_mix_bold, FontWeight.W800),
 )
 
 private val SpotifyMixTypography = Typography(
@@ -188,6 +189,9 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
     labelMedium = labelMedium.copy(fontFamily = family),
     labelSmall = labelSmall.copy(fontFamily = family),
 )
+
+@Composable
+fun localAccent(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF1C1C1E)
 
 @Composable
 fun BitChordTheme(

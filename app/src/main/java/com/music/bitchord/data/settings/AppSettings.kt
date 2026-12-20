@@ -118,6 +118,7 @@ enum class SpatialAudioMode(val label: String, val detail: String) {
     ENHANCED("Enhanced", "Wider stage with balanced clarity"),
     ATMOS("Dolby Atmos", "Deeper 3D wrap-around, more immersive"),
     SURROUND("Spatial Audio", "Apple-like 3D depth: layered, crisp, immersive"),
+    CINEMA("Cinema 4DX", "Every instrument placed at a different 3D angle, cinema-like"),
 }
 
 enum class SpatialDirection(val label: String) {

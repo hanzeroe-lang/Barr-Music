@@ -8813,6 +8813,7 @@ class PlaybackService : MediaLibraryService() {
         val mode = when (AppSettings.spatialAudioMode.value) {
             com.music.bitchord.data.settings.SpatialAudioMode.ATMOS -> 1
             com.music.bitchord.data.settings.SpatialAudioMode.SURROUND -> 2
+            com.music.bitchord.data.settings.SpatialAudioMode.CINEMA -> 3
             else -> 0
         }
         val direction = when (AppSettings.spatialDirection.value) {
