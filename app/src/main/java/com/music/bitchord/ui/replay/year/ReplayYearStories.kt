@@ -1,4 +1,4 @@
-﻿package com.music.bitchord.ui.replay.year
+package com.music.bitchord.ui.replay.year
 
 import androidx.compose.runtime.snapshotFlow
 import com.music.bitchord.ui.haptics.Haptic
@@ -383,7 +383,7 @@ private fun Building() {
 }
 
 /**
- * The cross, the progress segments, and the name â€” the Replay story's chrome,
+ * The cross, the progress segments, and the name — the Replay story's chrome,
  * with a mute button beside the cross since this one has a soundtrack.
  */
 @Composable
@@ -523,10 +523,10 @@ private fun writeMuted(context: Context, muted: Boolean) {
 /** How long a card holds before moving on. About the length of a chorus. */
 private const val PAGE_MS = 15_000f
 
-/** The "building" screen shows at least this long, so it reads as a moment rather than a flickerâ€¦ */
+/** The "building" screen shows at least this long, so it reads as a moment rather than a flicker… */
 private const val BUILD_MIN_MS = 1_200L
 
-/** â€¦and never longer than this, whatever is still being looked up. */
+/** …and never longer than this, whatever is still being looked up. */
 private const val BUILD_MAX_MS = 2_500L
 
 private const val LOOKUPS_AT_ONCE = 3

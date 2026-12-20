@@ -2521,7 +2521,7 @@ private fun ShimmerText(
 }
 
 /**
- * "FLAC Ãƒâ€šÃ‚Â· 24-bit Ãƒâ€šÃ‚Â· 96.0 kHz Ãƒâ€šÃ‚Â· 4608 kbps Ãƒâ€šÃ‚Â· Stereo" ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â whichever of those the
+ * "FLAC Ãƒâ€šÃ‚· 24-bit Ãƒâ€šÃ‚· 96.0 kHz Ãƒâ€šÃ‚· 4608 kbps Ãƒâ€šÃ‚· Stereo" ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â whichever of those the
  * player has actually reported. A figure it hasn't is dropped rather than
  * filled in, so a short line means little was known, never that something was
  * invented.
@@ -2550,7 +2550,7 @@ private fun NerdStats.Snapshot.describe(): String? {
             )
         }
     }
-    return parts.joinToString(" Ãƒâ€šÃ‚Â· ").takeIf { it.isNotEmpty() }
+    return parts.joinToString(" Ãƒâ€šÃ‚· ").takeIf { it.isNotEmpty() }
 }
 
 /** The codec under its usual name rather than its MIME type. */

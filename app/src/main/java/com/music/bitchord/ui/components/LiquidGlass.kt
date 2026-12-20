@@ -1,6 +1,6 @@
-﻿/*
+/*
  * The glass rendering itself is Kyant0/backdrop (Apache-2.0), vendored at
- * [com.music.bitchord.ui.components.backdrop] â€” see that package for the
+ * [com.music.bitchord.ui.components.backdrop] — see that package for the
  * upstream attribution. This file is the integration glue, adapted from
  * EchoMusicApp/Echo-Music's GlassEffectConfig/Modifier.liquidGlass
  * (GPL-3.0), cut down from Echo's full per-component/vibrancy-slider config
@@ -38,7 +38,7 @@ import com.music.bitchord.ui.components.backdrop.internal.ShapeProvider
 import com.music.bitchord.ui.components.backdrop.shadow.Shadow
 import androidx.compose.ui.unit.dp
 
-/** Whether the liquid glass nav bar is turned on â€” see [AppSettings.liquidGlass]. */
+/** Whether the liquid glass nav bar is turned on — see [AppSettings.liquidGlass]. */
 val LocalLiquidGlassEnabled = staticCompositionLocalOf { false }
 
 /** The backdrop content (app UI) that a liquid glass surface samples from. */
@@ -46,7 +46,7 @@ val LocalAppBackdrop = staticCompositionLocalOf<Backdrop> { error("No AppBackdro
 
 /**
  * Where a [liquidGlass] surface composed under it also records the glass it
- * draws â€” the sampled, blurred and tinted backdrop, without its rim or shadow â€”
+ * draws — the sampled, blurred and tinted backdrop, without its rim or shadow —
  * so a lens above it can refract that surface rather than the page behind it.
  * The tab bar's travelling selection pill is the one reader; see
  * [com.music.bitchord.ui.components.floatingtabbar.GlassSelectionPill].
@@ -72,7 +72,7 @@ private const val SURFACE_OPACITY = 0.22f
  *
  * A third, which is what Echo's `glassResolutionScale` comes to at this blur
  * radius. It was briefly raised to a half while the sharp-text bug was being
- * chased â€” wrongly, as it turned out: the cause was a transparent backdrop, not
+ * chased — wrongly, as it turned out: the cause was a transparent backdrop, not
  * the resample (see MainActivity's `paintBackdrop`). A third is nine times fewer
  * pixels than full resolution through the colour matrix, the blur and the lens
  * shader, on as many as six surfaces at once in the middle of a fold, and the
@@ -83,7 +83,7 @@ private const val GLASS_RESOLUTION_SCALE = 0.33f
 /**
  * The blur and resolution under [AppSettings.glassPerformance]. With no lens to
  * bend what is behind it, the frost alone has to break up a page's text, so it
- * is twice the radius â€” and that wider blur hides a smaller recording, which
+ * is twice the radius — and that wider blur hides a smaller recording, which
  * takes the surface from about 11% of its pixels to about 6%.
  */
 private const val FROST_BLUR_RADIUS_DP = 16f
@@ -94,7 +94,7 @@ private const val FROST_RESOLUTION_SCALE = 0.25f
  * wherever the glass itself is not drawn.
  *
  * A surface filled with the theme's own `surface` colour has no edge of its own
- * against a dark page â€” it is the same near-black the page is. The glass gets
+ * against a dark page — it is the same near-black the page is. The glass gets
  * its edge from [Highlight], and this is that edge for everything that does not.
  */
 internal val GLASS_EDGE_WIDTH = 0.5.dp
@@ -117,7 +117,7 @@ fun glassContentColor(): Color =
  *
  * In light theme that is the inverse of [glassContentColor], a bright lift
  * behind a dark glyph. In dark theme it is a faint white lift over the bar's
- * dark glass rather than a black scrim pressed into it â€” the selected tab is
+ * dark glass rather than a black scrim pressed into it — the selected tab is
  * raised out of the bar, as on iOS, not sunk.
  */
 @Composable
@@ -171,8 +171,8 @@ fun Modifier.lightweightLiquidGlass(
 }
 
 /**
- * Just the rim of liquid glass â€” the directional [Highlight] that catches the
- * light along a glass edge â€” for a control that keeps its own fill.
+ * Just the rim of liquid glass — the directional [Highlight] that catches the
+ * light along a glass edge — for a control that keeps its own fill.
  *
  * Over a flat, stable page the blur and lens of [liquidGlass] would sample a
  * single colour and change nothing a reader could see; the rim is the part
@@ -195,7 +195,7 @@ fun Modifier.liquidGlassRim(shape: CornerBasedShape): Modifier {
  * Renders this composable as a liquid glass surface sampling [LocalAppBackdrop]:
  * vibrancy, blur and lens refraction, then a theme-adaptive surface tint (light
  * glass on light theme, dark on dark). Returns the receiver unchanged on devices
- * without RenderEffect support â€” callers should still gate on [isGlassSupported]
+ * without RenderEffect support — callers should still gate on [isGlassSupported]
  * to fall back to the regular Haze treatment there.
  *
  * Under "reduce dynamic blur" the surface is filled solid instead, which is what
