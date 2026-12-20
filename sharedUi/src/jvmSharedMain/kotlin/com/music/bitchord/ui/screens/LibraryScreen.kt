@@ -1,4 +1,4 @@
-﻿package com.music.bitchord.ui.screens
+package com.music.bitchord.ui.screens
 
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -66,14 +66,14 @@ import com.music.bitchord.ui.components.librarySkeleton
  * The signed-in library: the saved collections, as shelves of cards.
  *
  * Deliberately only the collections. This page used to end with two runs of
- * track rows â€” "Liked Music" and "Songs" â€” which are two overlapping answers
+ * track rows — "Liked Music" and "Songs" — which are two overlapping answers
  * to the same question and read as one list that couldn't make up its mind: a
  * track that stopped being liked didn't leave the page, it moved down it, into
  * a section most people had taken for more of the same. Liked Music is a
  * playlist, and it is reached the way every other playlist here is, by opening
  * its card.
  *
- * The liked list is still fetched â€” it is what the rest of the app reads a
+ * The liked list is still fetched — it is what the rest of the app reads a
  * track's rating off (see MainViewModel's `likeStatuses`); it just isn't a
  * second place to browse it.
  */
@@ -88,13 +88,13 @@ fun LibraryScreen(
     onNewPlaylist: () -> Unit,
     onImportSpotifyPlaylist: (() -> Unit)? = null,
     /**
-     * A shelf's "Show all" â€” every shelf's row here stops at five cards (see
+     * A shelf's "Show all" — every shelf's row here stops at five cards (see
      * [LibraryGridShelf]), so this is the only way to reach whatever didn't
      * fit.
      */
     onShowAll: (HomeShelf) -> Unit,
     /**
-     * The way in to Replay at the head of the page â€” the row of Replay cards,
+     * The way in to Replay at the head of the page — the row of Replay cards,
      * their placeholders while the history is read, or nothing at all.
      */
     replay: @Composable () -> Unit,
@@ -106,8 +106,8 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues,
     /**
-     * The device's folders â€” downloads, local files, the remote libraries this
-     * build supports â€” drawn as a list under the Replay cards. Built by the
+     * The device's folders — downloads, local files, the remote libraries this
+     * build supports — drawn as a list under the Replay cards. Built by the
      * app, since which of those exist is the platform's business.
      */
     links: List<LibraryLink>,
@@ -186,7 +186,7 @@ fun LibraryScreen(
                 is UiState.Success -> {
                     // A fresh account has no Playlists shelf at all, and that
                     // is exactly the account most in need of the button that
-                    // makes one â€” so the row is drawn either way, empty but
+                    // makes one — so the row is drawn either way, empty but
                     // for the tile that creates the first playlist.
                     val shelves = state.data.shelves
                     if (shelves.none { it.title == PLAYLISTS }) {
@@ -232,11 +232,11 @@ fun LibraryScreen(
 }
 
 /** One of the Library's folder rows: the page [item] opens, behind [icon]. */
-/** [logo], when set, is drawn in place of [icon] â€” a service's own mark. */
+/** [logo], when set, is drawn in place of [icon] — a service's own mark. */
 data class LibraryLink(val item: ShelfItem, val icon: ImageVector, val logo: DrawableResource? = null)
 
 /**
- * The folders as a plain list â€” icon, name, chevron, hairlines between â€” the
+ * The folders as a plain list — icon, name, chevron, hairlines between — the
  * way a music app's library has always opened, rather than as cards that all
  * look alike because none of them has artwork.
  */
@@ -353,12 +353,12 @@ private const val LIBRARY_ROW_MAX_ITEMS = 5
 /**
  * A Library shelf: a sideways-scrolling row of [SHELF_CARD_WIDTH] cards, the
  * same as every other shelf, but stopped at [LIBRARY_ROW_MAX_ITEMS] rather
- * than left to run the shelf's whole length â€” with a "Show all" beside the
+ * than left to run the shelf's whole length — with a "Show all" beside the
  * title whenever there's more than that, opening the rest as a
  * vertically-scrolling grid instead. See [LibraryGridPage].
  *
  * [leadingCard], if given, occupies the first slot and counts against that
- * cap â€” see [PlaylistShelf].
+ * cap — see [PlaylistShelf].
  */
 @Composable
 internal fun LibraryGridShelf(
@@ -416,7 +416,7 @@ internal fun shelfCardKeys(items: List<ShelfItem>): List<String> {
 }
 
 /**
- * Everything a Library shelf's "Show all" opens onto â€” the same cards, at the
+ * Everything a Library shelf's "Show all" opens onto — the same cards, at the
  * same [libraryGrid] width, run down the screen instead of stopping at one row.
  */
 @Composable
@@ -492,7 +492,7 @@ private fun HomeShelf.pinnedFirst(pinned: List<String>): HomeShelf {
 
 /**
  * A card's title is all a Library shelf carries, so [LibrarySort.DEFAULT] is
- * the only option that isn't alphabetical â€” everything else sorts on it.
+ * the only option that isn't alphabetical — everything else sorts on it.
  */
 private fun HomeShelf.sortedForLibrary(sort: LibrarySort): HomeShelf = when (sort) {
     LibrarySort.DEFAULT -> this
@@ -502,6 +502,6 @@ private fun HomeShelf.sortedForLibrary(sort: LibrarySort): HomeShelf = when (sor
     )
 }
 
-/** The library feed whose cards are the account's own â€” see [PlaylistShelf]. */
+/** The library feed whose cards are the account's own — see [PlaylistShelf]. */
 private const val PLAYLISTS = YtMusicRepository.PLAYLISTS_SHELF
 
