@@ -79,7 +79,7 @@ object AppUpdateChecker {
     private var activeCall: Call? = null
 
     /**
-     * Where Dolby Music releases are published.
+     * Where BarrMusic releases are published.
      */
     private val RELEASE_REPOS = listOf("hanzeroe-lang/dolby-music")
 

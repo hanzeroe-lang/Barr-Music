@@ -396,7 +396,7 @@ private fun LegacyMeshBackdrop(
     val seed = settled ?: cachedArtworkPalette(url).takeIf { ambient.cancelled || ambient.direct != null }
     val frame = canvasFrame()
     val artPalette = key(snapKey) { rememberArtworkColors(url, frame, seed, canvasKey) }
-    // Dolby Music: the legacy backdrop is an animated take on Simple, so its
+    // BarrMusic: the legacy backdrop is an animated take on Simple, so its
     // blobs are coloured by the same pre-blurred cover rather than a quantiser.
     // Six blobs sampled from the cover and faster drift make it read as a
     // living, cover-coloured mesh rather than four slow static washes.
@@ -2621,7 +2621,7 @@ fun NowPlayingScreen(
                                     iconSize = 28.dp,
                                 )
                             },
-                            // Dolby Music: no lyric line beside the scrubber.
+                            // BarrMusic: no lyric line beside the scrubber.
                             lyricStrip = null,
                             scrubber = {
                                 PlayerScrubber(
@@ -2812,7 +2812,7 @@ fun NowPlayingScreen(
                         .hazeSource(playerHaze, zIndex = -1f),
                 ) {
                     if (legacyMeshBackdrop) {
-                        // Dolby Music: the blurred cover Simple uses is the floor
+                        // BarrMusic: the blurred cover Simple uses is the floor
                         // here too, so the drifting blobs animate the exact colours
                         // of the artwork instead of a quantised approximation.
                         fullArtworkBlurImage?.let { blur ->
@@ -4635,7 +4635,7 @@ fun NowPlayingScreen(
                     // loading, "not available", status and blank lines titleMedium's
                     // 24sp, taller again in Devanagari or Thai — so every track change
                     // (sung line → loading line) grew the deck and shrank the sleeve.
-                    // Dolby Music: no lyric line is shown on the scrubber any
+                    // BarrMusic: no lyric line is shown on the scrubber any
                     // more. The slot collapses so the controls use that space.
                     val lyricsPreviewHidden = true
                     val lyricSlot by animateDpAsState(

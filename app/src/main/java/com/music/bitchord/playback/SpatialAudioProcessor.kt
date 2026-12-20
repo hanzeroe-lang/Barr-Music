@@ -1,4 +1,4 @@
-﻿package com.music.bitchord.playback
+package com.music.bitchord.playback
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
  * Real-time spatial audio (beta).
  * 0 = Enhanced
  * 1 = Dolby Atmos
- * 2 = Dolby Music Surround-Sound (Apple-like depth: clean, layered, no direction gimmicks)
+ * 2 = BarrMusic Surround-Sound (Apple-like depth: clean, layered, no direction gimmicks)
  */
 @UnstableApi
 class SpatialAudioProcessor : BaseAudioProcessor() {

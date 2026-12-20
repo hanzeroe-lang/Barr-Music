@@ -164,7 +164,7 @@ private const val SHUFFLE_TAP_WINDOW_MS = 400L
 private const val AUTOPLAY_TAP_WINDOW_MS = 700L
 
 /**
- * "Playing from …", "Played by …" or the radio station — what the player is
+ * "Playing from ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦", "Played by ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" or the radio station ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â what the player is
  * playing *out of*, in the words the caption uses.
  */
 @Composable
@@ -179,7 +179,7 @@ internal fun playbackOriginText(song: Song, playedBy: String?): String =
     )
 
 /**
- * The small caption naming what the player is playing out of — see
+ * The small caption naming what the player is playing out of ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see
  * [playbackOriginText]. Tappable, back to that place.
  */
 @Composable
@@ -217,7 +217,7 @@ internal val SCRUBBER_LABEL_LIFT = 9.dp
 
 /**
  * The seek bar, with elapsed and remaining either side under it and
- * [centerLabel] — the quality badge — between them.
+ * [centerLabel] ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the quality badge ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â between them.
  */
 @Composable
 internal fun PlayerScrubber(
@@ -227,7 +227,7 @@ internal fun PlayerScrubber(
      */
     shown: () -> Float,
     durationMs: Long,
-    /** A version switch's wait, drawn along the bar — see [ThinSlider.loading]. */
+    /** A version switch's wait, drawn along the bar ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see [ThinSlider.loading]. */
     loading: Boolean,
     /** An analysed Automix handoff, drawn as a travelling sheen. */
     mixing: Boolean,
@@ -269,7 +269,7 @@ internal fun PlayerScrubber(
                 // so pull the labels back up under it.
                 .offset(y = -SCRUBBER_LABEL_LIFT),
         ) {
-            // Dodged like the bottom row's glyphs — see [SCRUBBER_LABELS_DODGED].
+            // Dodged like the bottom row's glyphs ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see [SCRUBBER_LABELS_DODGED].
             val chrome = LocalPlayerChrome.current
             val dodged = chrome && SCRUBBER_LABELS_DODGED
             val timeColor = if (dodged) brightRowInk() else chromeWhite(0.55f)
@@ -360,7 +360,7 @@ private const val MIXING_LABEL_REST = 0.5f
 private const val BADGE_SIZE_BUMP = 0.5f
 
 /**
- * The quality badge between the timestamps — "Lossless", "Hi-Res", a loading
+ * The quality badge between the timestamps ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â "Lossless", "Hi-Res", a loading
  * shimmer while a lossless source is still being looked for.
  */
 @Composable
@@ -374,7 +374,8 @@ internal fun PlaybackQualityLabel(
     val metered by PlayerSettings.meteredConnection.collectAsStateWithLifecycle()
     val ceilingOverride by PlayerSettings.streamCeilingOverride.collectAsStateWithLifecycle()
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
-    // Whether this playback session is even asking for a lossless stream — the
+    val spatialMode by PlayerSettings.spatialAudioMode.collectAsStateWithLifecycle()
+    // Whether this playback session is even asking for a lossless stream ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the
     // same computation SourceResolver.requestForNow() makes, mirrored here so
     // "Loading lossless" only appears when a lossless fetch is actually in
     // flight, not on every buffering YouTube track. Override included: while
@@ -383,7 +384,7 @@ internal fun PlaybackQualityLabel(
     val effectiveQuality = ceilingOverride
         ?.takeIf { it.ordinal < chosenQuality.ordinal }
         ?: chosenQuality
-    // Whether a module is still racing YouTube for this exact track — see
+    // Whether a module is still racing YouTube for this exact track ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see
     // [NerdStats.racingLossless]. YouTube can win that race and already be
     // playing while the module lookup is still running detached, and the badge
     // should keep saying "loading" through that stretch rather than going
@@ -394,6 +395,7 @@ internal fun PlaybackQualityLabel(
         stillRacing = song.videoId in racingLossless,
         losslessRequested = effectiveQuality == AudioQuality.LOSSLESS,
         nerdStats = nerdStats,
+        spatialAtmosSelected = spatialMode == 1,
         modifier = modifier,
     )
 }
@@ -430,7 +432,7 @@ private fun NerdStatsLines(song: Song) {
     val smartFadeOn by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     val smartAnalysis by PlayerSettings.smartAnalysis.collectAsStateWithLifecycle()
     val automixDetail by PlayerSettings.automixDetail.collectAsStateWithLifecycle()
-    // A party doesn't mix, and doesn't analyse for one either — see
+    // A party doesn't mix, and doesn't analyse for one either ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see
     // [com.music.bitchord.playback.CrossfadeController]. So the two flows above
     // simply stop moving there, and the stats line has to say why rather than
     // leave their last values on screen as if they still described something.
@@ -447,7 +449,7 @@ private fun NerdStatsLines(song: Song) {
     // would read as stuck.
     val cooling by PlayerSettings.automixCooling.collectAsStateWithLifecycle()
     // A plain white line reads fine over the usual dark tile, but a light
-    // stretch of an animated cover — sky, snow, a pale sleeve — washes it out
+    // stretch of an animated cover ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â sky, snow, a pale sleeve ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â washes it out
     // entirely. The shadow costs nothing on a dark background and is what
     // keeps it legible on a bright one.
     val nerdStyle = MaterialTheme.typography.labelSmall.copy(
@@ -490,7 +492,7 @@ private fun NerdStatsLines(song: Song) {
                             smartAnalysis.next == TrackAnalysisState.WAITING
                         ) -> stringResource(Res.string.automix_waiting_cool)
                     // The detailed line once the controller has one: each song's
-                    // grid, then the planned mix — the loops and what cleared them.
+                    // grid, then the planned mix ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the loops and what cleared them.
                     automixDetail != null -> automixDetail!!
                     else -> stringResource(
                         Res.string.automix_analysis_status,
@@ -522,7 +524,7 @@ private fun NerdStatsLines(song: Song) {
  * A track with no best part known (no replay curve, no synced lyrics to find a
  * chorus in) never shows it, rather than guessing.
  *
- * The same material as the ⋯ menu: its frost, blurring the player under it,
+ * The same material as the ÃƒÂ¢Ã¢â‚¬Â¹Ã‚Â¯ menu: its frost, blurring the player under it,
  * with a light rim to read as glass over the artwork.
  */
 @Composable
@@ -534,7 +536,7 @@ internal fun BestPartPill(
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
     /**
-     * Whether a drawer or the ⋯ menu is up over the player. Those blur the
+     * Whether a drawer or the ÃƒÂ¢Ã¢â‚¬Â¹Ã‚Â¯ menu is up over the player. Those blur the
      * player live themselves, so the pill goes flat under them rather than
      * paying for a second live blur nobody can see.
      */
@@ -595,7 +597,7 @@ internal fun BestPartPill(
                 }
                 .semantics { contentDescription = description },
         ) {
-            // The star and ⋯ discs' own fill over the frost, so the three
+            // The star and ÃƒÂ¢Ã¢â‚¬Â¹Ã‚Â¯ discs' own fill over the frost, so the three
             // read as one material, then the rim over both.
             Box(
                 Modifier
@@ -653,7 +655,7 @@ internal fun TransportRow(
     /** While the stream resolves and buffers, the play glyph would be a lie. */
     isLoading: Boolean,
     /**
-     * Lit whenever back has something to do — a track to step to, or enough
+     * Lit whenever back has something to do ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a track to step to, or enough
      * elapsed to restart this one. Faded and inert, not removed, while a party
      * host holds the controls: the transport keeps its shape either way.
      */
@@ -698,7 +700,7 @@ internal fun TransportRow(
             skipPrevious = true,
         )
         if (isLoading) {
-            // Same footprint as the play/pause target — a smaller box here
+            // Same footprint as the play/pause target ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a smaller box here
             // would shunt everything below it on every load.
             Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
@@ -811,7 +813,7 @@ internal fun PlayerActionRow(
         val closeIn = compactInset - edgeInset
         // Held as State and read only in the glyphs' placement, so the slide
         // re-places two glyphs a frame rather than recomposing and remeasuring
-        // the row — the capsule's own animation included — on every one.
+        // the row ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the capsule's own animation included ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â on every one.
         val compactness = animateFloatAsState(
             targetValue = if (compact) 1f else 0f,
             // In step with the capsule's own width change.
@@ -1119,10 +1121,10 @@ private fun QueuePlaybackPill(
     }
 }
 
-/** How much more of the ink [CircleGlyph]'s disc takes than its plain white — 0.45 at rest, 0.85 lit. */
+/** How much more of the ink [CircleGlyph]'s disc takes than its plain white ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 0.45 at rest, 0.85 lit. */
 private const val CIRCLE_DISC_DODGE_GAIN = 2.5f
 
-/** The star and ⋯ discs' fill at rest. */
+/** The star and ÃƒÂ¢Ã¢â‚¬Â¹Ã‚Â¯ discs' fill at rest. */
 private const val CIRCLE_DISC_ALPHA = 0.18f
 
 /**
@@ -1265,7 +1267,7 @@ internal fun CircleGlyph(
 }
 
 /**
- * The star and ⋯ discs' fill at [alpha]: under the blend, the ink at a few
+ * The star and ÃƒÂ¢Ã¢â‚¬Â¹Ã‚Â¯ discs' fill at [alpha]: under the blend, the ink at a few
  * times that strength, since a dodge laid on this thinly is next to nothing.
  */
 private fun discFill(chrome: Boolean, alpha: Float = CIRCLE_DISC_ALPHA): Color =
@@ -1292,8 +1294,8 @@ internal fun rememberAutoMixFrostHold(): () -> Boolean {
 }
 
 /**
- * Glass's body: the ⋯ menu's frost, blurring the player live under a thin
- * charcoal slab. [flat] (dynamic blur reduced, or a drawer or the ⋯ menu up
+ * Glass's body: the ÃƒÂ¢Ã¢â‚¬Â¹Ã‚Â¯ menu's frost, blurring the player live under a thin
+ * charcoal slab. [flat] (dynamic blur reduced, or a drawer or the ÃƒÂ¢Ã¢â‚¬Â¹Ã‚Â¯ menu up
  * over it, which blur the player live themselves) and a missing [hazeState]
  * draw the slab alone, thicker, and blur nothing.
  */
@@ -1306,7 +1308,7 @@ internal fun Modifier.glassFrost(hazeState: HazeState?, flat: Boolean): Modifier
 
 /**
  * Glass's edge: a hairline rim, brighter along the top where the light would
- * catch it. One rim for the Best Part pill and the star and ⋯ discs, so they
+ * catch it. One rim for the Best Part pill and the star and ÃƒÂ¢Ã¢â‚¬Â¹Ã‚Â¯ discs, so they
  * read as the same material.
  */
 internal fun Modifier.glassRim(shape: Shape): Modifier = border(
@@ -1320,7 +1322,7 @@ internal fun Modifier.glassRim(shape: Shape): Modifier = border(
 
 /**
  * Transport / bottom glyphs. The circular clip belongs on the touch target,
- * never on the [Icon] — clipping the icon itself shaves the corners off wide
+ * never on the [Icon] ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â clipping the icon itself shaves the corners off wide
  * glyphs like fast-forward and the queue list.
  */
 @Composable
@@ -1437,7 +1439,7 @@ private val BOTTOM_ACTIVE_TILE_CORNER = 7.dp
 private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 
 /**
- * One half of the output capsule — wider than it is tall, so the capsule reads
+ * One half of the output capsule ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â wider than it is tall, so the capsule reads
  * as a capsule rather than as two circles that have been pushed together.
  */
 // The count reserve is kept on both halves, so entering a party never makes
@@ -1450,8 +1452,8 @@ private val PILL_SEGMENT_WIDTH = 64.dp
  * Headphones is a tall, narrow glyph and Person a taller, narrower one, so
  * drawn at the same nominal size the second reads as the bigger of the two.
  * These are the numbers at which they look like a matched pair. Every other
- * output glyph is fitted to the box Headphones fills at that size — 75% of it
- * tall, at most 85% wide — either in its own drawable or by
+ * output glyph is fitted to the box Headphones fills at that size ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 75% of it
+ * tall, at most 85% wide ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â either in its own drawable or by
  * [PILL_OUTPUT_WIDE_SIZE] / [PILL_OUTPUT_TALL_SIZE] for the Material ones.
  */
 private val PILL_OUTPUT_SIZE = 23.dp
@@ -1489,7 +1491,7 @@ private fun pillWidth(segments: Int): Dp =
  * A row of controls joined into one capsule.
  *
  * The join is a hairline rather than a gap, which is what makes several
- * controls read as a single object — the output and party choices in the player.
+ * controls read as a single object ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the output and party choices in the player.
  */
 @Composable
 private fun Pill(
@@ -1526,19 +1528,19 @@ private fun PillDivider() {
  * The two ends of "where is this playing": the output capsule.
  *
  * Both halves answer the same question and so belong to one control rather than
- * two glyphs that happen to sit side by side — the device the sound leaves by
+ * two glyphs that happen to sit side by side ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the device the sound leaves by
  * (see [rememberOutputGlyph]), the party for which *people* it reaches.
  *
  * Video vs audio-only used to live here as a third segment; it now lives in
  * the player's own three-dot menu, beside Revert to original and Upgrade
- * quality — the same kind of choice, offered the same way. This capsule is
+ * quality ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the same kind of choice, offered the same way. This capsule is
  * back to the two icons it always otherwise had, at their original spacing.
  */
 @Composable
 private fun OutputPartyPill(
     onOutput: () -> Unit,
     onParty: () -> Unit,
-    /** Who's in it, before the settings page — see [ListenTogetherMembersSheet]. */
+    /** Who's in it, before the settings page ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see [ListenTogetherMembersSheet]. */
     onOpenMembers: () -> Unit,
 ) {
     val badge = rememberPartyBadge()
@@ -1592,7 +1594,7 @@ private fun OutputPartyPill(
 
 /**
  * What the output segment shows: the thing the music is coming out of, the way
- * Apple Music's AirPlay button does — the phone, buds, a speaker — rather than
+ * Apple Music's AirPlay button does ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the phone, buds, a speaker ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â rather than
  * headphones whatever is actually playing it.
  *
  * Off-device first: while casting or on the watch, the phone's own route is
@@ -1607,7 +1609,7 @@ private fun rememberOutputGlyph(): OutputGlyph {
         cast.connectedName != null -> OutputGlyph(Icons.Rounded.CastConnected, PILL_OUTPUT_WIDE_SIZE)
         watch.active -> OutputGlyph(Icons.Rounded.Watch, PILL_OUTPUT_TALL_SIZE)
         else -> when (active?.kind) {
-            // No active row is the phone too — the caption under the pill
+            // No active row is the phone too ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the caption under the pill
             // says "This phone" in the same case. AirPlay rather than a phone:
             // on the phone itself the button's job is to send it elsewhere.
             null, AudioOutputKind.PHONE -> OutputGlyph(BitChordIcons.AirPlay, PILL_OUTPUT_AIRPLAY_SIZE)
@@ -1626,11 +1628,11 @@ private fun rememberOutputGlyph(): OutputGlyph {
     }
 }
 
-/** An output glyph and the size that makes it match the others — see [PILL_OUTPUT_SIZE]. */
+/** An output glyph and the size that makes it match the others ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see [PILL_OUTPUT_SIZE]. */
 private data class OutputGlyph(val icon: ImageVector, val size: Dp = PILL_OUTPUT_SIZE)
 
 /**
- * One control inside a [Pill] — [BottomGlyph]'s twin, squared off.
+ * One control inside a [Pill] ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â [BottomGlyph]'s twin, squared off.
  *
  * Same behaviour down to the tap window, and deliberately not the same
  * composable: a glyph's highlight is a circle sized to itself, and a segment's
@@ -1650,7 +1652,7 @@ private fun PillSegment(
     loading: Boolean = false,
     /** See [BottomGlyph], where the same window means the same thing. */
     tapWindowMs: Long = 0L,
-    /** Per-segment override — see [OutputPartyPill]'s three-up capsule. */
+    /** Per-segment override ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see [OutputPartyPill]'s three-up capsule. */
     width: Dp = PILL_SEGMENT_WIDTH,
     /** See [BottomGlyph], where the same flag means the same thing. */
     vibrant: Boolean = false,
@@ -1662,7 +1664,7 @@ private fun PillSegment(
         modifier = Modifier
             .width(width)
             .height(BOTTOM_ACTION_SIZE)
-            // Round the highlight and both fades, not inside them — see [CircleGlyph].
+            // Round the highlight and both fades, not inside them ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see [CircleGlyph].
             .additiveChrome(chrome && !vibrant)
             .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(
@@ -1743,25 +1745,25 @@ private fun PillSegment(
  * A party overrides the output rather than sitting beside it because the two
  * are not the same kind of fact. "Kushagra's Phone" answers which speaker in
  * this room; once there are four devices playing the same song, the room is no
- * longer what the listener is checking. The tap follows the label — whichever
+ * longer what the listener is checking. The tap follows the label ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â whichever
  * one is on screen is the thing it opens.
  */
 @Composable
 internal fun OutputCaption(
     accountName: String?,
     onOpenOutput: () -> Unit,
-    /** Who's in it, before the settings page — see [ListenTogetherMembersSheet]. */
+    /** Who's in it, before the settings page ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see [ListenTogetherMembersSheet]. */
     onOpenMembers: () -> Unit,
 ) {
     val badge = rememberPartyBadge()
     val outputName = rememberAudioOutputName(accountName)
     val outputFormat by PlayerPlatform.host.outputFormat.collectAsStateWithLifecycle()
     // The shine means one thing: the DAC has this track to itself, bit-perfect
-    // or at the most the DAC can take. Anything weaker — a hi-res stream on a
-    // float-capable route — still passes through Android's mixer, which may
+    // or at the most the DAC can take. Anything weaker ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a hi-res stream on a
+    // float-capable route ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â still passes through Android's mixer, which may
     // resample it, so it no longer earns the same mark.
     // The host's first name, exactly as the output line already shortens the
-    // account's — "Kushagra's Jam" alongside "Kushagra's Phone".
+    // account's ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â "Kushagra's Jam" alongside "Kushagra's Phone".
     val jamName = badge.hostFirstName
         ?.let { stringResource(Res.string.listen_together_jam, it) }
         ?: stringResource(Res.string.listen_together_jam_unnamed)
@@ -1792,7 +1794,7 @@ internal fun OutputCaption(
     }
 }
 
-/** The three fields of a party the player draws — see [OutputPartyPill]. */
+/** The three fields of a party the player draws ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see [OutputPartyPill]. */
 private data class PartyBadge(
     val inParty: Boolean,
     val members: Int,
@@ -1857,13 +1859,13 @@ private fun BottomGlyph(
     iconSize: Dp = BOTTOM_ICON_SIZE,
     /**
      * Shortest gap between taps that both reach [onClick]. A tap inside the
-     * window of the last one is dropped whole — haptic included, so a swallowed
+     * window of the last one is dropped whole ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â haptic included, so a swallowed
      * tap doesn't buzz as though something happened. The default lets every tap
      * through: only the glyphs whose work is too heavy to repeat at finger speed
      * ask for a window.
      */
     tapWindowMs: Long = 0L,
-    /** Dodged rather than added, for the bottom row's glyphs — see [vibrantChrome]. */
+    /** Dodged rather than added, for the bottom row's glyphs ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see [vibrantChrome]. */
     vibrant: Boolean = false,
     statusDescription: String? = null,
     blendInParent: Boolean = false,
@@ -1978,13 +1980,13 @@ internal fun Modifier.opensPage(browseId: String?, onOpen: (String) -> Unit): Mo
  */
 private val LinkPressShape = RoundedCornerShape(6.dp)
 
-/** How fast the title/artist marquee crawls — unhurried, not a ticker. */
+/** How fast the title/artist marquee crawls ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â unhurried, not a ticker. */
 private const val MARQUEE_DP_PER_SEC = 26f
 
 /** Clear air between the tail of the line and the copy chasing it round. */
 private val MARQUEE_GAP = 48.dp
 
-/** How long a line sits back at its start before the next pass — the "5 seconds" rest. */
+/** How long a line sits back at its start before the next pass ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the "5 seconds" rest. */
 private const val MARQUEE_REST_MS = 5_000L
 
 /** Artist's head start is ceded to the title when both are scrolling, so they don't start as one block. */
@@ -1994,14 +1996,14 @@ internal const val MARQUEE_ARTIST_STAGGER_MS = 3_000L
  * A single line of text that scrolls in place, only when it is too long for
  * [modifier]'s width to show in full.
  *
- * Idle text never animates — the scroll only kicks in once measurement proves
+ * Idle text never animates ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the scroll only kicks in once measurement proves
  * an ellipsis would otherwise be needed. When it does, the line is drawn twice
  * with [MARQUEE_GAP] between the copies and the pair is crawled leftwards by
  * exactly one copy-plus-gap: the trailing copy chases the leading one in from
  * the right and lands precisely where it started, so the offset reset at the
  * end of the pass falls under a copy already in position and cannot be seen.
- * The line therefore only ever travels one way — right to left, round and back
- * to its resting place — rather than bouncing back the way it came.
+ * The line therefore only ever travels one way ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â right to left, round and back
+ * to its resting place ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â rather than bouncing back the way it came.
  *
  * A pass is: wait [startDelayMillis] (used to stagger the artist line behind
  * the title), crawl one full loop, then rest [MARQUEE_REST_MS] at the start
@@ -2009,12 +2011,12 @@ internal const val MARQUEE_ARTIST_STAGGER_MS = 3_000L
  * at all, so a sibling line can decide whether it needs to stagger behind it.
  *
  * A line too long for its width fades out at its end rather than stopping at
- * a hard edge, as Apple's does, and once it is crawling at its start too — see
+ * a hard edge, as Apple's does, and once it is crawling at its start too ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see
  * [marqueeFade]. [leading] and [trailing] sit either side of the line,
- * outside the crawl — the explicit badge goes before the title.
+ * outside the crawl ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the explicit badge goes before the title.
  *
- * With [enabled] false the line holds still at its start — no copies, no
- * animation, nothing left running off screen — and only fades at its end.
+ * With [enabled] false the line holds still at its start ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no copies, no
+ * animation, nothing left running off screen ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â and only fades at its end.
  */
 @Composable
 internal fun MarqueeText(
@@ -2071,7 +2073,7 @@ internal fun MarqueeText(
 
             Row(
                 // Measured unbounded so the copies actually lay out at their
-                // full width, wider than the clipped box around them — bounded,
+                // full width, wider than the clipped box around them ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â bounded,
                 // the text is truncated during its own measurement and sliding
                 // it sideways just moves an already-cut string.
                 modifier = Modifier
@@ -2096,7 +2098,7 @@ internal fun MarqueeText(
 
 /**
  * A marquee line's fades, where it [overflows] its box: out at its end always,
- * and at its start while it is away from its resting place — in over the first
+ * and at its start while it is away from its resting place ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â in over the first
  * fade's width of a pass of [travelPx] and back out over the last, by when the
  * copy chasing it has arrived where it started. [offset] is read as it draws.
  */
@@ -2139,13 +2141,13 @@ private fun MarqueeLine(text: String, style: TextStyle, color: Color) {
  * work: a scroll state has to mutate to move the text, and every mutation
  * cancels whatever the finger was doing. With the crawl advancing the row every
  * frame, a tap that landed was a tap on whatever name the crawl had moved a name
- * into the finger's place — tapping "Blacha 2115" opened "Bedoes 2115". The
+ * into the finger's place ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â tapping "Blacha 2115" opened "Bedoes 2115". The
  * crawl also ran a scroll mutation per frame, which is what stopped a drag from
  * ever holding the row still.
  *
  * [MarqueeText] has neither problem, because it never scrolls anything. It
  * measures the string, draws it twice, and slides the pair with an
- * `Animatable` — no scroll state, no pointer interaction, and a tap lands on the
+ * `Animatable` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no scroll state, no pointer interaction, and a tap lands on the
  * name that is under it. So this is that component, unchanged in every respect
  * that can be seen: same measurement, same clip, same two copies with the same
  * gap, same travel, same pace, same rest, same stagger, same ellipsis-free
@@ -2159,7 +2161,7 @@ private fun MarqueeLine(text: String, style: TextStyle, color: Color) {
  */
 @Composable
 internal fun ArtistCreditsMarquee(
-    /** The credit line as the source spelled it — this is what gets drawn. */
+    /** The credit line as the source spelled it ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â this is what gets drawn. */
     text: String,
     credits: List<ArtistCredit>,
     style: TextStyle,
@@ -2228,7 +2230,7 @@ internal fun ArtistCreditsMarquee(
  * tappable.
  *
  * No padding and no gap around a name, because any air of the project's own
- * would be air the single-line version never had — a name's tap target is its
+ * would be air the single-line version never had ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a name's tap target is its
  * glyphs, which is what the title above it does too.
  */
 @Composable
@@ -2255,8 +2257,8 @@ private fun CreditLine(
                     // answers a finger the way the title above it does.
                     .clip(LinkPressShape)
                     // Tappable even with no channel behind it. YouTube links the
-                    // credited artists inconsistently — the same album leaves
-                    // one name linked and another not — so a name without an id
+                    // credited artists inconsistently ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the same album leaves
+                    // one name linked and another not ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â so a name without an id
                     // is a name the reader still expects to be able to open, and
                     // the host resolves it by asking for that exact name and
                     // opening only what answers to it exactly.
@@ -2303,7 +2305,7 @@ private fun formatTime(ms: Long): String {
  * The gap between the two timestamps under the seek bar: just the "Lossless"
  * badge when one applies, and nothing otherwise. The stats line that used to
  * fall back to lives inside the sleeve now (see the bottom-centre overlay on
- * the artwork Box above), so there is no tap here to swap it in — the two say
+ * the artwork Box above), so there is no tap here to swap it in ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the two say
  * the same thing at different resolutions, both read off the stream being
  * decoded rather than off what a source offered to send.
  */
@@ -2313,30 +2315,31 @@ private fun LosslessOrStats(
     stillRacing: Boolean,
     losslessRequested: Boolean,
     nerdStats: NerdStats.Snapshot?,
+    spatialAtmosSelected: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     when {
-        // Still resolving — either the player itself is buffering, or a
+        // Still resolving ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â either the player itself is buffering, or a
         // module is still racing YouTube for this track in the background
         // (see [NerdStats.racingLossless]) even though YouTube already won
         // and is audible. Either way nothing measured yet to confirm with,
-        // so this is a statement of intent, not a result — no shimmer, so
+        // so this is a statement of intent, not a result ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no shimmer, so
         // it never reads as "confirmed" before it is.
         // [stillRacing] on its own, not gated on the lossless preference: a
         // module outranks YouTube on the strength of the source order alone,
-        // so the lookup runs — and can come back lossless — with that switch
+        // so the lookup runs ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â and can come back lossless ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â with that switch
         // off. Gating this on it left the badge blank through the wait and
         // then jumped straight to "Hi-Res Lossless".
         // The [isLoading] half is gated on `nerdStats == null` rather than
         // `nerdStats?.isLossless != true`: `isLoading` is just
         // `STATE_BUFFERING`, which a seek trips for a track whose quality
-        // question was already settled — swallowing back into cache still
+        // question was already settled ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â swallowing back into cache still
         // rebuffers. Gating on `!= true` read that rebuffer as "resolving"
         // again and flashed "Upgrading Quality" over a track already known
         // to be, say, Hi-Quality with no lossless copy anywhere. Once
         // [nerdStats] exists there is something measured to show instead, so
-        // only a genuinely unmeasured track — or a real race via
-        // [stillRacing] — earns this label.
+        // only a genuinely unmeasured track ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â or a real race via
+        // [stillRacing] ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â earns this label.
         (stillRacing && nerdStats?.isLossless != true) ||
             (isLoading && losslessRequested && nerdStats == null) -> LosslessLabel(
             text = stringResource(Res.string.upgrading_quality),
@@ -2347,8 +2350,14 @@ private fun LosslessOrStats(
             animated = false,
             modifier = modifier,
         )
+        nerdStats?.isDolbyAtmos == true || (spatialAtmosSelected && nerdStats?.isLossless == true) -> LosslessLabel(
+            text = "Dolby Atmos",
+            animated = true,
+            iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
+            modifier = modifier,
+        )
         nerdStats?.isLossless == true -> LosslessLabel(
-            // Same line Tidal, Qobuz and Apple Music draw it at — see
+            // Same line Tidal, Qobuz and Apple Music draw it at - see
             // [NerdStats.Snapshot.isHiRes].
             text = stringResource(if (nerdStats.isHiRes) Res.string.hi_res_lossless else Res.string.lossless),
             iconPainter = painterResource(Res.drawable.ic_lossless),
@@ -2358,13 +2367,7 @@ private fun LosslessOrStats(
             animated = true,
             modifier = modifier,
         )
-        nerdStats?.isDolbyAtmos == true -> LosslessLabel(
-            text = "Dolby Atmos",
-            animated = true,
-            iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
-            modifier = modifier,
-        )
-        // Lossy, but the good end of lossy — a module's 320kbps tier, which
+        // Lossy, but the good end of lossy - a module's 320kbps tier, which
         // for a great many tracks is the best copy that exists anywhere the
         // app can reach. See [NerdStats.Snapshot.isHiQuality].
         nerdStats?.isHiQuality == true -> LosslessLabel(
@@ -2380,8 +2383,6 @@ private fun LosslessOrStats(
         else -> {}
     }
 }
-
-/** A quality glyph ahead of the status label. */
 @Composable
 private fun LosslessLabel(
     text: String,
@@ -2415,7 +2416,7 @@ private fun LosslessLabel(
     val dodged = chrome && SCRUBBER_LABELS_DODGED && !animated
     Row(
         // Read in the layer, so a frame of the pulse is a redraw of this one
-        // label — no recomposition, no relayout. ModulateAlpha fades each draw
+        // label ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no recomposition, no relayout. ModulateAlpha fades each draw
         // call in place rather than through an offscreen buffer: the glyph and
         // the word never overlap, so there is nothing a buffer would fix.
         modifier = modifier
@@ -2428,7 +2429,7 @@ private fun LosslessLabel(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val tint = if (dodged) brightRowInk() else chromeWhite(if (animated) 0.7f else 0.45f)
-        // At the drawable's own size — the wave is wide, the double-D
+        // At the drawable's own size ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the wave is wide, the double-D
         // nearly square, and one box squashed one of them.
         Icon(
             painter = iconPainter,
@@ -2456,7 +2457,7 @@ private fun LosslessLabel(
 
 /**
  * "Lossless", with a highlight band sweeping left to right across it every
- * three seconds — confirmed, not just claimed, so it's worth the shine.
+ * three seconds ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â confirmed, not just claimed, so it's worth the shine.
  *
  * The band's width is measured off the text itself via [onSizeChanged]
  * rather than assumed, so the sweep always clears the word fully at both
@@ -2489,7 +2490,7 @@ private fun ShimmerText(
     val tint = Color.White.copy(alpha = if (LocalPlayerChrome.current) CHROME_FULL_ALPHA else 1f)
     val baseColor = chromeWhite(baseAlpha)
     // The glyphs are laid out and drawn once, in the plain tint, and the moving
-    // band is painted over them in the draw phase with SrcIn — which keeps the
+    // band is painted over them in the draw phase with SrcIn ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â which keeps the
     // glyphs' coverage and takes the gradient's colour, the same pixels a
     // brush in the text style draws. As a brush the band was part of the
     // style, so every frame of the sweep recomposed the text for the whole
@@ -2520,13 +2521,13 @@ private fun ShimmerText(
 }
 
 /**
- * "FLAC · 24-bit · 96.0 kHz · 4608 kbps · Stereo" — whichever of those the
+ * "FLAC Ãƒâ€šÃ‚Â· 24-bit Ãƒâ€šÃ‚Â· 96.0 kHz Ãƒâ€šÃ‚Â· 4608 kbps Ãƒâ€šÃ‚Â· Stereo" ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â whichever of those the
  * player has actually reported. A figure it hasn't is dropped rather than
  * filled in, so a short line means little was known, never that something was
  * invented.
  *
  * Bitrate is stated for a lossless stream too, and is the rate its samples
- * decode to — 1411 for 16-bit/44.1kHz, 4608 for 24-bit/96kHz. It is the same
+ * decode to ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 1411 for 16-bit/44.1kHz, 4608 for 24-bit/96kHz. It is the same
  * figure Tidal, Qobuz and Apple Music print next to a lossless track, and the
  * one a listener can carry from track to track; a FLAC's compressed rate
  * cannot, because it says more about how compressible that recording was than
@@ -2549,7 +2550,7 @@ private fun NerdStats.Snapshot.describe(): String? {
             )
         }
     }
-    return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
+    return parts.joinToString(" Ãƒâ€šÃ‚Â· ").takeIf { it.isNotEmpty() }
 }
 
 /** The codec under its usual name rather than its MIME type. */

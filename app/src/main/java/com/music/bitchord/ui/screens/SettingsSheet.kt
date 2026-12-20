@@ -1,4 +1,4 @@
-package com.music.bitchord.ui.screens
+﻿package com.music.bitchord.ui.screens
 
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
@@ -209,7 +209,7 @@ fun SettingsScreen(
     onSources: () -> Unit,
     onListenTogether: () -> Unit,
     onWearOs: () -> Unit,
-    /** Opens [ConnectScreen]: the Dolby Music desktop app on the same network. */
+    /** Opens [ConnectScreen]: the BarrMusic desktop app on the same network. */
     onConnect: () -> Unit = {},
     onSpotifyCanvasAuth: () -> Unit,
     onAppLanguage: () -> Unit,
@@ -226,7 +226,7 @@ fun SettingsScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     /**
-     * The category this page is, or null for the main page — which lists the
+     * The category this page is, or null for the main page â€” which lists the
      * categories rather than their rows, until something is typed into its
      * search field.
      */
@@ -251,7 +251,7 @@ fun SettingsScreen(
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
     val directSourceStream by AppSettings.directSourceStream.collectAsStateWithLifecycle()
     // A property of the hardware, so it is read once rather than remembered
-    // against a key that can never change — see [DeviceCodecs.playsDolbyAtmos],
+    // against a key that can never change â€” see [DeviceCodecs.playsDolbyAtmos],
     // which caches the codec-list walk for the life of the process.
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
@@ -281,6 +281,7 @@ fun SettingsScreen(
     val proxyPort by AppSettings.proxyPort.collectAsStateWithLifecycle()
     val fullBleedArtwork by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val portraitCoverArt by AppSettings.portraitCoverArt.collectAsStateWithLifecycle()
+    val liquidGlassChromaticAberration by AppSettings.liquidGlassChromaticAberration.collectAsStateWithLifecycle()
     val fullBleedDetailArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
     val showTotalDuration by AppSettings.showTotalDuration.collectAsStateWithLifecycle()
     val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
@@ -362,11 +363,11 @@ fun SettingsScreen(
 
     val replayGenres by AppSettings.replayGenres.collectAsStateWithLifecycle()
 
-    // Read here so the row can say "In a party · ABC123" rather than making
+    // Read here so the row can say "In a party Â· ABC123" rather than making
     // somebody open the screen to find out whether they are still in one.
     val party by ListenTogether.state.collectAsStateWithLifecycle()
 
-    // Filters the rows below — see [SettingsSearch]. Blank shows everything,
+    // Filters the rows below â€” see [SettingsSearch]. Blank shows everything,
     // exactly as if the field weren't there.
     // Saveable so a search survives a trip into one of the pages it found.
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -405,7 +406,7 @@ fun SettingsScreen(
     /**
      * Both halves go through the system document picker rather than a path of
      * this app's own choosing. That is what puts the file somewhere the user can
-     * actually find it — Drive, Files, a folder they already back up — and it
+     * actually find it â€” Drive, Files, a folder they already back up â€” and it
      * means neither direction needs a storage permission, since the grant
      * arrives with the document they picked.
      */
@@ -465,7 +466,7 @@ fun SettingsScreen(
     var isFirstSearchComposition by remember { mutableStateOf(true) }
     LaunchedEffect(searchQuery) {
         if (isFirstSearchComposition) {
-            // Skip the initial composition — on Activity recreation, and on
+            // Skip the initial composition â€” on Activity recreation, and on
             // coming back from a page opened here: rememberSaveable already
             // restored the scroll position and the query it belongs to.
             isFirstSearchComposition = false
@@ -540,10 +541,10 @@ fun SettingsScreen(
             }
 
             // The row that used to sit at the top of this group was called
-            // "Lossless / HQ Audio" and toggled `SourceRegistry.setModuleEnabled` —
+            // "Lossless / HQ Audio" and toggled `SourceRegistry.setModuleEnabled` â€”
             // it switched the *module source* on and off, not lossless. Sources
             // above lists that as the module's own row now. Lossless itself is no
-            // longer a setting at all — see
+            // longer a setting at all â€” see
             // [SourceResolver.requestForNow][com.music.bitchord.data.sources.SourceResolver.requestForNow].
             SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
                 val sourceTitle = stringResource(R.string.source)
@@ -563,7 +564,7 @@ fun SettingsScreen(
                 row(directSourceTitle, "addon", "direct", "prefetch", "read-ahead", divided = false) {
                     // Off for the length of a party: holding every fetch until a
                     // track is about to play would leave this phone behind the
-                    // others at each sync — see [DirectSourceGate.isActive].
+                    // others at each sync â€” see [DirectSourceGate.isActive].
                     SettingsSubRow(
                         title = directSourceTitle,
                         checked = directSourceStream && !party.inParty,
@@ -598,10 +599,10 @@ fun SettingsScreen(
                 //
                 // Greyed rather than hidden where the device can't decode E-AC-3.
                 // A missing row reads as a feature the app doesn't have; a disabled
-                // one with a reason under it is the difference between "Dolby Music
+                // one with a reason under it is the difference between "BarrMusic
                 // has no Atmos" and "this phone has no Dolby decoder", and only the
                 // second is true. The stored preference is left untouched either
-                // way — see [AppSettings.dolbyAtmos].
+                // way â€” see [AppSettings.dolbyAtmos].
                 row("Spatial Audio [Beta]", "spatial", "3d", "surround", "atmos") {
                     BypassedByBitPerfect(bitPerfectReady) {
                         SettingsRow(
@@ -642,7 +643,7 @@ fun SettingsScreen(
                                 }
 
                                 if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.SURROUND) {
-                                    Text("Dolby Music Surround-Sound is tuned for clean, Apple-like 3D depth and instrument layering (no direction gimmicks).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                    Text("BarrMusic Surround-Sound is tuned for clean, Apple-like 3D depth and instrument layering (no direction gimmicks).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                 }
                             }
                         }
@@ -650,7 +651,7 @@ fun SettingsScreen(
                 }
             }
 
-            // The categories, each a page of its own — until there is a query,
+            // The categories, each a page of its own â€” until there is a query,
             // when their rows answer here instead (below).
             if (!searching) {
                 SettingsCategoryList(onOpen = onOpenSection)
@@ -665,7 +666,7 @@ fun SettingsScreen(
         // Its own group rather than rows bolted onto the two above, because a
         // download is not a third kind of connection. The ceilings answer "what
         // does this minute cost"; these answer "what am I keeping, and when may
-        // it be fetched" — and those two questions only make sense read
+        // it be fetched" â€” and those two questions only make sense read
         // together, which is what puts them side by side here.
         if (shows(SettingsCategory.DOWNLOADS)) SearchableSettingsGroup(search, header = stringResource(R.string.downloads)) {
             val downloadQualityTitle = stringResource(R.string.download_quality)
@@ -679,7 +680,7 @@ fun SettingsScreen(
                 )
             }
             // Reads as part of Download quality above it, not as a setting
-            // of its own — same treatment as Play animated cover over
+            // of its own â€” same treatment as Play animated cover over
             // cellular gets under Animated cover art.
             val downloadWifiOnlyTitle = stringResource(R.string.download_wifi_only)
             row(downloadWifiOnlyTitle, "wi-fi", "cellular", divided = false) {
@@ -731,11 +732,11 @@ fun SettingsScreen(
                     title = outputPrecisionTitle,
                     subtitle = buildString {
                         append(outputStatus.sink)
-                        append(" · ")
+                        append(" Â· ")
                         append(outputStatus.deviceName)
                         (outputStatus.actualSampleRateHz ?: outputStatus.sampleRatesHz.firstOrNull())
-                            ?.let { append(" · ${it / 1000.0} kHz") }
-                        append(" · ")
+                            ?.let { append(" Â· ${it / 1000.0} kHz") }
+                        append(" Â· ")
                         append(AudioOutputStatus.encodingLabel(outputStatus))
                     },
                 )
@@ -851,8 +852,8 @@ fun SettingsScreen(
                     )
                 }
             }
-            // Automix decides its own length from each pair of tracks —
-            // tempo, key, structure — so it replaces the manual slider rather
+            // Automix decides its own length from each pair of tracks â€”
+            // tempo, key, structure â€” so it replaces the manual slider rather
             // than needing it set to anything first.
             if (!smartFade) {
                 val crossfadeTitle = stringResource(R.string.crossfade)
@@ -1016,7 +1017,7 @@ fun SettingsScreen(
                         title = skipSilenceTitle,
                         // Silence skipping is Media3's own processor, and
                         // `DefaultAudioSink.configure` appends that processor list
-                        // only on its 16-bit branch — the float branch gets the
+                        // only on its 16-bit branch â€” the float branch gets the
                         // format converter and nothing else. So on a float track
                         // this switch really does nothing, and the row says so
                         // rather than letting someone toggle it and wonder. The
@@ -1083,8 +1084,8 @@ fun SettingsScreen(
             }
 
             // The system panel is not listed here as well. A device with a
-            // Dolby or Dirac panel has something Dolby Music cannot reproduce and
-            // keeps its row — but one level in, at the foot of the equaliser
+            // Dolby or Dirac panel has something BarrMusic cannot reproduce and
+            // keeps its row â€” but one level in, at the foot of the equaliser
             // screen, rather than as a second equaliser entry alongside ours.
             val equalizerTitle = stringResource(R.string.equalizer)
             row(equalizerTitle, "eq", "bass", "treble") {
@@ -1341,7 +1342,7 @@ fun SettingsScreen(
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps
             // the sleeve either way. A docked pane is a phone's width, so it does
-            // honour it — see [fullBleedArtworkAvailable].
+            // honour it â€” see [fullBleedArtworkAvailable].
             if (fullBleedArtworkAvailable(windowWidth)) {
                 val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
                 row(fullScreenCoverArtTitle, "artwork", "player") {
@@ -1371,9 +1372,23 @@ fun SettingsScreen(
                         )
                     }
                 }
+                row("Liquid glass chromatic aberration", "glass", "chromatic", "aberration") {
+                    SettingsRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = "Liquid glass chromatic aberration",
+                        subtitle = "Color fringing on liquid glass (on by default)",
+                        trailing = {
+                            IosSwitch(
+                                checked = liquidGlassChromaticAberration,
+                                onCheckedChange = AppSettings::setLiquidGlassChromaticAberration,
+                            )
+                        },
+                        onClick = { AppSettings.setLiquidGlassChromaticAberration(!liquidGlassChromaticAberration) },
+                    )
+                }
             }
             // Listed at every width: the page itself keeps the framed sleeve
-            // wherever a square the window's width wouldn't fit — see
+            // wherever a square the window's width wouldn't fit â€” see
             // [ReleaseHeader].
             val fullScreenDetailCoverTitle = stringResource(R.string.full_screen_detail_cover)
             row(fullScreenDetailCoverTitle, "artwork", "album", "playlist", "cover") {
@@ -1456,7 +1471,7 @@ fun SettingsScreen(
             // as a separate setting. Nothing to narrow while the clip itself
             // is off. Defaults to off: a clip loops for as long as its track
             // plays, so on cellular this is not a one-time video cost but
-            // that cost repeated on every loop — see AppSettings.canvasOverCellular.
+            // that cost repeated on every loop â€” see AppSettings.canvasOverCellular.
             if (animatedCanvas) {
                 val coverCellularTitle = stringResource(R.string.animated_cover_cellular)
                 row(coverCellularTitle, "canvas", "cellular", divided = false) {
@@ -1556,7 +1571,7 @@ fun SettingsScreen(
             }
             // Nothing to choose between while the feature is off, and the
             // sources are third-party services being reached on the user's
-            // connection — which is the part worth being able to narrow.
+            // connection â€” which is the part worth being able to narrow.
             if (syncedLyrics) {
                 val lyricsBlurTitle = stringResource(R.string.blur_unfocused_lyrics)
                 row(lyricsBlurTitle, "lyrics", "blur") {
@@ -1711,7 +1726,7 @@ fun SettingsScreen(
 
         val cacheUnlimited = cacheLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES
         // The slider's last stop, one step past the largest fixed size, is
-        // "Unlimited" — see [AppSettings.setAudioCacheLimitBytes].
+        // "Unlimited" â€” see [AppSettings.setAudioCacheLimitBytes].
         val cacheLimitMb = if (cacheUnlimited) CACHE_UNLIMITED_STOP_MB else (cacheLimitBytes / (1024 * 1024)).toInt()
         val unlimitedLabel = stringResource(R.string.song_cache_unlimited)
         val cacheLimitLabel = if (cacheUnlimited) unlimitedLabel else formatCacheSize(cacheLimitMb)
@@ -1777,7 +1792,7 @@ fun SettingsScreen(
             }
         }
 
-        // Only in a build that carries the watch app — see app/build.gradle.kts.
+        // Only in a build that carries the watch app â€” see app/build.gradle.kts.
         // On the main page it is listed with the categories; here it answers
         // a search.
         if (searching && watchAvailable) {
@@ -1799,7 +1814,7 @@ fun SettingsScreen(
                         proxyHost.isBlank() || proxyPort == 0 -> stringResource(R.string.proxy_not_configured)
                         else -> {
                             val host = if (proxyHost.contains(':')) "[$proxyHost]" else proxyHost
-                            "${proxyProtocol.name} · $host:$proxyPort"
+                            "${proxyProtocol.name} Â· $host:$proxyPort"
                         }
                     },
                     value = stringResource(if (proxyEnabled) R.string.proxy_on else R.string.off),
@@ -2103,7 +2118,7 @@ fun SettingsScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             // A glass foreground holds the finished icon in its own shape on the
-                            // central 72 of 108 dp: scaled 1.5× it fills the tile as designed.
+                            // central 72 of 108 dp: scaled 1.5Ã— it fills the tile as designed.
                             // Only the default goes through an adaptive mask.
                             val preview = option.previewRes
                             if (preview == null) {
@@ -2166,7 +2181,7 @@ fun SettingsScreen(
         if (section == null && searchQuery.isBlank()) {
         Text(
             text = buildAnnotatedString {
-                append("Dolby Music $version  ")
+                append("BarrMusic $version  ")
                 val linkStyles = TextLinkStyles(
                     style = SpanStyle(
                         color = MaterialTheme.colorScheme.primary,
@@ -2365,7 +2380,7 @@ fun SettingsScreen(
     }
 }
 
-/** "3 months of listening" — the unit a backup is actually measured in. */
+/** "3 months of listening" â€” the unit a backup is actually measured in. */
 internal fun Context.countOfMonths(months: Int): String = if (months == 0) {
     getString(R.string.no_listening_history)
 } else {
@@ -2468,7 +2483,7 @@ private const val CACHE_WARNING_MB = 2048
  */
 private const val CACHE_UNLIMITED_STOP_MB = 10 * 1024 + 512
 
-/** "512 MB", "2 GB", "2.5 GB" — whichever reads more naturally at that size. */
+/** "512 MB", "2 GB", "2.5 GB" â€” whichever reads more naturally at that size. */
 private fun formatCacheSize(mb: Int): String {
     if (mb < 1024) return "$mb MB"
     val gb = mb / 1024f
@@ -2677,7 +2692,7 @@ internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
 internal val ICON_GAP = 14.dp
 
-/** Where a row's text starts — dividers are inset to match, as on iOS. */
+/** Where a row's text starts â€” dividers are inset to match, as on iOS. */
 internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
 
 /**
@@ -2696,7 +2711,7 @@ private class SettingsSearch(
     val inPage: Boolean = false,
 ) {
     // Trimmed, because a trailing space is a typo rather than a search for
-    // something ending in one — and on a phone keyboard it is one keystroke
+    // something ending in one â€” and on a phone keyboard it is one keystroke
     // away from every word typed.
     private val needle = query.trim()
 
@@ -2723,7 +2738,7 @@ private class SettingsGroupScope(
     /**
      * One searchable setting. [keywords] is everything somebody might type
      * looking for it: its title at least, plus whatever its subtitle or the
-     * controls under it say that the title doesn't — "Spotify", say, for the
+     * controls under it say that the title doesn't â€” "Spotify", say, for the
      * canvas link that lives under Animated cover art.
      *
      * [divided] is false for the rows drawn as part of the row above them
@@ -2749,8 +2764,8 @@ private class SettingsGroupScope(
  *
  * Inline so [content] is not a restartable lambda of its own. It only collects
  * rows into [SettingsGroupScope.entries], and drawing them happens here: as its
- * own recompose scope, a setting it reads — Automix hiding the crossfade
- * slider, say — re-ran it alone, filling a list nothing redrew, and the row
+ * own recompose scope, a setting it reads â€” Automix hiding the crossfade
+ * slider, say â€” re-ran it alone, filling a list nothing redrew, and the row
  * only came or went whenever something else recomposed the screen.
  */
 @Composable
@@ -2789,7 +2804,7 @@ private inline fun SearchableSettingsGroup(
 }
 
 /**
- * The large heading a Settings page leads with, under the bar's own small one —
+ * The large heading a Settings page leads with, under the bar's own small one â€”
  * the main page's "Settings", and every page opened from it.
  */
 @Composable
@@ -2863,7 +2878,7 @@ internal fun RowDivider() {
 
 /**
  * A row's description with what tapping the row does set under it in
- * [actionColor] — for rows whose action is too long to sit on the right.
+ * [actionColor] â€” for rows whose action is too long to sit on the right.
  */
 @Composable
 private fun SubtitleWithAction(
@@ -2891,11 +2906,11 @@ private fun SubtitleWithAction(
  * [trailing] (a switch, say) or the current [value] followed by a chevron.
  *
  * [iconPainter] is for the handful of rows whose glyph is a drawable rather
- * than a Material icon — the Dolby double-D, which is a mark and not something
+ * than a Material icon â€” the Dolby double-D, which is a mark and not something
  * to approximate with the nearest speaker outline. Exactly one of it and [icon]
  * is expected; the painter wins where both are given.
  *
- * [iconContent] takes the glyph's place outright — the account row's avatar —
+ * [iconContent] takes the glyph's place outright â€” the account row's avatar â€”
  * and wins over both.
  */
 @Composable
@@ -3147,7 +3162,7 @@ internal fun SliderRow(
     }
 }
 
-/** Sign out: centered, accent-coloured, no glyph — the shape of a real one. */
+/** Sign out: centered, accent-coloured, no glyph â€” the shape of a real one. */
 @Composable
 internal fun DestructiveRow(
     label: String,
@@ -3170,7 +3185,7 @@ internal fun DestructiveRow(
 }
 
 /**
- * Sliding pill selector, for the handful of settings with two or three states —
+ * Sliding pill selector, for the handful of settings with two or three states â€”
  * and the Search tab's source switcher. See [PillSegmentedControl].
  */
 @Composable
@@ -3222,7 +3237,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
         }
 }
 
-/** The settings whose options are a page of their own — see [SettingsChoicePage]. */
+/** The settings whose options are a page of their own â€” see [SettingsChoicePage]. */
 enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     AUDIO_QUALITY_WIFI(R.string.on_wifi),
     AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
@@ -3257,7 +3272,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
 fun SettingsChoicePage(
     choice: SettingsChoiceKind,
     onChosen: () -> Unit,
-    /** Asks before a bit-perfect mode is turned on — see [SettingsScreen]. */
+    /** Asks before a bit-perfect mode is turned on â€” see [SettingsScreen]. */
     onConfirmBitPerfect: (BitPerfectMode) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -3275,7 +3290,7 @@ fun SettingsChoicePage(
                 val wifiQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
                 val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
                 ChoiceGroup(
-                    // Best first — the option most people want shouldn't be last.
+                    // Best first â€” the option most people want shouldn't be last.
                     options = AudioQuality.entries.reversed(),
                     selected = if (wifi) wifiQuality else cellularQuality,
                     label = { it.localizedLabel() },
@@ -3285,7 +3300,7 @@ fun SettingsChoicePage(
                         stringResource(if (wifi) R.string.wifi else R.string.mobile_data).lowercase(Locale.getDefault()),
                     ),
                 ) { quality ->
-                    // Writes the one ceiling being edited and nothing else —
+                    // Writes the one ceiling being edited and nothing else â€”
                     // which sources a rung consults is read per stream off the
                     // connection in force; see [AudioQuality.permits].
                     if (wifi) AppSettings.setAudioQualityWifi(quality) else AppSettings.setAudioQualityCellular(quality)
@@ -3385,7 +3400,7 @@ internal fun <T> ChoiceGroup(
     onSelect: (T) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    // Every page it is the body of leads with its large heading — see
+    // Every page it is the body of leads with its large heading â€” see
     // [SettingsPageTitle], whose own bottom padding is all the room it needs.
     SettingsGroup(header = header, footer = footer, topSpacing = 0.dp) {
         options.forEachIndexed { index, option ->
@@ -3438,3 +3453,5 @@ internal fun <T> ChoiceGroup(
         }
     }
 }
+
+

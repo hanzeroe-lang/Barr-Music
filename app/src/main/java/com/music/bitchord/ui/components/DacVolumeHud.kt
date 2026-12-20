@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 Dolby Music Project
+ * Copyright (C) 2026 BarrMusic Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.

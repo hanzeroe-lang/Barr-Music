@@ -29,7 +29,7 @@ import com.music.bitchord.ui.components.PillTextField
 import com.music.bitchord.ui.icons.SfIcons
 
 /**
- * Settings' way in to Dolby Music Connect, under Listen Together: the PCs this
+ * Settings' way in to BarrMusic Connect, under Listen Together: the PCs this
  * phone plays with, and how many of them are here right now.
  */
 @Composable
@@ -51,7 +51,7 @@ internal fun ConnectSettingsRow(onClick: () -> Unit) {
 }
 
 /**
- * Settings → Connect to PC: whether the Dolby Music desktop app on this network
+ * Settings → Connect to PC: whether the BarrMusic desktop app on this network
  * can find this phone, what it calls the phone, and the PCs paired with it.
  *
  * Pairing starts on the PC (Devices → Pair a phone): the phone is the one that

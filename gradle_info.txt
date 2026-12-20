@@ -1,0 +1,44 @@
+﻿.\gradlew.bat : WARNING: A restricted method in java.lang.System has been called
+At line:1 char:28
++ ... DolbyMusic; .\gradlew.bat :app:assembleProdRelease --console=plain -- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: A rest...has been called:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an 
+unnamed module (file:/C:/Users/tchor/.gradle/wrapper/dists/gradle-8.11.1-bin/bpt9gzteqjrbo1mjrsomdt32c/gradle-8.11.1/li
+b/native-platform-0.22-milestone-26.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Initialized native services in: C:\Users\tchor\.gradle\native
+Initialized jansi services in: C:\Users\tchor\.gradle\native
+Found daemon DaemonInfo{pid=41340, address=[11a59884-5b57-496d-be89-e0297ee2dabb port:59846, addresses:[/127.0.0.1]], state=Idle, lastBusy=1797770863468, context=DefaultDaemonContext[uid=657e4e78-6589-499e-a43a-a86c50995edd,javaHome=C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot,javaVersion=21,javaVendor=Microsoft,daemonRegistryDir=C:\Users\tchor\.gradle\daemon,pid=41340,idleTimeout=10800000,priority=NORMAL,applyInstrumentationAgent=true,nativeServicesMode=ENABLED,daemonOpts=-Xmx4096m,-Dfile.encoding=UTF-8,-Duser.country=GB,-Duser.language=en,-Duser.variant]} however its context does not match the desired criteria.
+JVM is incompatible.
+Wanted: DaemonRequestContext{jvmCriteria=C:\Program Files\Android\Android Studio\jbr (no JDK specified, using current Java home), daemonOpts=[-Xmx4096m, -Dfile.encoding=UTF-8, -Duser.country=GB, -Duser.language=en, -Duser.variant], applyInstrumentationAgent=true, nativeServicesMode=ENABLED, priority=NORMAL}
+Actual: DefaultDaemonContext[uid=657e4e78-6589-499e-a43a-a86c50995edd,javaHome=C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot,javaVersion=21,javaVendor=Microsoft,daemonRegistryDir=C:\Users\tchor\.gradle\daemon,pid=41340,idleTimeout=10800000,priority=NORMAL,applyInstrumentationAgent=true,nativeServicesMode=ENABLED,daemonOpts=-Xmx4096m,-Dfile.encoding=UTF-8,-Duser.country=GB,-Duser.language=en,-Duser.variant]
+
+  Looking for a different daemon...
+The client will now receive all logging from the daemon (pid: 5568). The daemon log file: C:\Users\tchor\.gradle\daemon\8.11.1\daemon-5568.out.log
+Starting 7th build in daemon [uptime: 2 mins 17.559 secs, performance: 99%, GC rate: 0.00/s, heap usage: 0% of 4 GiB]
+Using 8 worker leases.
+Now considering [C:\Projects\DolbyMusic] as hierarchies to watch
+Watching the file system is configured to be enabled if available
+File system watching is active
+Starting Build
+Caching disabled for Kotlin DSL script compilation (Settings/TopLevel/stage1) because:
+  Build cache is disabled
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+25.0.3
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1s
+Watched directory hierarchies: []

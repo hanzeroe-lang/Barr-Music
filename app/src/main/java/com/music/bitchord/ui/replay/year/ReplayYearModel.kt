@@ -145,7 +145,7 @@ class ReplayYear(val data: ReplayYearData) {
 
     companion object {
         /**
-         * Which year's story the button opens. Dolby Music keeps Replay
+         * Which year's story the button opens. BarrMusic keeps Replay
          * available once there is listening history for the year.
          */
         fun yearShown(today: LocalDate): Int? = today.year

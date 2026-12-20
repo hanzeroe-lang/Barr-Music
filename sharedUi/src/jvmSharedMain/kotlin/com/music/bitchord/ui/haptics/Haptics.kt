@@ -61,7 +61,7 @@ enum class Haptic {
 }
 
 /**
- * The app-level haptic switch, kept in step with Dolby Music's own setting.
+ * The app-level haptic switch, kept in step with BarrMusic's own setting.
  *
  * The system touch-feedback switch is checked separately by the Android
  * implementation. Both have to be on for anything to buzz: the app switch is

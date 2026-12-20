@@ -25,7 +25,7 @@ import com.music.bitchord.data.settings.AppFont
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
 
-// Dolby Music accent, used for selected navigation and brand marks.
+// BarrMusic accent, used for selected navigation and brand marks.
 val Emerald = Color.White
 
 private val DarkColors = darkColorScheme(

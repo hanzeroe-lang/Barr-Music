@@ -149,7 +149,7 @@ interface PlayerHost {
     val castState: StateFlow<CastUi> get() = NoCast
 
     /**
-     * The Dolby Music watch app as an output: the watch plays the queue the way a
+     * The BarrMusic watch app as an output: the watch plays the queue the way a
      * Cast receiver does. Absent, and so never drawn, where there is no watch.
      */
     val watchOutput: StateFlow<WatchOutputUi> get() = NoWatch
@@ -161,7 +161,7 @@ interface PlayerHost {
     fun selectWatchOutput() = Unit
 
     /**
-     * Dolby Music on a PC on the same network (Dolby Music Connect): each paired one
+     * BarrMusic on a PC on the same network (BarrMusic Connect): each paired one
      * that is connected right now, to send the music to. Empty where there is
      * no such thing.
      */
@@ -239,7 +239,7 @@ internal fun MusicVideoSurface(
 private val NoWatch = MutableStateFlow(WatchOutputUi())
 private val NoConnect = MutableStateFlow(emptyList<ConnectOutputUi>())
 
-/** A PC running Dolby Music, as the output drawer draws it. */
+/** A PC running BarrMusic, as the output drawer draws it. */
 data class ConnectOutputUi(
     val id: String,
     /** What the PC calls itself: "KUSHAGRA-LAPTOP". */
@@ -254,7 +254,7 @@ data class ConnectOutputUi(
 
 /** What the output drawer needs to draw the watch's row. */
 data class WatchOutputUi(
-    /** A watch with Dolby Music on it is in reach. False (and not [active]) hides the row. */
+    /** A watch with BarrMusic on it is in reach. False (and not [active]) hides the row. */
     val available: Boolean = false,
     /** What the watch calls itself; the drawer has a generic name for when it says nothing. */
     val name: String? = null,
@@ -307,6 +307,8 @@ interface PlayerSettingsSource {
     /** Hide the device status bar while the player is up. Always false where there is none. */
     val hideStatusBar: StateFlow<Boolean>
     val hideLyricsActions: StateFlow<Boolean>
+    /** Spatial audio mode: 0=Enhanced,1=Dolby Atmos,2=Spatial Audio,3=Cinema 4DX,4=Sony 360. */
+    val spatialAudioMode: StateFlow<Int>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     val playerTheme: StateFlow<PlayerTheme>
     val lyricsBlur: StateFlow<Boolean>

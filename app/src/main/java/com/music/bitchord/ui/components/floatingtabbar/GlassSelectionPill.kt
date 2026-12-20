@@ -1,11 +1,11 @@
-/*
- * The selection pill's motion — the travel spring, the held lift, the
- * acceleration squash and the glass-to-flat hand-off, with their constants —
+﻿/*
+ * The selection pill's motion â€” the travel spring, the held lift, the
+ * acceleration squash and the glass-to-flat hand-off, with their constants â€”
  * is ported from liquid_glass_easy's LiquidGlassAnimatedNavBar and
  * LiquidGlassLensMotion (pub.dev/packages/liquid_glass_easy, 4.3.4).
  * Copyright (c) 2025 Ahmed Gamil, MIT License.
  *
- * The rendering is Dolby Music's own, on the vendored backdrop library: the lens
+ * The rendering is BarrMusic's own, on the vendored backdrop library: the lens
  * refracts the tab bar's exported glass and its recorded tab row rather than a
  * screen capture.
  */
@@ -58,9 +58,9 @@ internal val PILL_GROW_HEIGHT = 9.dp
  * The selection pill's physics, owned by the tab bar and handed to whichever
  * pill is drawing it.
  *
- * A tap lifts the pill at once — it inflates past the bar on two
+ * A tap lifts the pill at once â€” it inflates past the bar on two
  * under-damped springs, one per axis, so it overshoots its raised size and
- * rebounds — and it stays up for the whole journey. The travel is its own
+ * rebounds â€” and it stays up for the whole journey. The travel is its own
  * spring. Only once the pill has landed ([HANDOVER_START] of the way there) is
  * the lift released, so it deflates where it stands, dipping a little under
  * its resting size and coming back. A drag is the same lift held open by a
@@ -75,7 +75,7 @@ internal val PILL_GROW_HEIGHT = 9.dp
  * The glass is a third, much faster spring, so the pill reads as glass almost
  * as soon as it is touched, and sheds it ([glassPresence]) from the landing
  * while the size is still settling. Once nothing is left to see, [isFlat]
- * flips and the plain pill takes over — two identical pictures, so there is
+ * flips and the plain pill takes over â€” two identical pictures, so there is
  * nothing to cross-fade.
  *
  * Positions are in tab steps: `0` is the first tab, `1` the second.
@@ -415,7 +415,7 @@ internal class GlassPillMotion(
 /**
  * Acceleration to deformation: the pill's position over a short window,
  * differentiated twice and averaged, scaled and clamped, then eased so a
- * single noisy frame cannot flick it. Tuned in dp/s².
+ * single noisy frame cannot flick it. Tuned in dp/sÂ².
  */
 private class PillSquashModel {
     private val history = ArrayList<Pair<Double, Double>>()
@@ -473,7 +473,7 @@ private class PillSquashModel {
         const val SAMPLE_WINDOW = 0.3
         const val SENSITIVITY = 0.00007
 
-        /** ±12 %: the pill travels inside the bar, and more would climb out of it. */
+        /** Â±12 %: the pill travels inside the bar, and more would climb out of it. */
         const val MAX_DEFORMATION = 0.12
         const val RESPONSE_TIME = 0.18
     }
@@ -481,7 +481,7 @@ private class PillSquashModel {
 
 /**
  * Places a pill-sized child centred on [center] at [size], inside a parent it
- * matches the size of — so the pill can move and grow past that parent's
+ * matches the size of â€” so the pill can move and grow past that parent's
  * edges without ever changing its measured size. Both read on layout, not
  * composition, so a frame of motion is a relayout and nothing more.
  */
@@ -511,8 +511,8 @@ internal fun FlatSelectionPill(
  * The lifted pill: a lens over the tab bar that refracts the bar's own glass
  * and its tab row, drawn above both and free to stand past the bar's edges.
  *
- * Clear while it is lifted — the selection fill fades out as the material
- * comes on and back in as it goes — with a rim and a contact shadow that are
+ * Clear while it is lifted â€” the selection fill fades out as the material
+ * comes on and back in as it goes â€” with a rim and a contact shadow that are
  * the first things shed on landing, and refraction that eases out behind them.
  * At the end of that it is drawing the bar, the fill and the tabs with no lens,
  * which is exactly what [FlatSelectionPill] under the tabs draws.
@@ -547,7 +547,7 @@ internal fun GlassSelectionPill(
                     lens(
                         refractionHeight = LENS_HEIGHT.toPx() * motion.glassPresence,
                         refractionAmount = LENS_AMOUNT.toPx() * motion.material,
-                        chromaticAberration = true,
+                        chromaticAberration = com.music.bitchord.data.settings.AppSettings.liquidGlassChromaticAberration.value,
                     )
                 }
             },
@@ -578,7 +578,7 @@ private val PILL_SHADOW = Shadow(
 /**
  * What the pill refracts, bottom to top: the page, the bar's glass, the
  * selection fill, and the tab row. The fill sits under the tabs here for the
- * same reason the flat pill does — over them it would grey the glyphs.
+ * same reason the flat pill does â€” over them it would grey the glyphs.
  */
 private class SelectionPillBackdrop(
     private val page: Backdrop,
@@ -608,3 +608,4 @@ private class SelectionPillBackdrop(
         with(tabs) { drawBackdrop(density, coordinates, layerBlock) }
     }
 }
+
