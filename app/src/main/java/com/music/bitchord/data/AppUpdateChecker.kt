@@ -256,7 +256,7 @@ object AppUpdateChecker {
             ?.mapNotNull { asset ->
                 val name = asset["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val url = asset["browser_download_url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                val ours = name.startsWith(prefix, ignoreCase = true) &&
+                val ours = (name.startsWith(prefix, ignoreCase = true) || name.startsWith("DolbyMusic-", ignoreCase = true) || name.startsWith("BarrMusic-", ignoreCase = true)) &&
                     name.endsWith(".apk", ignoreCase = true) &&
                     asset["state"]?.jsonPrimitive?.contentOrNull == "uploaded"
                 if (!ours) return@mapNotNull null
