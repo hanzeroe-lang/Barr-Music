@@ -814,6 +814,8 @@ class PlaybackService : MediaLibraryService() {
     private val spatialAudioProcessorB = SpatialAudioProcessor()
     private val equalizerProcessorA = EqualizerProcessor()
     private val equalizerProcessorB = EqualizerProcessor()
+    private val soundShapingProcessorA = SoundShapingProcessor()
+    private val soundShapingProcessorB = SoundShapingProcessor()
     private val transitionFilterA = TransitionFilterProcessor()
     private val transitionFilterB = TransitionFilterProcessor()
 
@@ -1614,6 +1616,7 @@ class PlaybackService : MediaLibraryService() {
             )
             activeTrackIsDolbyAtmos = NerdStats.isDolbyAtmosMime(format.sampleMimeType)
             applySpatialAudioEnabled()
+        applySoundShaping()
             publishNerdStats()
             currentAudioInputFormat = format
             applyOutputRoute()
@@ -2230,6 +2233,7 @@ class PlaybackService : MediaLibraryService() {
             transitionFilterA,
             loudnessA,
             karaokeA,
+            soundShapingProcessorA,
             ownsSession = true,
         )
         val sparePlayer = buildPlayer(
@@ -2238,6 +2242,7 @@ class PlaybackService : MediaLibraryService() {
             transitionFilterB,
             loudnessB,
             karaokeB,
+            soundShapingProcessorB,
             ownsSession = false,
         )
         player = exoPlayer
@@ -4657,9 +4662,10 @@ class PlaybackService : MediaLibraryService() {
         filter: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
         karaoke: KaraokeProcessor,
+        soundShaping: SoundShapingProcessor,
         ownsSession: Boolean,
     ): ExoPlayer = ExoPlayer.Builder(this)
-        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness, karaoke))
+        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness, karaoke, soundShaping))
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setLoadControl(farBufferingLoadControl())
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
@@ -4872,6 +4878,7 @@ class PlaybackService : MediaLibraryService() {
         // corrects it â€” see [formatListener]'s onAudioInputFormatChanged.
         activeTrackIsDolbyAtmos = NerdStats.declaredFormat(mediaItem?.mediaId)?.isDolbyAtmos == true
         applySpatialAudioEnabled()
+        applySoundShaping()
 
         // A genuinely different track, so the gain is re-read for it. A
         // quality upgrade never reaches here â€” it returns early in
@@ -8177,6 +8184,7 @@ class PlaybackService : MediaLibraryService() {
         transition: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
         karaoke: KaraokeProcessor,
+        soundShaping: SoundShapingProcessor,
     ) = object : FfmpegFallbackRenderersFactory(this) {
         init {
             // Do not force PCM_FLOAT onto an OEM speaker mixer merely because
@@ -8257,7 +8265,7 @@ class PlaybackService : MediaLibraryService() {
             // them for the same reason: it belongs to the listener and
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
-            val dspChain = DspChain(spatial, equalizer, transition, loudness, karaoke)
+            val dspChain = DspChain(spatial, equalizer, transition, loudness, karaoke, soundShaping)
             val precision = PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,
@@ -8514,6 +8522,7 @@ class PlaybackService : MediaLibraryService() {
             transitionFilterA,
             loudnessA,
             karaokeA,
+            soundShapingProcessorA,
             ownsSession = true,
         )
         val newSpare = buildPlayer(
@@ -8522,6 +8531,7 @@ class PlaybackService : MediaLibraryService() {
             transitionFilterB,
             loudnessB,
             karaokeB,
+            soundShapingProcessorB,
             ownsSession = false,
         )
         player = newActive
@@ -8533,6 +8543,7 @@ class PlaybackService : MediaLibraryService() {
         newActive.repeatMode = repeatMode
         applyEqualizer()
         applySpatialAudioEnabled()
+        applySoundShaping()
         if (items.isNotEmpty()) {
             newActive.setMediaItems(items, index.coerceIn(items.indices), position)
             // By hand, because the listener is attached below this: the
@@ -8731,6 +8742,21 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
+            AppSettings.soundShapingEnabled.collect { applySoundShaping() }
+        }
+        scope.launch {
+            AppSettings.soundGainDb.collect { applySoundShaping() }
+        }
+        scope.launch {
+            AppSettings.soundBassDb.collect { applySoundShaping() }
+        }
+        scope.launch {
+            AppSettings.soundTrebleDb.collect { applySoundShaping() }
+        }
+        scope.launch {
+            AppSettings.soundVocalDb.collect { applySoundShaping() }
+        }
+        scope.launch {
             AppSettings.spatialAudioMode.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
@@ -8813,6 +8839,20 @@ class PlaybackService : MediaLibraryService() {
      * ever describes the active player â€” see [formatListener] â€” so both
      * processors are kept in lockstep rather than tracking a role swap.
      */
+    private fun applySoundShaping() {
+        val enabled = AppSettings.soundShapingEnabled.value
+        val gain = AppSettings.soundGainDb.value
+        val bass = AppSettings.soundBassDb.value
+        val treble = AppSettings.soundTrebleDb.value
+        val vocal = AppSettings.soundVocalDb.value
+        soundShapingProcessorA.enabled = enabled
+        soundShapingProcessorB.enabled = enabled
+        soundShapingProcessorA.gainDb = gain; soundShapingProcessorB.gainDb = gain
+        soundShapingProcessorA.bassDb = bass; soundShapingProcessorB.bassDb = bass
+        soundShapingProcessorA.trebleDb = treble; soundShapingProcessorB.trebleDb = treble
+        soundShapingProcessorA.vocalDb = vocal; soundShapingProcessorB.vocalDb = vocal
+    }
+
     private fun applySpatialAudioEnabled() {
         val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
         val mode = when (AppSettings.spatialAudioMode.value) {

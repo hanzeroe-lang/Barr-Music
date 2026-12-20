@@ -259,6 +259,11 @@ fun SettingsScreen(
     val spatialDirection by AppSettings.spatialDirection.collectAsStateWithLifecycle()
     val spatialMotion by AppSettings.spatialMotion.collectAsStateWithLifecycle()
     val dtsxWidth by AppSettings.dtsxWidth.collectAsStateWithLifecycle()
+    val soundShapingEnabled by AppSettings.soundShapingEnabled.collectAsStateWithLifecycle()
+    val soundGainDb by AppSettings.soundGainDb.collectAsStateWithLifecycle()
+    val soundBassDb by AppSettings.soundBassDb.collectAsStateWithLifecycle()
+    val soundTrebleDb by AppSettings.soundTrebleDb.collectAsStateWithLifecycle()
+    val soundVocalDb by AppSettings.soundVocalDb.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
@@ -1106,6 +1111,51 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.equalizer_subtitle),
                         onClick = onEqualizer,
                     )
+                }
+            }
+            row("Sound Shaping", "sound", "bass", "treble", "vocal", "gain", "loud", "quiet") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    Column(Modifier.fillMaxWidth()) {
+                        SettingsRow(
+                            icon = SfIcons.Tune,
+                            title = "Sound Shaping",
+                            subtitle = "Tune loudness, bass, treble, and vocals",
+                            trailing = {
+                                IosSwitch(checked = soundShapingEnabled, onCheckedChange = AppSettings::setSoundShapingEnabled)
+                            },
+                            onClick = { AppSettings.setSoundShapingEnabled(!soundShapingEnabled) },
+                        )
+                        if (soundShapingEnabled) {
+                            @Composable
+                            fun ShapingSlider(label: String, value: Int, onChange: (Int) -> Unit) {
+                                Text(
+                                    "$label: ${if (value > 0) "+" else ""}${value} dB",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                                )
+                                androidx.compose.material3.Slider(
+                                    value = value.toFloat(),
+                                    onValueChange = { onChange(it.toInt()) },
+                                    valueRange = -12f..12f,
+                                    steps = 23,
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                )
+                            }
+                            ShapingSlider("Loudness", soundGainDb, AppSettings::setSoundGainDb)
+                            ShapingSlider("Bass", soundBassDb, AppSettings::setSoundBassDb)
+                            ShapingSlider("Treble", soundTrebleDb, AppSettings::setSoundTrebleDb)
+                            ShapingSlider("Vocals", soundVocalDb, AppSettings::setSoundVocalDb)
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                androidx.compose.material3.TextButton(onClick = { AppSettings.resetSoundShaping() }) {
+                                    Text("Reset")
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

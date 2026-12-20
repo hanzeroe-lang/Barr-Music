@@ -1,4 +1,4 @@
-﻿package com.music.bitchord.data.settings
+package com.music.bitchord.data.settings
 
 import com.music.bitchord.data.model.HomeLayout
 import com.music.bitchord.data.webdav.update
@@ -466,6 +466,11 @@ object AppSettings {
     val spatialMotion = MutableStateFlow(true)
     val dtsxWidth = MutableStateFlow(65)
     val dtsxBassPunch = MutableStateFlow(true)
+    val soundShapingEnabled = MutableStateFlow(false)
+    val soundGainDb = MutableStateFlow(0)
+    val soundBassDb = MutableStateFlow(0)
+    val soundTrebleDb = MutableStateFlow(0)
+    val soundVocalDb = MutableStateFlow(0)
 
     /**
      * The app's own equaliser, master switch.
@@ -1278,6 +1283,11 @@ object AppSettings {
         spatialMotion.value = prefs.getBoolean(KEY_SPATIAL_AUDIO_MOTION, true)
         dtsxWidth.value = prefs.getInt(KEY_DTSX_WIDTH, 65).coerceIn(0, 100)
         dtsxBassPunch.value = prefs.getBoolean(KEY_DTSX_BASS_PUNCH, true)
+        soundShapingEnabled.value = prefs.getBoolean(KEY_SOUND_SHAPING_ENABLED, false)
+        soundGainDb.value = prefs.getInt(KEY_SOUND_GAIN_DB, 0).coerceIn(-12, 12)
+        soundBassDb.value = prefs.getInt(KEY_SOUND_BASS_DB, 0).coerceIn(-12, 12)
+        soundTrebleDb.value = prefs.getInt(KEY_SOUND_TREBLE_DB, 0).coerceIn(-12, 12)
+        soundVocalDb.value = prefs.getInt(KEY_SOUND_VOCAL_DB, 0).coerceIn(-12, 12)
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
         equalizerMode.value = runCatching {
             EqualizerMode.valueOf(prefs.getString(KEY_EQ_MODE, null) ?: EqualizerMode.DYNAMIC.name)
@@ -1719,6 +1729,12 @@ object AppSettings {
         dtsxBassPunch.value = value
         prefs.edit().putBoolean(KEY_DTSX_BASS_PUNCH, value).apply()
     }
+    fun setSoundShapingEnabled(value: Boolean) { soundShapingEnabled.value = value; prefs.edit().putBoolean(KEY_SOUND_SHAPING_ENABLED, value).apply() }
+    fun setSoundGainDb(value: Int) { val v=value.coerceIn(-12,12); soundGainDb.value=v; prefs.edit().putInt(KEY_SOUND_GAIN_DB,v).apply() }
+    fun setSoundBassDb(value: Int) { val v=value.coerceIn(-12,12); soundBassDb.value=v; prefs.edit().putInt(KEY_SOUND_BASS_DB,v).apply() }
+    fun setSoundTrebleDb(value: Int) { val v=value.coerceIn(-12,12); soundTrebleDb.value=v; prefs.edit().putInt(KEY_SOUND_TREBLE_DB,v).apply() }
+    fun setSoundVocalDb(value: Int) { val v=value.coerceIn(-12,12); soundVocalDb.value=v; prefs.edit().putInt(KEY_SOUND_VOCAL_DB,v).apply() }
+    fun resetSoundShaping() { setSoundGainDb(0); setSoundBassDb(0); setSoundTrebleDb(0); setSoundVocalDb(0) }
 
     fun setEqualizerEnabled(value: Boolean) {
         equalizerEnabled.value = value
@@ -2827,6 +2843,11 @@ object AppSettings {
     private const val KEY_SPATIAL_AUDIO_MOTION = "spatial_audio_motion"
     private const val KEY_DTSX_WIDTH = "dtsx_width"
     private const val KEY_DTSX_BASS_PUNCH = "dtsx_bass_punch"
+    private const val KEY_SOUND_SHAPING_ENABLED = "sound_shaping_enabled"
+    private const val KEY_SOUND_GAIN_DB = "sound_gain_db"
+    private const val KEY_SOUND_BASS_DB = "sound_bass_db"
+    private const val KEY_SOUND_TREBLE_DB = "sound_treble_db"
+    private const val KEY_SOUND_VOCAL_DB = "sound_vocal_db"
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
     private const val KEY_EQ_MODE = "equalizer_mode"
     private const val KEY_EQ_TONE_X = "equalizer_tone_x"
