@@ -350,7 +350,7 @@ fun FloatingBottomBar(
                     tab = tab,
                     selected = index == selectedIndex,
                     glassSpec = glassSpec,
-                    selectedTint = com.music.bitchord.ui.theme.Emerald,
+                    selectedTint = com.music.bitchord.ui.theme.localAccent(),
                     unselectedTint = adaptiveTint?.copy(alpha = 0.65f),
                     onClick = { onTabSelected(index) },
                     onActiveTabTap = onActiveTabTap,

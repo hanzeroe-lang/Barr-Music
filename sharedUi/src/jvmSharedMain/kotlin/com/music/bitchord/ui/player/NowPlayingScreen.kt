@@ -3220,18 +3220,7 @@ fun NowPlayingScreen(
                         modifier = Modifier
                             .zIndex(1f)
                             .fillMaxWidth()
-                            .height(topStrip)
-                            .drawBehind {
-                                // Translated rather than offset: the gradient is laid
-                                // out from the canvas origin, not from the rect's.
-                                val above = statusBarTop.toPx()
-                                translate(top = -above) {
-                                    drawRect(
-                                        brush = topScrimBrush,
-                                        size = Size(size.width, size.height + above),
-                                    )
-                                }
-                            },
+                            .height(topStrip),
                         contentAlignment = Alignment.Center,
                     ) {
                         // While the origin caption is present the handle belongs at
