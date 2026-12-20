@@ -119,6 +119,7 @@ enum class SpatialAudioMode(val label: String, val detail: String) {
     ATMOS("Dolby Atmos", "Deeper 3D wrap-around, more immersive"),
     SURROUND("Spatial Audio", "Apple-like 3D depth: layered, crisp, immersive"),
     CINEMA("Cinema 4DX", "Every instrument placed at a different 3D angle, cinema-like"),
+    SONY360("Sony 360 Reality Audio", "Spherical 360 sound bubble with height and around-you placement"),
 }
 
 enum class SpatialDirection(val label: String) {
