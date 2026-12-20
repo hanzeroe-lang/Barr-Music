@@ -73,7 +73,7 @@ fun libraryLinks(): List<LibraryLink> {
             stringResource(R.string.audio_files_on_device),
             "local:all",
         ),
-        // Opt-in from Settings → Storage: what the song cache is holding from
+        // Opt-in from Settings â†’ Storage: what the song cache is holding from
         // YouTube and JioSaavn. See [com.music.bitchord.playback.AudioCache.cachedSongs].
         link(
             stringResource(R.string.cached_songs),
@@ -91,18 +91,11 @@ fun libraryLinks(): List<LibraryLink> {
             stringResource(R.string.smb_subtitle),
             com.music.bitchord.data.smb.SmbConfig.BROWSE_ID,
         ).takeIf { smbHost.isNotBlank() && smbShare.isNotBlank() },
-        // Only while signed in to Spotify in Settings → Accounts; it opens that
-        // account's playlists rather than a browse page.
-        link(
-            stringResource(R.string.spotify),
-            stringResource(R.string.spotify_library_subtitle),
-            SPOTIFY_BROWSE_ID,
-        ).takeIf { spotifyConnected.isNotBlank() }?.copy(logo = Res.drawable.spotify_logo),
     )
 }
 
 /**
- * The phone's "On device" shelf: the playlists and albums downloaded whole —
+ * The phone's "On device" shelf: the playlists and albums downloaded whole â€”
  * the same promise the folders above it make, here, now, without a network.
  * Nothing is truncated: the shelf is a row that scrolls, so "all of them"
  * costs nothing.
@@ -114,10 +107,10 @@ fun libraryDeviceItems(downloadedReleases: List<SavedCollection>): List<ShelfIte
         ShelfItem(
             title = release.title,
             // The credit the release was downloaded with, because this is also
-            // what the page it opens bills itself by — see `headerLines`, which
+            // what the page it opens bills itself by â€” see `headerLines`, which
             // reads the kind and the owner back out of it. Saying "Downloaded
             // playlist" here instead would make that header read "Downloaded
-            // playlist" over "PLAYLIST • 12 SONGS", and the shelf this card is on
+            // playlist" over "PLAYLIST â€¢ 12 SONGS", and the shelf this card is on
             // already says where it lives.
             subtitle = release.subtitle.ifBlank { if (release.playlist) downloadedPlaylist else "" },
             thumbnailUrl = release.thumbnailUrl,
@@ -128,7 +121,7 @@ fun libraryDeviceItems(downloadedReleases: List<SavedCollection>): List<ShelfIte
 }
 
 /**
- * The glyph a device folder is drawn with — its row on the Library page, and
+ * The glyph a device folder is drawn with â€” its row on the Library page, and
  * the placeholder cover its own page opens on. Null for anything that isn't
  * one of the folders.
  */
@@ -144,13 +137,13 @@ fun deviceFolderIcon(browseId: String): ImageVector? = when (browseId) {
 /** The Library row that opens the connected Spotify account; handled by the app, not a browse page. */
 const val SPOTIFY_BROWSE_ID = "app:spotify"
 
-/** The Cached songs folder's page id — one of the `local:` device folders. */
+/** The Cached songs folder's page id â€” one of the `local:` device folders. */
 const val CACHE_FOLDER_BROWSE_ID = "local:cache"
 
 /**
  * The phone's way in to Replay: its row of headline cards, placeholders for
  * them while the history is read, and nothing at all while there is not yet
- * enough listening to deal them — Settings still opens Replay either way.
+ * enough listening to deal them â€” Settings still opens Replay either way.
  */
 @Composable
 fun LibraryReplayEntry(
