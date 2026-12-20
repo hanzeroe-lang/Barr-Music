@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 # 🎧 BarrMusic
 
@@ -87,8 +87,8 @@ Spatial Audio [Beta] is an optional real-time audio effect designed to make ster
 Get the latest APK from the **[Releases page](https://github.com/hanzeroe-lang/barrmusic/releases/latest)**.
 
 ### 📦 Which APK should I install?
-- **`DolbyMusic-v*-universal.apk`** — recommended for most users
-- **`DolbyMusic-v*-arm64-v8a.apk`** — smaller download for most modern Android phones
+- **`BarrMusic-v*-universal.apk`** — recommended for most users
+- **`BarrMusic-v*-arm64-v8a.apk`** — smaller download for most modern Android phones
 
 ### 📲 Install steps
 1. Download the APK from Releases

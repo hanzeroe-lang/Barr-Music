@@ -3,6 +3,6 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
-        android:label="Dolby Music Dev"
+        android:label="BarrMusic Dev"
         tools:replace="android:label" />
 </manifest>

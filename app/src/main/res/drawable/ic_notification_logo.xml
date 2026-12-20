@@ -1,5 +1,5 @@
 <!--
-  Status-bar / notification variant of the Dolby Music mark.
+  Status-bar / notification variant of the BarrMusic mark.
 
   Notification small icons are silhouettes: Android drops colour and keeps the
   alpha channel, so the fill is opaque white. The group scales the 240x160 art
