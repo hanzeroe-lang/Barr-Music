@@ -24,6 +24,8 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     @Volatile var mode: Int = 0
     @Volatile var direction: Int = 0
     @Volatile var motion: Boolean = true
+    @Volatile var dtsxWidth: Int = 65
+    @Volatile var dtsxBassPunch: Boolean = true
 
     private var sampleRate: Int = 0
     private var channelCount: Int = 0
@@ -40,6 +42,12 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     private var ap2L = 0f; private var ap2R = 0f
     private var ap3L = 0f; private var ap3R = 0f
     private var airLpL = 0f; private var airLpR = 0f
+    // DTS:X states
+    private var sideHpL = 0f; private var sideHpR = 0f
+    private var dtsxLowL = 0f; private var dtsxLowR = 0f
+    private var dtsxMudL = 0f; private var dtsxMudR = 0f
+    private var dtsxAirL = 0f; private var dtsxAirR = 0f
+    private var dtsxCrossL = 0f; private var dtsxCrossR = 0f
 
     private val limiter = PeakLimiter()
 
@@ -63,6 +71,9 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         lpBL = 0f; lpBR = 0f
         ap1L = 0f; ap1R = 0f; ap2L = 0f; ap2R = 0f; ap3L = 0f; ap3R = 0f
         airLpL = 0f; airLpR = 0f
+        sideHpL = 0f; sideHpR = 0f
+        dtsxLowL = 0f; dtsxLowR = 0f; dtsxMudL = 0f; dtsxMudR = 0f
+        dtsxAirL = 0f; dtsxAirR = 0f; dtsxCrossL = 0f; dtsxCrossR = 0f
     }
 
     private fun resetIndices() {
@@ -97,6 +108,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val surround = mode == 2
         val cinema = mode == 3
         val sony360 = mode == 4
+        val dtsx = mode == 5
 
         // Keep bass tight/centered.
         val bassA = 0.06f
@@ -107,6 +119,58 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
         val mid = (mL + mR) * 0.5f
         val side = (mL - mR) * 0.5f
+
+        if (dtsx) {
+            val w = (dtsxWidth.coerceIn(0, 100) / 100f)
+            // Side high-pass (~135Hz) so bass stays centered.
+            val hpA = 0.035f
+            sideHpL += hpA * (side - sideHpL)
+            val sideHp = side - sideHpL
+            val sideGainD = 1f + (0.50f * w) // ~+3.5dB max
+            val wideL = mid + sideHp * sideGainD
+            val wideR = mid - sideHp * sideGainD
+
+            // Early reflections / Haas-style externalization (discrete taps, lowpassed).
+            dL[i0] = wideL; dR[i0] = wideR
+            fun tap(buf: FloatArray, idx: Int) = buf[idx]
+            val dl1 = tap(dL, i1); val dr1 = tap(dR, i1)
+            val dl2 = tap(dL, i2); val dr2 = tap(dR, i2)
+            val dl3 = tap(dL, i3); val dr3 = tap(dR, i3)
+            val dl4 = tap(dL, i4); val dr4 = tap(dR, i4)
+            val refA = 0.18f
+            dtsxCrossL += refA * ((dl2 * 0.6f + dl4 * 0.4f) - dtsxCrossL)
+            dtsxCrossR += refA * ((dr2 * 0.6f + dr4 * 0.4f) - dtsxCrossR)
+            val refMix = (0.06f + 0.06f * w) // ~ -24dB to -18dB
+            var outL = wideL + dtsxCrossR * refMix + dr1 * (refMix * 0.35f)
+            var outR = wideR + dtsxCrossL * refMix + dl1 * (refMix * 0.35f)
+
+            // Tonal shaping: tight sub-bass shelf, scoop low-mids, add air.
+            val lowA = 0.03f
+            dtsxLowL += lowA * (outL - dtsxLowL); dtsxLowR += lowA * (outR - dtsxLowR)
+            val mudA = 0.12f
+            dtsxMudL += mudA * (outL - dtsxMudL); dtsxMudR += mudA * (outR - dtsxMudR)
+            val airA = 0.22f
+            dtsxAirL += airA * (outL - dtsxAirL); dtsxAirR += airA * (outR - dtsxAirR)
+            val bassBoost = if (dtsxBassPunch) (1f + 0.22f * w) else 1f
+            val lowL = dtsxLowL * (bassBoost - 1f)
+            val lowR = dtsxLowR * (bassBoost - 1f)
+            val mudCut = 0.10f * w
+            val air = 0.18f * w
+            outL = outL + lowL - dtsxMudL * mudCut + (outL - dtsxAirL) * air
+            outR = outR + lowR - dtsxMudR * mudCut + (outR - dtsxAirR) * air
+
+            // Clean transparent soft limiter (-0.5dB ceiling).
+            val ceiling = 0.944f
+            fun lim(v: Float): Float {
+                val a = kotlin.math.abs(v)
+                return if (a <= ceiling) v else (kotlin.math.sign(v) * (ceiling + (a - ceiling) / (1f + ((a - ceiling) / 0.25f))))
+            }
+            outL = lim(outL); outR = lim(outR)
+
+            i0 = (i0 + 1) % dL.size; i1 = (i1 + 1) % dL.size; i2 = (i2 + 1) % dL.size; i3 = (i3 + 1) % dL.size; i4 = (i4 + 1) % dL.size
+            e1 = (e1 + 1) % eL.size; e2 = (e2 + 1) % eL.size; e3 = (e3 + 1) % eL.size
+            return outL to outR
+        }
 
         // Width/depth. Atmos: wider instruments but vocals (mid) remain clear/front.
         val sideGain = when { sony360 -> 1.80f; cinema -> 3.60f; surround -> 1.85f; atmos -> 2.05f; else -> 1.25f }

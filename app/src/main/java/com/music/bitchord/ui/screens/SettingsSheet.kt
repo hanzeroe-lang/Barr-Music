@@ -258,6 +258,8 @@ fun SettingsScreen(
     val spatialAudioMode by AppSettings.spatialAudioMode.collectAsStateWithLifecycle()
     val spatialDirection by AppSettings.spatialDirection.collectAsStateWithLifecycle()
     val spatialMotion by AppSettings.spatialMotion.collectAsStateWithLifecycle()
+    val dtsxWidth by AppSettings.dtsxWidth.collectAsStateWithLifecycle()
+    val dtsxBassPunch by AppSettings.dtsxBassPunch.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
@@ -644,6 +646,25 @@ fun SettingsScreen(
 
                                 if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.SURROUND) {
                                     Text("BarrMusic Surround-Sound is tuned for clean, Apple-like 3D depth and instrument layering (no direction gimmicks).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                }
+                                if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.DTSX) {
+                                    Text("Width / Intensity: ${dtsxWidth}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
+                                    androidx.compose.material3.Slider(
+                                        value = dtsxWidth.toFloat(),
+                                        onValueChange = { AppSettings.setDtsxWidth(it.toInt()) },
+                                        valueRange = 0f..100f,
+                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                    )
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Bass Punch", style = MaterialTheme.typography.bodyMedium)
+                                            Text("Tight sub-bass boost", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        IosSwitch(checked = dtsxBassPunch, onCheckedChange = AppSettings::setDtsxBassPunch)
+                                    }
                                 }
                             }
                         }

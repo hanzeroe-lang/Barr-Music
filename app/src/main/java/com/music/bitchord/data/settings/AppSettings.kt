@@ -120,6 +120,7 @@ enum class SpatialAudioMode(val label: String, val detail: String) {
     SURROUND("Spatial Audio", "Apple-like 3D depth: layered, crisp, immersive"),
     CINEMA("Cinema 4DX", "Every instrument placed at a different 3D angle, cinema-like"),
     SONY360("Sony 360 Reality Audio", "Spherical 360 sound bubble with height and around-you placement"),
+    DTSX("DTS:X", "Studio-speaker width, externalization, and crisp punch for headphones"),
 }
 
 enum class SpatialDirection(val label: String) {
@@ -463,6 +464,8 @@ object AppSettings {
     val spatialAudioModeInt = MutableStateFlow(0)
     val spatialDirection = MutableStateFlow(SpatialDirection.FRONT)
     val spatialMotion = MutableStateFlow(true)
+    val dtsxWidth = MutableStateFlow(65)
+    val dtsxBassPunch = MutableStateFlow(true)
 
     /**
      * The app's own equaliser, master switch.
@@ -1270,9 +1273,11 @@ object AppSettings {
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
         spatialAudioMode.value = runCatching { SpatialAudioMode.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_MODE, null) ?: SpatialAudioMode.ENHANCED.name) }.getOrDefault(SpatialAudioMode.ENHANCED)
-        spatialAudioModeInt.value = when (spatialAudioMode.value) { SpatialAudioMode.ENHANCED -> 0; SpatialAudioMode.ATMOS -> 1; SpatialAudioMode.SURROUND -> 2; SpatialAudioMode.CINEMA -> 3; SpatialAudioMode.SONY360 -> 4 }
+        spatialAudioModeInt.value = when (spatialAudioMode.value) { SpatialAudioMode.ENHANCED -> 0; SpatialAudioMode.ATMOS -> 1; SpatialAudioMode.SURROUND -> 2; SpatialAudioMode.CINEMA -> 3; SpatialAudioMode.SONY360 -> 4; SpatialAudioMode.DTSX -> 5 }
         spatialDirection.value = runCatching { SpatialDirection.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_DIRECTION, null) ?: SpatialDirection.FRONT.name) }.getOrDefault(SpatialDirection.FRONT)
         spatialMotion.value = prefs.getBoolean(KEY_SPATIAL_AUDIO_MOTION, true)
+        dtsxWidth.value = prefs.getInt(KEY_DTSX_WIDTH, 65).coerceIn(0, 100)
+        dtsxBassPunch.value = prefs.getBoolean(KEY_DTSX_BASS_PUNCH, true)
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
         equalizerMode.value = runCatching {
             EqualizerMode.valueOf(prefs.getString(KEY_EQ_MODE, null) ?: EqualizerMode.DYNAMIC.name)
@@ -1692,7 +1697,7 @@ object AppSettings {
 
     fun setSpatialAudioMode(value: SpatialAudioMode) {
         spatialAudioMode.value = value
-        spatialAudioModeInt.value = when (value) { SpatialAudioMode.ENHANCED -> 0; SpatialAudioMode.ATMOS -> 1; SpatialAudioMode.SURROUND -> 2; SpatialAudioMode.CINEMA -> 3; SpatialAudioMode.SONY360 -> 4 }
+        spatialAudioModeInt.value = when (value) { SpatialAudioMode.ENHANCED -> 0; SpatialAudioMode.ATMOS -> 1; SpatialAudioMode.SURROUND -> 2; SpatialAudioMode.CINEMA -> 3; SpatialAudioMode.SONY360 -> 4; SpatialAudioMode.DTSX -> 5 }
         prefs.edit().putString(KEY_SPATIAL_AUDIO_MODE, value.name).apply()
     }
 
@@ -1704,6 +1709,15 @@ object AppSettings {
     fun setSpatialMotion(value: Boolean) {
         spatialMotion.value = value
         prefs.edit().putBoolean(KEY_SPATIAL_AUDIO_MOTION, value).apply()
+    }
+    fun setDtsxWidth(value: Int) {
+        val v = value.coerceIn(0, 100)
+        dtsxWidth.value = v
+        prefs.edit().putInt(KEY_DTSX_WIDTH, v).apply()
+    }
+    fun setDtsxBassPunch(value: Boolean) {
+        dtsxBassPunch.value = value
+        prefs.edit().putBoolean(KEY_DTSX_BASS_PUNCH, value).apply()
     }
 
     fun setEqualizerEnabled(value: Boolean) {
@@ -2811,6 +2825,8 @@ object AppSettings {
     private const val KEY_SPATIAL_AUDIO_MODE = "spatial_audio_mode"
     private const val KEY_SPATIAL_AUDIO_DIRECTION = "spatial_audio_direction"
     private const val KEY_SPATIAL_AUDIO_MOTION = "spatial_audio_motion"
+    private const val KEY_DTSX_WIDTH = "dtsx_width"
+    private const val KEY_DTSX_BASS_PUNCH = "dtsx_bass_punch"
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
     private const val KEY_EQ_MODE = "equalizer_mode"
     private const val KEY_EQ_TONE_X = "equalizer_tone_x"
@@ -2954,6 +2970,7 @@ object AppSettings {
     private const val KEY_DISCORD_INFO_DISMISSED = "discord_info_dismissed"
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
 }
+
 
 
 
