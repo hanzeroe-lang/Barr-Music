@@ -1,4 +1,4 @@
-﻿package com.music.bitchord.playback
+package com.music.bitchord.playback
 
 import android.app.PendingIntent
 import android.content.Context
@@ -9685,6 +9685,7 @@ class PlaybackService : MediaLibraryService() {
         private var reportedIsPlaying = false
         private var pauseFadeHandler: android.os.Handler? = null
         private var pauseFadeRunnable: Runnable? = null
+        private var fadingPause: Boolean = false
         private val exoRef: androidx.media3.exoplayer.ExoPlayer? = player as? androidx.media3.exoplayer.ExoPlayer
 
         init {
@@ -9762,9 +9763,9 @@ class PlaybackService : MediaLibraryService() {
         // clock is stale, so everything that describes playback is the
         // receiver's. The queue, the metadata and the commands stay the
         // phone's.
-        override fun getPlayWhenReady() = if (cast.active) cast.playWhenReady else super.getPlayWhenReady()
+        override fun getPlayWhenReady() = if (fadingPause) false else if (cast.active) cast.playWhenReady else super.getPlayWhenReady()
 
-        override fun isPlaying() = if (cast.active) cast.isPlaying else super.isPlaying()
+        override fun isPlaying() = if (fadingPause) false else if (cast.active) cast.isPlaying else super.isPlaying()
 
         override fun getPlaybackState() = if (cast.active) cast.playbackState else super.getPlaybackState()
 
@@ -9999,29 +10000,31 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun play() {
-            // Locked, this plays only here â€” the party carries on untouched and
-            // this device rejoins it wherever it has got to. See
-            // [PartySync.onLockedTransport], which owns that catch-up.
+            // Locked, this plays only here -- the party carries on untouched and
+            // this device rejoins it wherever it has got to.
             if (lockedTransport(true)) {
                 explainLockedPlay()
                 return
             }
             onUserIntent()
             onManualPlaybackState(true)
-            // Held back only when a party will schedule the start for everyone
-            // at once â€” see [PartySync.shouldDeferPlay], which starts the player
-            // itself on the party's instant, and starts it anyway if the party
-            // never answers. Outside a party this is an ordinary play().
             if (deferPlayToParty()) return
             if (cast.active) {
                 cast.play()
                 return
             }
             val exo = exoRef
-            if (exo != null && !exo.isPlaying) exo.volume = 0f
-            super.play()
-            if (exo != null) {
+            val wasFadingPause = fadingPause
+            if (wasFadingPause) {
+                fadingPause = false
                 pauseFadeRunnable?.let { pauseFadeHandler?.removeCallbacks(it) }
+            } else if (exo != null && !exo.isPlaying) {
+                exo.volume = 0f
+                super.play()
+            } else {
+                super.play()
+            }
+            if (exo != null) {
                 val h = android.os.Handler(android.os.Looper.getMainLooper())
                 pauseFadeHandler = h
                 val startVol = exo.volume
@@ -10032,7 +10035,7 @@ class PlaybackService : MediaLibraryService() {
                     override fun run() {
                         i++
                         exo.volume = startVol + (1f - startVol) * (i / steps.toFloat())
-                        if (i < steps) h.postDelayed(this, stepMs) else exo.volume = 1f
+                        if (i < steps) h.postDelayed(this, stepMs) else { exo.volume = 1f; pauseFadeRunnable = null }
                     }
                 }
                 pauseFadeRunnable = r
@@ -10049,7 +10052,12 @@ class PlaybackService : MediaLibraryService() {
                 return
             }
             val exo = exoRef
-            if (exo != null && exo.isPlaying) {
+            if (exo != null && exo.isPlaying && !fadingPause) {
+                fadingPause = true
+                listeners.forEach {
+                    it.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+                    it.onIsPlayingChanged(false)
+                }
                 pauseFadeRunnable?.let { pauseFadeHandler?.removeCallbacks(it) }
                 val h = android.os.Handler(android.os.Looper.getMainLooper())
                 pauseFadeHandler = h
@@ -10065,18 +10073,19 @@ class PlaybackService : MediaLibraryService() {
                             h.postDelayed(this, stepMs)
                         } else {
                             exo.volume = 0f
+                            fadingPause = false
                             super@SessionPlayer.pause()
                             exo.volume = 1f
+                            pauseFadeRunnable = null
                         }
                     }
                 }
                 pauseFadeRunnable = r
                 h.postDelayed(r, stepMs)
-            } else {
+            } else if (!fadingPause) {
                 super.pause()
             }
         }
-
         // Not blocked when locked: stopping is this device going quiet, which
         // is the listener's own business, and the lifecycle paths that call it
         // are not asking to move the party.
@@ -12607,6 +12616,8 @@ internal fun isControllerAllowed(
     automotive ||
     autoCompanion ||
     packageName in TRUSTED_CONTROLLER_PACKAGES
+
+
 
 
 
