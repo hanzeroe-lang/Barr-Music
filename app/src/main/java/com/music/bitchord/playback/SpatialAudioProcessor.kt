@@ -108,9 +108,9 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val mid = (mL + mR) * 0.5f
         val side = (mL - mR) * 0.5f
 
-        // Clean width/depth (no aggressive panning). Surround is deepest but still crisp.
-        val sideGain = when { sony360 -> 1.80f; cinema -> 3.60f; surround -> 1.85f; atmos -> 1.55f; else -> 1.25f }
-        val midGain = when { sony360 -> 0.96f; cinema -> 0.88f; surround -> 0.98f; atmos -> 0.96f; else -> 0.98f }
+        // Width/depth. Atmos: wider instruments but vocals (mid) remain clear/front.
+        val sideGain = when { sony360 -> 1.80f; cinema -> 3.60f; surround -> 1.85f; atmos -> 2.05f; else -> 1.25f }
+        val midGain = when { sony360 -> 0.96f; cinema -> 0.88f; surround -> 0.98f; atmos -> 1.02f; else -> 0.98f }
         val wL = mid * midGain + side * sideGain
         val wR = mid * midGain - side * sideGain
 
@@ -150,7 +150,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             earlyL = frontL + rearL + sideL
             earlyR = frontR + rearR + sideR
         } else if (sony360) {
-            // 360 Reality Audio: spherical bubble â€” objects around, above, and below.
+            // 360 Reality Audio: spherical bubble ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â objects around, above, and below.
             // Front objects stay clear; side/rear get wider delays; "height" is a
             // diffuse airy layer from decorrelated taps.
             val frontL = dffL * 0.18f + dl1 * 0.10f + dr2 * 0.04f
@@ -163,12 +163,24 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             val heightR = (dr3 - dl4) * 0.10f + (dl2 * 0.06f)
             earlyL = frontL + sideL + rearL + heightL
             earlyR = frontR + sideR + rearR + heightR
+        } else if (atmos) {
+            // Premium Dolby Atmos dome: vocals/front anchored, instruments around/behind.
+            val frontL = dffL * 0.22f + dl1 * 0.04f
+            val frontR = dffR * 0.22f + dr1 * 0.04f
+            val sideL  = dl2 * 0.14f + side * 0.10f
+            val sideR  = dr2 * 0.14f - side * 0.10f
+            val rearL  = dr3 * 0.11f + dl4 * 0.05f
+            val rearR  = dl3 * 0.11f + dr4 * 0.05f
+            val heightL = (dl2 - dr3) * 0.06f
+            val heightR = (dr2 - dl3) * 0.06f
+            earlyL = frontL + sideL + rearL + heightL
+            earlyR = frontR + sideR + rearR + heightR
         }
 
         // Soft ambience tail (diffuse, low) for "in the song" depth.
         eL[e1] = dffL * (if (cinema) 0.14f else 0.08f) + eR[e3] * 0.04f
         eR[e1] = dffR * (if (cinema) 0.14f else 0.08f) + eL[e3] * 0.04f
-        val tail = when { sony360 -> 0.12f; cinema -> 0.34f; surround -> 0.12f; atmos -> 0.09f; else -> 0.05f }
+        val tail = when { sony360 -> 0.12f; cinema -> 0.34f; surround -> 0.12f; atmos -> 0.06f; else -> 0.05f }
         val tailL = eL[e2] * tail + eR[e3] * (tail * 0.45f)
         val tailR = eR[e2] * tail + eL[e3] * (tail * 0.45f)
 
@@ -185,6 +197,12 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val masterGain = 0.78f
         var outL = (bass * bassGain + dffL * dry + earlyL + tailL + airL * airGain) * masterGain
         var outR = (bass * bassGain + dffR * dry + earlyR + tailR + airR * airGain) * masterGain
+
+        if (atmos) {
+            // Soft warmth/saturation for premium richness (no harsh clipping).
+            outL = kotlin.math.tanh(outL * 1.05f)
+            outR = kotlin.math.tanh(outR * 1.05f)
+        }
 
         val peak = max(abs(outL), abs(outR))
         val g = if (peak > 0.985f) 0.985f / peak else 1.0f
@@ -232,4 +250,6 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
     private companion object { const val BYTES_PER_FRAME = 4 }
 }
+
+
 
