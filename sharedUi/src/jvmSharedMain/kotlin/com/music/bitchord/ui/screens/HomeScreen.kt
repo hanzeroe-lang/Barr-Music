@@ -1,4 +1,4 @@
-package com.music.bitchord.ui.screens
+﻿package com.music.bitchord.ui.screens
 
 import com.music.bitchord.ui.components.trackArtSize
 import com.music.bitchord.ui.components.contextClick
@@ -118,7 +118,7 @@ private const val RECENT_TRACKS_PER_COLUMN = 4
 
 internal fun List<ShelfItem>.playingItemMatcher(song: Song?): (ShelfItem) -> Boolean {
     song ?: return { false }
-    // The card that was played, when the shelf holds it, and only that one —
+    // The card that was played, when the shelf holds it, and only that one â€”
     // see [com.music.bitchord.data.model.playingRowMatcher], which rows use.
     if (any { it.videoId == song.videoId }) return { it.videoId == song.videoId }
     val byName = firstOrNull { it.videoId != null && it.title == song.title && it.subtitle == song.artist }
@@ -139,7 +139,7 @@ fun HomeScreen(
     pullState: PullToRefreshState,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues,
-    /** The page's heading, or null for none — the desktop's pages carry no heading. */
+    /** The page's heading, or null for none â€” the desktop's pages carry no heading. */
     title: String?,
     signedIn: Boolean = true,
     onSignIn: (() -> Unit)? = null,
@@ -150,7 +150,7 @@ fun HomeScreen(
      * collection opens the album / playlist one.
      */
     onItemLongPress: ((ShelfItem) -> Unit)? = null,
-    // Explore doesn't page — only Home has a continuation worth following.
+    // Explore doesn't page â€” only Home has a continuation worth following.
     onLoadMore: (() -> Unit)? = null,
     loadingMore: Boolean = false,
     recentlyPlayedLoading: Boolean = false,
@@ -171,13 +171,13 @@ fun HomeScreen(
     onMoodClick: ((TopPickMood, String) -> Unit)? = null,
     /** Find Your Mood's Show all: every mood and activity. */
     onMoodsShowAll: () -> Unit = {},
-    /** Whether the Top Picks and mood artwork may animate — see [LocalArtworkMotion]. */
+    /** Whether the Top Picks and mood artwork may animate â€” see [LocalArtworkMotion]. */
     artworkMotion: Boolean = true,
     /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
     replayYear: ReplayYearBadge? = null,
     /**
      * YouTube Music's chips across the top of Home (Energize, Workout,
-     * Relax…). The row is only drawn when [onChipSelect] is set. While one is
+     * Relaxâ€¦). The row is only drawn when [onChipSelect] is set. While one is
      * [selectedChip], [state] is that chip's feed and the page's own shelves
      * (Top Picks, Find Your Mood, Recents) step aside, as on the official app.
      */
@@ -200,13 +200,13 @@ fun HomeScreen(
     // refresh, held still while the page is scrolled or left and come back to.
     var moodSeed by rememberSaveable { mutableIntStateOf(Random.nextInt()) }
     LaunchedEffect(refreshing) { if (refreshing) moodSeed = Random.nextInt() }
-    // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
+    // Top Picks' pictures and motion wait for the feed â€” see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
     CompositionLocalProvider(
         LocalArtworkMotion provides (artworkMotion && feedReady),
         LocalArtworkImages provides feedReady,
     ) {
-    // The loops also hold still while the feed is being scrolled — see
+    // The loops also hold still while the feed is being scrolled â€” see
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
 
@@ -255,7 +255,7 @@ fun HomeScreen(
                 speedDialSkeleton()
             }
             // Top Picks can paint before the feed lands. Once it has, every
-            // row — Top Picks, moods and shelves alike — is drawn in the
+            // row â€” Top Picks, moods and shelves alike â€” is drawn in the
             // listener's own order by [homeRows].
             if (state !is UiState.Success && onTopPickClick != null && !chipFeed &&
                 homeLayout.isVisible(HomeLayout.TOP_PICKS)
@@ -395,7 +395,7 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
         )
     }
 }
-private val ChipShape = RoundedCornerShape(10.dp)
+private val ChipShape = RoundedCornerShape(50)
 private val CHIP_SPACING = 8.dp
 /** The unselected chip's fill: the page's ink, faint enough to sit on the backdrop. */
 private const val CHIP_FILL_ALPHA = 0.1f
@@ -669,7 +669,7 @@ fun CompactTrackRow(
 /**
  * Listen now's large heading, with the wordmark stacked above it.
  *
- * Only the home tab carries it — the top bar no longer shows the logo, so this
+ * Only the home tab carries it â€” the top bar no longer shows the logo, so this
  * is where the app's mark lives. Its height is taken from the heading's own
  * font size rather than a fixed dp, so the two keep their proportion under the
  * system font scale.
@@ -733,7 +733,7 @@ private const val SHOW_HOME_SECTION_SUBTITLES = false
  * Shared by the home feed, Explore and Library so headings line up across tabs.
  *
  * [onShowAll] is only ever set on Library, whose rows stop at five cards
- * rather than running the shelf's whole length — see [LibraryGridShelf].
+ * rather than running the shelf's whole length â€” see [LibraryGridShelf].
  * Home and Explore never pass it, so their heading is unchanged.
  *
  * [large] is Home's bigger heading. There, [onShowAll] is a chevron right
@@ -816,103 +816,103 @@ internal fun localizeShelfTitle(title: String): String {
     return when {
         trimmed.equals("Recents", ignoreCase = true) ||
             trimmed.equals("Recently played", ignoreCase = true) ||
-            trimmed.equals("Gần đây", ignoreCase = true) ||
-            trimmed.equals("最近", ignoreCase = true) ->
+            trimmed.equals("Gáº§n Ä‘Ã¢y", ignoreCase = true) ||
+            trimmed.equals("æœ€è¿‘", ignoreCase = true) ->
             stringResource(Res.string.shelf_recents)
         trimmed.equals("Playlists", ignoreCase = true) ||
-            trimmed.equals("Danh sách phát", ignoreCase = true) ||
-            trimmed.equals("再生リスト", ignoreCase = true) ->
+            trimmed.equals("Danh sÃ¡ch phÃ¡t", ignoreCase = true) ||
+            trimmed.equals("å†ç”Ÿãƒªã‚¹ãƒˆ", ignoreCase = true) ->
             stringResource(Res.string.playlists)
         trimmed.equals("Albums", ignoreCase = true) ||
             trimmed.equals("Album", ignoreCase = true) ||
-            trimmed.equals("アルバム", ignoreCase = true) ->
+            trimmed.equals("ã‚¢ãƒ«ãƒãƒ ", ignoreCase = true) ->
             stringResource(Res.string.albums)
         trimmed.equals("Artists", ignoreCase = true) ||
-            trimmed.equals("Nghệ sĩ", ignoreCase = true) ||
-            trimmed.equals("アーティスト", ignoreCase = true) ->
+            trimmed.equals("Nghá»‡ sÄ©", ignoreCase = true) ||
+            trimmed.equals("ã‚¢ãƒ¼ãƒ†ã‚£ã‚¹ãƒˆ", ignoreCase = true) ->
             stringResource(Res.string.artists)
         trimmed.equals("Subscriptions", ignoreCase = true) ||
-            trimmed.equals("Đã đăng ký", ignoreCase = true) ||
-            trimmed.equals("登録チャンネル", ignoreCase = true) ->
+            trimmed.equals("ÄÃ£ Ä‘Äƒng kÃ½", ignoreCase = true) ||
+            trimmed.equals("ç™»éŒ²ãƒãƒ£ãƒ³ãƒãƒ«", ignoreCase = true) ->
             stringResource(Res.string.subscriptions)
         trimmed.equals("Trending community playlists", ignoreCase = true) ||
-            trimmed.equals("Danh sách phát cộng đồng thịnh hành", ignoreCase = true) ||
-            trimmed.equals("Danh sách phát thịnh hành trong cộng đồng người dùng", ignoreCase = true) ||
-            trimmed.equals("急上昇のコミュニティ再生リスト", ignoreCase = true) ->
+            trimmed.equals("Danh sÃ¡ch phÃ¡t cá»™ng Ä‘á»“ng thá»‹nh hÃ nh", ignoreCase = true) ||
+            trimmed.equals("Danh sÃ¡ch phÃ¡t thá»‹nh hÃ nh trong cá»™ng Ä‘á»“ng ngÆ°á»i dÃ¹ng", ignoreCase = true) ||
+            trimmed.equals("æ€¥ä¸Šæ˜‡ã®ã‚³ãƒŸãƒ¥ãƒ‹ãƒ†ã‚£å†ç”Ÿãƒªã‚¹ãƒˆ", ignoreCase = true) ->
             stringResource(Res.string.shelf_trending_community_playlists)
         trimmed.equals("Featured playlists for you", ignoreCase = true) ||
-            trimmed.equals("Danh sách phát đề xuất cho bạn", ignoreCase = true) ||
-            trimmed.equals("Danh sách phát nổi bật dành cho bạn", ignoreCase = true) ||
-            trimmed.equals("おすすめの再生リスト", ignoreCase = true) ->
+            trimmed.equals("Danh sÃ¡ch phÃ¡t Ä‘á» xuáº¥t cho báº¡n", ignoreCase = true) ||
+            trimmed.equals("Danh sÃ¡ch phÃ¡t ná»•i báº­t dÃ nh cho báº¡n", ignoreCase = true) ||
+            trimmed.equals("ãŠã™ã™ã‚ã®å†ç”Ÿãƒªã‚¹ãƒˆ", ignoreCase = true) ->
             stringResource(Res.string.shelf_featured_playlists_for_you)
         trimmed.equals("Quick picks", ignoreCase = true) ||
-            trimmed.equals("Lựa chọn nhanh", ignoreCase = true) ||
-            trimmed.equals("Chọn nhanh đài phát", ignoreCase = true) ||
-            trimmed.equals("クイック ミックス", ignoreCase = true) ->
+            trimmed.equals("Lá»±a chá»n nhanh", ignoreCase = true) ||
+            trimmed.equals("Chá»n nhanh Ä‘Ã i phÃ¡t", ignoreCase = true) ||
+            trimmed.equals("ã‚¯ã‚¤ãƒƒã‚¯ ãƒŸãƒƒã‚¯ã‚¹", ignoreCase = true) ->
             stringResource(Res.string.shelf_quick_picks)
         trimmed.equals("Listen again", ignoreCase = true) ||
-            trimmed.equals("Nghe lại", ignoreCase = true) ||
-            trimmed.equals("もう一度聴く", ignoreCase = true) ->
+            trimmed.equals("Nghe láº¡i", ignoreCase = true) ||
+            trimmed.equals("ã‚‚ã†ä¸€åº¦è´ã", ignoreCase = true) ->
             stringResource(Res.string.shelf_listen_again)
         trimmed.equals("Mixed for you", ignoreCase = true) ||
-            trimmed.equals("Dành riêng cho bạn", ignoreCase = true) ||
-            trimmed.equals("ミックス", ignoreCase = true) ->
+            trimmed.equals("DÃ nh riÃªng cho báº¡n", ignoreCase = true) ||
+            trimmed.equals("ãƒŸãƒƒã‚¯ã‚¹", ignoreCase = true) ->
             stringResource(Res.string.shelf_mixed_for_you)
         trimmed.startsWith("Similar to", ignoreCase = true) -> {
             val rest = trimmed.substring(10).trim()
             stringResource(Res.string.shelf_similar_to, rest)
         }
-        trimmed.startsWith("Tương tự như", ignoreCase = true) -> {
+        trimmed.startsWith("TÆ°Æ¡ng tá»± nhÆ°", ignoreCase = true) -> {
             val rest = trimmed.substring(12).trim()
             stringResource(Res.string.shelf_similar_to, rest)
         }
         trimmed.equals("Forgotten favorites", ignoreCase = true) ||
-            trimmed.equals("Giai điệu quen thuộc", ignoreCase = true) ||
-            trimmed.equals("よく聴いたお気に入りの曲", ignoreCase = true) ->
+            trimmed.equals("Giai Ä‘iá»‡u quen thuá»™c", ignoreCase = true) ||
+            trimmed.equals("ã‚ˆãè´ã„ãŸãŠæ°—ã«å…¥ã‚Šã®æ›²", ignoreCase = true) ->
             stringResource(Res.string.shelf_forgotten_favorites)
         trimmed.equals("Recommended music videos", ignoreCase = true) ||
-            trimmed.equals("Video âm nhạc đề xuất", ignoreCase = true) ||
-            trimmed.equals("おすすめのミュージック ビデオ", ignoreCase = true) ->
+            trimmed.equals("Video Ã¢m nháº¡c Ä‘á» xuáº¥t", ignoreCase = true) ||
+            trimmed.equals("ãŠã™ã™ã‚ã®ãƒŸãƒ¥ãƒ¼ã‚¸ãƒƒã‚¯ ãƒ“ãƒ‡ã‚ª", ignoreCase = true) ->
             stringResource(Res.string.shelf_recommended_music_videos)
         trimmed.equals("From your library", ignoreCase = true) ||
-            trimmed.equals("Từ thư viện của bạn", ignoreCase = true) ||
-            trimmed.equals("ライブラリから", ignoreCase = true) ->
+            trimmed.equals("Tá»« thÆ° viá»‡n cá»§a báº¡n", ignoreCase = true) ||
+            trimmed.equals("ãƒ©ã‚¤ãƒ–ãƒ©ãƒªã‹ã‚‰", ignoreCase = true) ->
             stringResource(Res.string.shelf_from_your_library)
         trimmed.equals("Charts", ignoreCase = true) ||
-            trimmed.equals("Bảng xếp hạng", ignoreCase = true) ||
-            trimmed.equals("チャート", ignoreCase = true) ->
+            trimmed.equals("Báº£ng xáº¿p háº¡ng", ignoreCase = true) ||
+            trimmed.equals("ãƒãƒ£ãƒ¼ãƒˆ", ignoreCase = true) ->
             stringResource(Res.string.shelf_charts)
         trimmed.equals("New releases", ignoreCase = true) ||
-            trimmed.equals("Bản phát hành mới", ignoreCase = true) ||
-            trimmed.equals("最新リリース", ignoreCase = true) ->
+            trimmed.equals("Báº£n phÃ¡t hÃ nh má»›i", ignoreCase = true) ||
+            trimmed.equals("æœ€æ–°ãƒªãƒªãƒ¼ã‚¹", ignoreCase = true) ->
             stringResource(Res.string.shelf_new_releases)
         trimmed.equals("Top music videos", ignoreCase = true) ||
-            trimmed.equals("Video âm nhạc hàng đầu", ignoreCase = true) ||
-            trimmed.equals("人気のミュージック ビデオ", ignoreCase = true) ->
+            trimmed.equals("Video Ã¢m nháº¡c hÃ ng Ä‘áº§u", ignoreCase = true) ||
+            trimmed.equals("äººæ°—ã®ãƒŸãƒ¥ãƒ¼ã‚¸ãƒƒã‚¯ ãƒ“ãƒ‡ã‚ª", ignoreCase = true) ->
             stringResource(Res.string.shelf_top_music_videos)
         trimmed.equals("For you", ignoreCase = true) ||
-            trimmed.equals("Dành cho bạn", ignoreCase = true) ||
-            trimmed.equals("あなたへのおすすめ", ignoreCase = true) ->
+            trimmed.equals("DÃ nh cho báº¡n", ignoreCase = true) ||
+            trimmed.equals("ã‚ãªãŸã¸ã®ãŠã™ã™ã‚", ignoreCase = true) ->
             stringResource(Res.string.shelf_for_you)
         trimmed.equals("Hits today", ignoreCase = true) ||
             trimmed.equals("Today's Hits", ignoreCase = true) ||
-            trimmed.equals("Bản hit hôm nay", ignoreCase = true) ||
-            trimmed.equals("今日のヒット曲", ignoreCase = true) ->
+            trimmed.equals("Báº£n hit hÃ´m nay", ignoreCase = true) ||
+            trimmed.equals("ä»Šæ—¥ã®ãƒ’ãƒƒãƒˆæ›²", ignoreCase = true) ->
             stringResource(Res.string.shelf_hits_today)
         trimmed.equals("Artists on the rise", ignoreCase = true) ||
-            trimmed.equals("Nghệ sĩ đang lên", ignoreCase = true) ->
+            trimmed.equals("Nghá»‡ sÄ© Ä‘ang lÃªn", ignoreCase = true) ->
             stringResource(Res.string.shelf_artists_on_the_rise)
         trimmed.equals("Concerts", ignoreCase = true) ||
-            trimmed.equals("Buổi hòa nhạc", ignoreCase = true) ||
-            trimmed.equals("コンサート", ignoreCase = true) ->
+            trimmed.equals("Buá»•i hÃ²a nháº¡c", ignoreCase = true) ||
+            trimmed.equals("ã‚³ãƒ³ã‚µãƒ¼ãƒˆ", ignoreCase = true) ->
             stringResource(Res.string.shelf_concerts)
         trimmed.startsWith("Shorts", ignoreCase = true) ||
-            trimmed.equals("Shorts nổi bật", ignoreCase = true) ||
-            trimmed.equals("ショート", ignoreCase = true) ->
+            trimmed.equals("Shorts ná»•i báº­t", ignoreCase = true) ||
+            trimmed.equals("ã‚·ãƒ§ãƒ¼ãƒˆ", ignoreCase = true) ->
             stringResource(Res.string.shelf_shorts)
         trimmed.equals("Trending", ignoreCase = true) ||
-            trimmed.equals("Thịnh hành", ignoreCase = true) ||
-            trimmed.equals("急上昇", ignoreCase = true) ->
+            trimmed.equals("Thá»‹nh hÃ nh", ignoreCase = true) ||
+            trimmed.equals("æ€¥ä¸Šæ˜‡", ignoreCase = true) ->
             stringResource(Res.string.shelf_trending)
         else -> title
     }
@@ -923,16 +923,16 @@ internal fun localizeShelfSubtitle(subtitle: String): String {
     return when {
         trimmed.equals("TOP TUNES RIGHT NOW", ignoreCase = true) ||
             trimmed.equals("Top tunes right now", ignoreCase = true) ||
-            trimmed.equals("Giai điệu hàng đầu hiện nay", ignoreCase = true) ||
-            trimmed.equals("注目の曲", ignoreCase = true) ->
+            trimmed.equals("Giai Ä‘iá»‡u hÃ ng Ä‘áº§u hiá»‡n nay", ignoreCase = true) ||
+            trimmed.equals("æ³¨ç›®ã®æ›²", ignoreCase = true) ->
             stringResource(Res.string.shelf_top_tunes_right_now)
         trimmed.equals("From the community", ignoreCase = true) ||
-            trimmed.equals("Từ cộng đồng", ignoreCase = true) ||
-            trimmed.equals("コミュニティより", ignoreCase = true) ->
+            trimmed.equals("Tá»« cá»™ng Ä‘á»“ng", ignoreCase = true) ||
+            trimmed.equals("ã‚³ãƒŸãƒ¥ãƒ‹ãƒ†ã‚£ã‚ˆã‚Š", ignoreCase = true) ->
             stringResource(Res.string.shelf_from_the_community)
         trimmed.equals("YouTube Charts", ignoreCase = true) ||
-            trimmed.equals("Bảng xếp hạng YouTube", ignoreCase = true) ||
-            trimmed.equals("YouTube チャート", ignoreCase = true) ->
+            trimmed.equals("Báº£ng xáº¿p háº¡ng YouTube", ignoreCase = true) ||
+            trimmed.equals("YouTube ãƒãƒ£ãƒ¼ãƒˆ", ignoreCase = true) ->
             stringResource(Res.string.shelf_youtube_charts)
         else -> subtitle
     }
@@ -941,7 +941,7 @@ internal fun localizeShelfSubtitle(subtitle: String): String {
 @Composable
 internal fun localizeCardSubtitle(subtitle: String): String {
     if (subtitle.isBlank()) return subtitle
-    val delimiter = " • "
+    val delimiter = " â€¢ "
     val parts = subtitle.split(delimiter)
     val songLabel = stringResource(Res.string.shelf_song_item)
     val singleLabel = stringResource(Res.string.shelf_single)
@@ -952,25 +952,25 @@ internal fun localizeCardSubtitle(subtitle: String): String {
         val lower = trimmed.lowercase(Locale.ROOT)
         when {
             trimmed.equals("Song", ignoreCase = true) || trimmed.equals("Titre", ignoreCase = true) ||
-                trimmed.equals("Bài hát", ignoreCase = true) || trimmed.equals("曲", ignoreCase = true) -> songLabel
-            trimmed.equals("Single", ignoreCase = true) || trimmed.equals("Đĩa đơn", ignoreCase = true) ||
-                trimmed.equals("シングル", ignoreCase = true) -> singleLabel
-            trimmed.equals("Chart", ignoreCase = true) || trimmed.equals("Bảng xếp hạng", ignoreCase = true) ||
-                trimmed.equals("チャート", ignoreCase = true) -> chartLabel
-            trimmed.equals("Playlist", ignoreCase = true) || trimmed.equals("Danh sách phát", ignoreCase = true) ||
-                trimmed.equals("再生リスト", ignoreCase = true) -> playlistLabel
-            lower.endsWith(" views") || lower.endsWith(" view") || lower.endsWith(" lượt xem") ||
-                lower.endsWith(" 回視聴") || lower.endsWith("回視聴") -> {
+                trimmed.equals("BÃ i hÃ¡t", ignoreCase = true) || trimmed.equals("æ›²", ignoreCase = true) -> songLabel
+            trimmed.equals("Single", ignoreCase = true) || trimmed.equals("ÄÄ©a Ä‘Æ¡n", ignoreCase = true) ||
+                trimmed.equals("ã‚·ãƒ³ã‚°ãƒ«", ignoreCase = true) -> singleLabel
+            trimmed.equals("Chart", ignoreCase = true) || trimmed.equals("Báº£ng xáº¿p háº¡ng", ignoreCase = true) ||
+                trimmed.equals("ãƒãƒ£ãƒ¼ãƒˆ", ignoreCase = true) -> chartLabel
+            trimmed.equals("Playlist", ignoreCase = true) || trimmed.equals("Danh sÃ¡ch phÃ¡t", ignoreCase = true) ||
+                trimmed.equals("å†ç”Ÿãƒªã‚¹ãƒˆ", ignoreCase = true) -> playlistLabel
+            lower.endsWith(" views") || lower.endsWith(" view") || lower.endsWith(" lÆ°á»£t xem") ||
+                lower.endsWith(" å›žè¦–è´") || lower.endsWith("å›žè¦–è´") -> {
                 val count = trimmed.substringBeforeLast(' ', "").trim()
                 if (count.any { it.isDigit() }) stringResource(Res.string.card_views_format, count) else part
             }
-            lower.endsWith(" plays") || lower.endsWith(" play") || lower.endsWith(" lượt phát") ||
-                lower.endsWith(" 回再生") || lower.endsWith("回再生") -> {
+            lower.endsWith(" plays") || lower.endsWith(" play") || lower.endsWith(" lÆ°á»£t phÃ¡t") ||
+                lower.endsWith(" å›žå†ç”Ÿ") || lower.endsWith("å›žå†ç”Ÿ") -> {
                 val count = trimmed.substringBeforeLast(' ', "").trim()
                 if (count.any { it.isDigit() }) stringResource(Res.string.card_plays_format, count) else part
             }
-            lower.endsWith(" songs") || lower.endsWith(" song") || lower.endsWith(" bài hát") ||
-                lower.endsWith(" 曲") || lower.endsWith("曲") -> {
+            lower.endsWith(" songs") || lower.endsWith(" song") || lower.endsWith(" bÃ i hÃ¡t") ||
+                lower.endsWith(" æ›²") || lower.endsWith("æ›²") -> {
                 val count = trimmed.substringBeforeLast(' ', "").trim()
                 if (count.any { it.isDigit() }) stringResource(Res.string.card_songs_format, count) else part
             }
@@ -981,7 +981,7 @@ internal fun localizeCardSubtitle(subtitle: String): String {
 }
 
 /**
- * [leadingCard] rides at the head of the row, ahead of the content — the
+ * [leadingCard] rides at the head of the row, ahead of the content â€” the
  * Library tab's "New playlist" tile, which belongs among the playlists rather
  * than in a bar somewhere above them. [onItemLongPress] opens the album /
  * playlist menu, and is null only where a card points at something with no
@@ -1089,14 +1089,14 @@ fun VideoShelfCard(
     }
 }
 
-/** A music video's frame, or a square one when the listener asked for that — see [VideoThumbnails]. */
+/** A music video's frame, or a square one when the listener asked for that â€” see [VideoThumbnails]. */
 val VIDEO_ASPECT: Float get() = if (VideoThumbnails.square) 1f else 16f / 9f
 
 /** Wide enough that a 16:9 card stands about as tall as a square [SHELF_CARD_WIDTH] one. */
 val VIDEO_CARD_WIDTH: Dp get() = if (VideoThumbnails.square) SHELF_CARD_WIDTH else 248.dp
 
 /**
- * A card that isn't a thing yet — the dashed "New playlist" tile at the head
+ * A card that isn't a thing yet â€” the dashed "New playlist" tile at the head
  * of the Library's playlist row, sized to sit in line with the covers beside
  * it rather than as a button bolted above them.
  */
@@ -1300,3 +1300,4 @@ internal fun ShelfCard(
         )
     }
 }
+

@@ -246,10 +246,7 @@ fun <T : Any> HeldContextMenu(
                     .iosMenuPanel(fillOverride = plate, rimOverride = hairline)
                     .padding(vertical = 8.dp),
             ) {
-                // Added onto the plate, on a dark one only: see [IosMenuPopover].
-                Column(Modifier.additiveChrome(dark && !plain)) {
-                    actions(menuItem)
-                }
+                actions(menuItem)
             }
         },
     ) { measurables, constraints ->
