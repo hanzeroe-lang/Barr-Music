@@ -783,6 +783,8 @@ object AppSettings {
      * reaches third-party lyric databases for every track played, so it stays
      * a switch, and [lyricsSources] narrows which of them get asked.
      */
+    val hideLyricsActions = MutableStateFlow(true)
+    val liquidGlassChromaticAberration = MutableStateFlow(true)
     val syncedLyrics = MutableStateFlow(true)
 
     /** The databases [syncedLyrics] may ask. Empty is the same as off. */
@@ -1374,6 +1376,8 @@ object AppSettings {
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
             )
         }.getOrDefault(LastPlayerScreen.MAIN)
+        hideLyricsActions.value = prefs.getBoolean(KEY_HIDE_LYRICS_ACTIONS, true)
+        liquidGlassChromaticAberration.value = prefs.getBoolean(KEY_LIQUID_GLASS_CHROMATIC_ABERRATION, true)
         syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
@@ -2004,6 +2008,16 @@ object AppSettings {
     fun setTranslationLanguage(value: String) {
         translationLanguage.value = value
         prefs.edit().putString(KEY_TRANSLATION_LANGUAGE, value).apply()
+    }
+
+    fun setHideLyricsActions(value: Boolean) {
+        hideLyricsActions.value = value
+        prefs.edit().putBoolean(KEY_HIDE_LYRICS_ACTIONS, value).apply()
+    }
+
+    fun setLiquidGlassChromaticAberration(value: Boolean) {
+        liquidGlassChromaticAberration.value = value
+        prefs.edit().putBoolean(KEY_LIQUID_GLASS_CHROMATIC_ABERRATION, value).apply()
     }
 
     fun setSyncedLyrics(value: Boolean) {
@@ -2866,6 +2880,8 @@ object AppSettings {
     private const val KEY_PLAYER_THEME = "player_theme"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"
+    private const val KEY_HIDE_LYRICS_ACTIONS = "hide_lyrics_actions"
+    private const val KEY_LIQUID_GLASS_CHROMATIC_ABERRATION = "liquid_glass_chromatic_aberration"
     private const val KEY_SYNCED_LYRICS = "synced_lyrics"
     private const val KEY_LYRICS_SOURCES = "lyrics_sources"
     private const val KEY_LYRICS_SOURCES_SEEN = "lyrics_sources_seen"

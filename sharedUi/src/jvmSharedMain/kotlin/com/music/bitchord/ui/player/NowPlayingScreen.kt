@@ -1018,6 +1018,7 @@ fun NowPlayingScreen(
     // Composed only while the player is, so closing it brings the bar back.
     // The layout below reads [stableStatusBarInsets] and keeps its place.
     val hideStatusBar by PlayerSettings.hideStatusBar.collectAsStateWithLifecycle()
+    val hideLyricsActions by PlayerSettings.hideLyricsActions.collectAsStateWithLifecycle()
     HideStatusBar(hideStatusBar)
 
     // Kept local to the player: a modal player is not in the page's Haze
@@ -4443,7 +4444,7 @@ fun NowPlayingScreen(
                             // for reading, and a control parked over the words when
                             // nobody asked for the controls is one more thing between
                             // the reader and them.
-                            val translateShown = lyricsPanelVisible && lyricsControlsOpen
+                            val translateShown = !hideLyricsActions && lyricsPanelVisible && lyricsControlsOpen
                             val translateFade by animateFloatAsState(
                                 targetValue = if (translateShown) 1f else 0f,
                                 animationSpec = tween(if (translateShown) 220 else 160),

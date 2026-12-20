@@ -1,14 +1,14 @@
 ﻿<div align="center">
 
-# 🎧 Dolby Music
+# 🎧 BarrMusic
 
 ### A sleek, powerful music player for Android
 
 **Stream. Upload. Vibe.**  
-Dolby Music is a feature-packed Android music app built for people who want their library, their style, and their sound in one place.
+BarrMusic is a feature-packed Android music app built for people who want their library, their style, and their sound in one place.
 
-[![Latest Release](https://img.shields.io/github/v/release/hanzeroe-lang/dolby-music?style=for-the-badge&labelColor=0d1117&color=34C759)](https://github.com/hanzeroe-lang/dolby-music/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/hanzeroe-lang/dolby-music/total?style=for-the-badge&labelColor=0d1117&color=34C759)](https://github.com/hanzeroe-lang/dolby-music/releases)
+[![Latest Release](https://img.shields.io/github/v/release/hanzeroe-lang/barrmusic?style=for-the-badge&labelColor=0d1117&color=34C759)](https://github.com/hanzeroe-lang/barrmusic/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/hanzeroe-lang/barrmusic/total?style=for-the-badge&labelColor=0d1117&color=34C759)](https://github.com/hanzeroe-lang/barrmusic/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android-34C759?style=for-the-badge&labelColor=0d1117&logo=android&logoColor=white)](#-download)
 [![Built with](https://img.shields.io/badge/Built%20with-Kotlin-7F52FF?style=for-the-badge&labelColor=0d1117&logo=kotlin&logoColor=white)](#)
 
@@ -40,7 +40,7 @@ Dolby Music is a feature-packed Android music app built for people who want thei
 - **Lyrics support** — synced/plain lyrics display with multiple providers.
 
 ### 🎨 Experience & Customization
-- **Dolby Music branding** — fresh identity, emerald accent UI, and custom icon.
+- **BarrMusic branding** — fresh identity, emerald accent UI, and custom icon.
 - **Emerald accent theme** — selected nav/tabs and key UI accents use Dolby green.
 - **Dynamic visuals** — beautiful now playing layouts and artwork-driven feel.
 - **Replay / yearly recap** — jump back into your listening highlights.
@@ -51,13 +51,13 @@ Dolby Music is a feature-packed Android music app built for people who want thei
 - **Spotify integration** (where supported) — connect and access playlists.
 - **Discord Rich Presence** — show what you’re listening to.
 - **Scrobbling support** — Last.fm / ListenBrainz integration.
-- **In-app updates** — checks this repo's GitHub Releases for new Dolby Music versions.
+- **In-app updates** — checks this repo's GitHub Releases for new BarrMusic versions.
 
 ---
 
 ## 📤 Personal Music Uploads
 
-Dolby Music includes a built-in upload flow for your own tracks:
+BarrMusic includes a built-in upload flow for your own tracks:
 
 - 📁 Pick an **audio file** from your device
 - 🖼️ Add a **still cover image** (image only)
@@ -84,7 +84,7 @@ Spatial Audio [Beta] is an optional real-time audio effect designed to make ster
 
 ## ⬇️ Download
 
-Get the latest APK from the **[Releases page](https://github.com/hanzeroe-lang/dolby-music/releases/latest)**.
+Get the latest APK from the **[Releases page](https://github.com/hanzeroe-lang/barrmusic/releases/latest)**.
 
 ### 📦 Which APK should I install?
 - **`DolbyMusic-v*-universal.apk`** — recommended for most users
@@ -102,8 +102,8 @@ Get the latest APK from the **[Releases page](https://github.com/hanzeroe-lang/d
 
 ```bash
 # Clone
-git clone https://github.com/hanzeroe-lang/dolby-music.git
-cd dolby-music
+git clone https://github.com/hanzeroe-lang/barrmusic.git
+cd barrmusic
 
 # Build (Windows PowerShell example)
 $env:JAVA_HOME='C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot'
@@ -119,7 +119,7 @@ $env:JAVA_HOME='C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot'
 
 ## 📱 Project Status
 
-Dolby Music is actively being customized and improved.  
+BarrMusic is actively being customized and improved.  
 Current focus areas include:
 - smoother uploads/library management
 - better playback polish
@@ -148,3 +148,4 @@ Current focus areas include:
 **Made with ❤️ for music lovers.**
 
 </div>
+
