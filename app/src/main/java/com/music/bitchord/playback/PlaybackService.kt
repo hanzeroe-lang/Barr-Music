@@ -791,6 +791,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var crossfade: CrossfadeController? = null
 
+
     /**
      * What the players currently in hand were built for.
      *
@@ -9682,6 +9683,9 @@ class PlaybackService : MediaLibraryService() {
         private var reportedPlayWhenReady = false
         private var reportedPlaybackState = Player.STATE_IDLE
         private var reportedIsPlaying = false
+        private var pauseFadeHandler: android.os.Handler? = null
+        private var pauseFadeRunnable: Runnable? = null
+        private val exoRef: androidx.media3.exoplayer.ExoPlayer? = player as? androidx.media3.exoplayer.ExoPlayer
 
         init {
             cast.sink = this
@@ -10013,7 +10017,27 @@ class PlaybackService : MediaLibraryService() {
                 cast.play()
                 return
             }
+            val exo = exoRef
+            if (exo != null && !exo.isPlaying) exo.volume = 0f
             super.play()
+            if (exo != null) {
+                pauseFadeRunnable?.let { pauseFadeHandler?.removeCallbacks(it) }
+                val h = android.os.Handler(android.os.Looper.getMainLooper())
+                pauseFadeHandler = h
+                val startVol = exo.volume
+                val steps = 20
+                val stepMs = 50L
+                var i = 0
+                val r = object : Runnable {
+                    override fun run() {
+                        i++
+                        exo.volume = startVol + (1f - startVol) * (i / steps.toFloat())
+                        if (i < steps) h.postDelayed(this, stepMs) else exo.volume = 1f
+                    }
+                }
+                pauseFadeRunnable = r
+                h.postDelayed(r, stepMs)
+            }
         }
 
         override fun pause() {
@@ -10024,7 +10048,33 @@ class PlaybackService : MediaLibraryService() {
                 cast.pause()
                 return
             }
-            super.pause()
+            val exo = exoRef
+            if (exo != null && exo.isPlaying) {
+                pauseFadeRunnable?.let { pauseFadeHandler?.removeCallbacks(it) }
+                val h = android.os.Handler(android.os.Looper.getMainLooper())
+                pauseFadeHandler = h
+                val startVol = exo.volume
+                val steps = 20
+                val stepMs = 50L
+                var i = 0
+                val r = object : Runnable {
+                    override fun run() {
+                        i++
+                        exo.volume = startVol * (1f - i / steps.toFloat())
+                        if (i < steps) {
+                            h.postDelayed(this, stepMs)
+                        } else {
+                            exo.volume = 0f
+                            super@SessionPlayer.pause()
+                            exo.volume = 1f
+                        }
+                    }
+                }
+                pauseFadeRunnable = r
+                h.postDelayed(r, stepMs)
+            } else {
+                super.pause()
+            }
         }
 
         // Not blocked when locked: stopping is this device going quiet, which
@@ -12557,6 +12607,15 @@ internal fun isControllerAllowed(
     automotive ||
     autoCompanion ||
     packageName in TRUSTED_CONTROLLER_PACKAGES
+
+
+
+
+
+
+
+
+
 
 
 
