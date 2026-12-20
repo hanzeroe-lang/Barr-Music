@@ -259,7 +259,6 @@ fun SettingsScreen(
     val spatialDirection by AppSettings.spatialDirection.collectAsStateWithLifecycle()
     val spatialMotion by AppSettings.spatialMotion.collectAsStateWithLifecycle()
     val dtsxWidth by AppSettings.dtsxWidth.collectAsStateWithLifecycle()
-    val dtsxBassPunch by AppSettings.dtsxBassPunch.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
@@ -655,16 +654,6 @@ fun SettingsScreen(
                                         valueRange = 0f..100f,
                                         modifier = Modifier.padding(horizontal = 4.dp),
                                     )
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text("Bass Punch", style = MaterialTheme.typography.bodyMedium)
-                                            Text("Tight sub-bass boost", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                        IosSwitch(checked = dtsxBassPunch, onCheckedChange = AppSettings::setDtsxBassPunch)
-                                    }
                                 }
                             }
                         }

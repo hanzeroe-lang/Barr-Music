@@ -8741,9 +8741,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             AppSettings.dtsxWidth.collect { applySpatialAudioEnabled() }
         }
-        scope.launch {
-            AppSettings.dtsxBassPunch.collect { applySpatialAudioEnabled() }
-        }
+
         scope.launch {
             AppSettings.loudnessNormalization.collect {
                 setupLoudness(player?.currentMediaItem?.mediaId)
@@ -8832,7 +8830,6 @@ class PlaybackService : MediaLibraryService() {
         }
         val motion = AppSettings.spatialMotion.value
         val dtsxWidth = AppSettings.dtsxWidth.value
-        val dtsxBassPunch = AppSettings.dtsxBassPunch.value
         spatialAudioProcessorA.enabled = enabled
         spatialAudioProcessorB.enabled = enabled
         spatialAudioProcessorA.mode = mode
@@ -8843,8 +8840,6 @@ class PlaybackService : MediaLibraryService() {
         spatialAudioProcessorB.motion = motion
         spatialAudioProcessorA.dtsxWidth = dtsxWidth
         spatialAudioProcessorB.dtsxWidth = dtsxWidth
-        spatialAudioProcessorA.dtsxBassPunch = dtsxBassPunch
-        spatialAudioProcessorB.dtsxBassPunch = dtsxBassPunch
     }
 
     /**
@@ -12562,5 +12557,6 @@ internal fun isControllerAllowed(
     automotive ||
     autoCompanion ||
     packageName in TRUSTED_CONTROLLER_PACKAGES
+
 
 

@@ -1,4 +1,4 @@
-package com.music.bitchord.playback
+﻿package com.music.bitchord.playback
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
@@ -122,56 +122,61 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
         if (dtsx) {
             val w = (dtsxWidth.coerceIn(0, 100) / 100f)
-            // Side high-pass (~135Hz) so bass stays centered.
-            val hpA = 0.035f
-            sideHpL += hpA * (side - sideHpL)
-            val sideHp = side - sideHpL
-            val sideGainD = 1f + (0.50f * w) // ~+3.5dB max
-            val wideL = mid + sideHp * sideGainD
-            val wideR = mid - sideHp * sideGainD
+            // 1) Input preamp headroom (-2.5 dB)
+            val inL = left * 0.75f
+            val inR = right * 0.75f
 
-            // Early reflections / Haas-style externalization (discrete taps, lowpassed).
-            dL[i0] = wideL; dR[i0] = wideR
+            // 2) Clean mid/side. Keep mid anchored (0 dB).
+            val m = (inL + inR) * 0.5f
+            val s = (inL - inR) * 0.5f
+            // Side HPF at ~200Hz (2nd-order via cascaded one-pole HP) to keep bass mono/tight.
+            val hpA = 0.055f
+            sideHpL += hpA * (s - sideHpL)
+            val sHp1 = s - sideHpL
+            sideHpR += hpA * (sHp1 - sideHpR)
+            val sHp = sHp1 - sideHpR
+            val sideBoost = 1f + (0.19f * w) // +1.5dB max
+            val wL = m + sHp * sideBoost
+            val wR = m - sHp * sideBoost
+
+            // 3) Subtle early reflections (4-14ms), lowpassed at ~3.5k and highpassed at ~250Hz, very low blend.
+            dL[i0] = wL; dR[i0] = wR
             fun tap(buf: FloatArray, idx: Int) = buf[idx]
             val dl1 = tap(dL, i1); val dr1 = tap(dR, i1)
             val dl2 = tap(dL, i2); val dr2 = tap(dR, i2)
-            val dl3 = tap(dL, i3); val dr3 = tap(dR, i3)
-            val dl4 = tap(dL, i4); val dr4 = tap(dR, i4)
-            val refA = 0.18f
-            dtsxCrossL += refA * ((dl2 * 0.6f + dl4 * 0.4f) - dtsxCrossL)
-            dtsxCrossR += refA * ((dr2 * 0.6f + dr4 * 0.4f) - dtsxCrossR)
-            val refMix = (0.06f + 0.06f * w) // ~ -24dB to -18dB
-            var outL = wideL + dtsxCrossR * refMix + dr1 * (refMix * 0.35f)
-            var outR = wideR + dtsxCrossL * refMix + dl1 * (refMix * 0.35f)
+            var wetL = dr1 * 0.55f + dr2 * 0.45f
+            var wetR = dl1 * 0.55f + dl2 * 0.45f
+            // LPF ~3.5k
+            val lpA = 0.35f
+            dtsxAirL += lpA * (wetL - dtsxAirL); dtsxAirR += lpA * (wetR - dtsxAirR)
+            wetL = dtsxAirL; wetR = dtsxAirR
+            // HPF ~250Hz (one-pole)
+            val hpRefA = 0.08f
+            dtsxCrossL += hpRefA * (wetL - dtsxCrossL); dtsxCrossR += hpRefA * (wetR - dtsxCrossR)
+            wetL -= dtsxCrossL; wetR -= dtsxCrossR
+            val refMix = 0.0316f * w // -30dB max, subtle
+            var outL = wL + wetL * refMix
+            var outR = wR + wetR * refMix
 
-            // Tonal shaping: tight sub-bass shelf, scoop low-mids, add air.
-            val lowA = 0.03f
+            // 4) Punch & clarity EQ: +2dB @70Hz, -0.8dB @300Hz, +1.5dB @10kHz.
+            val lowA = 0.028f
             dtsxLowL += lowA * (outL - dtsxLowL); dtsxLowR += lowA * (outR - dtsxLowR)
             val mudA = 0.12f
             dtsxMudL += mudA * (outL - dtsxMudL); dtsxMudR += mudA * (outR - dtsxMudR)
-            val airA = 0.22f
-            dtsxAirL += airA * (outL - dtsxAirL); dtsxAirR += airA * (outR - dtsxAirR)
-            val bassBoost = if (dtsxBassPunch) (1f + 0.22f * w) else 1f
-            val lowL = dtsxLowL * (bassBoost - 1f)
-            val lowR = dtsxLowR * (bassBoost - 1f)
-            val mudCut = 0.10f * w
-            val air = 0.18f * w
-            outL = outL + lowL - dtsxMudL * mudCut + (outL - dtsxAirL) * air
-            outR = outR + lowR - dtsxMudR * mudCut + (outR - dtsxAirR) * air
+            val airL = outL - dtsxMudL
+            val airR = outR - dtsxMudR
+            outL = outL + dtsxLowL * 0.26f - dtsxMudL * 0.09f + airL * 0.10f
+            outR = outR + dtsxLowR * 0.26f - dtsxMudR * 0.09f + airR * 0.10f
 
-            // Clean transparent soft limiter (-0.5dB ceiling).
+            // 5) Transparent peak limiter (-0.5 dB ceiling).
             val ceiling = 0.944f
-            fun lim(v: Float): Float {
-                val a = kotlin.math.abs(v)
-                return if (a <= ceiling) v else (kotlin.math.sign(v) * (ceiling + (a - ceiling) / (1f + ((a - ceiling) / 0.25f))))
-            }
-            outL = lim(outL); outR = lim(outR)
+            outL = outL.coerceIn(-ceiling, ceiling)
+            outR = outR.coerceIn(-ceiling, ceiling)
 
             i0 = (i0 + 1) % dL.size; i1 = (i1 + 1) % dL.size; i2 = (i2 + 1) % dL.size; i3 = (i3 + 1) % dL.size; i4 = (i4 + 1) % dL.size
             e1 = (e1 + 1) % eL.size; e2 = (e2 + 1) % eL.size; e3 = (e3 + 1) % eL.size
             return outL to outR
         }
-
         // Width/depth. Atmos: wider instruments but vocals (mid) remain clear/front.
         val sideGain = when { sony360 -> 1.80f; cinema -> 3.60f; surround -> 1.85f; atmos -> 2.05f; else -> 1.25f }
         val midGain = when { sony360 -> 0.96f; cinema -> 0.88f; surround -> 0.98f; atmos -> 1.02f; else -> 0.98f }
@@ -214,7 +219,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             earlyL = frontL + rearL + sideL
             earlyR = frontR + rearR + sideR
         } else if (sony360) {
-            // 360 Reality Audio: spherical bubble Ãƒ¢Ã¢â€š¬Ã¢â‚¬ objects around, above, and below.
+            // 360 Reality Audio: spherical bubble ÃƒÆ’Â¢ÃƒÂ¢Ã¢â‚¬Å¡Â¬ÃƒÂ¢Ã¢â€šÂ¬Â objects around, above, and below.
             // Front objects stay clear; side/rear get wider delays;  - height -  is a
             // diffuse airy layer from decorrelated taps.
             val frontL = dffL * 0.18f + dl1 * 0.10f + dr2 * 0.04f
@@ -314,6 +319,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
     private companion object { const val BYTES_PER_FRAME = 4 }
 }
+
 
 
 
