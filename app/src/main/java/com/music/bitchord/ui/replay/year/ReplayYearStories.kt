@@ -80,8 +80,6 @@ import com.music.bitchord.ui.player.rememberArtworkColors
 import com.music.bitchord.ui.replay.BACK_ZONE
 import com.music.bitchord.ui.replay.Segment
 import com.music.bitchord.ui.replay.StoryFrame
-import com.music.bitchord.ui.replay.HideSystemBars
-import com.music.bitchord.ui.replay.HideSystemBars
 import com.music.bitchord.ui.replay.rotated
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -114,8 +112,6 @@ fun ReplayYearStories(
     /** Holds everything while something (the share sheet) is up in front. */
     paused: Boolean = false,
 ) {
-    HideSystemBars()
-    HideSystemBars()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val slides = year.slides
@@ -135,7 +131,7 @@ fun ReplayYearStories(
     val onScreen by lifecycle.currentStateFlow.collectAsState()
     val hidden = !onScreen.isAtLeast(Lifecycle.State.STARTED)
 
-    // ├âãÆ├åÔÇÖ├âÔÇÜ├é┬ó├âãÆ├é┬ó├â┬ó├óÔé¼┼í├é┬¼├âÔÇÜ├é┬Ø├âãÆ├é┬ó├â┬ó├óÔÇÜ┬¼├à┬í├âÔÇÜ├é┬¼├âãÆ├åÔÇÖ├âÔÇÜ├é┬ó├âãÆ├é┬ó├â┬ó├óÔé¼┼í├é┬¼├âÔÇÜ├é┬Ø├âãÆ├é┬ó├â┬ó├óÔÇÜ┬¼├à┬í├âÔÇÜ├é┬¼ The soundtrack ├âãÆ├åÔÇÖ├âÔÇÜ├é┬ó├âãÆ├é┬ó├â┬ó├óÔé¼┼í├é┬¼├âÔÇÜ├é┬Ø├âãÆ├é┬ó├â┬ó├óÔÇÜ┬¼├à┬í├âÔÇÜ├é┬¼├âãÆ├åÔÇÖ├âÔÇÜ├é┬ó├âãÆ├é┬ó├â┬ó├óÔé¼┼í├é┬¼├âÔÇÜ├é┬Ø├âãÆ├é┬ó├â┬ó├óÔÇÜ┬¼├à┬í├âÔÇÜ├é┬¼
+    // ÔöÇÔöÇ The soundtrack ÔöÇÔöÇ
     val player = remember { YearClipPlayer(context.applicationContext, scope) }
     DisposableEffect(player) { onDispose { player.release() } }
     LaunchedEffect(muted) { player.muted = muted }
@@ -226,7 +222,9 @@ fun ReplayYearStories(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(Color.Black)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
         StoryFrame {
@@ -385,7 +383,7 @@ private fun Building() {
 }
 
 /**
- * The cross, the progress segments, and the name ├âãÆ├é┬ó├â┬ó├óÔé¼┼í├é┬¼├â┬ó├óÔÇÜ┬¼├é┬Ø the Replay story's chrome,
+ * The cross, the progress segments, and the name ÔÇö the Replay story's chrome,
  * with a mute button beside the cross since this one has a soundtrack.
  */
 @Composable
@@ -453,7 +451,7 @@ private fun YearChrome(
             )
             Spacer(Modifier.width(7.dp))
             Text(
-                text = "BarrMusic",
+                text = "Dolby Music",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.W700,
                 color = Color.White.copy(alpha = 0.9f),
@@ -525,19 +523,13 @@ private fun writeMuted(context: Context, muted: Boolean) {
 /** How long a card holds before moving on. About the length of a chorus. */
 private const val PAGE_MS = 15_000f
 
-/** The "building" screen shows at least this long, so it reads as a moment rather than a flicker├âãÆ├é┬ó├â┬ó├óÔé¼┼í├é┬¼├âÔÇÜ├é┬ª */
+/** The "building" screen shows at least this long, so it reads as a moment rather than a flickerÔÇª */
 private const val BUILD_MIN_MS = 1_200L
 
-/** ├âãÆ├é┬ó├â┬ó├óÔé¼┼í├é┬¼├âÔÇÜ├é┬ªand never longer than this, whatever is still being looked up. */
+/** ÔÇªand never longer than this, whatever is still being looked up. */
 private const val BUILD_MAX_MS = 2_500L
 
 private const val LOOKUPS_AT_ONCE = 3
 private const val PRIME_AFTER_MS = 1_200L
 private const val SNAP_LEAD_MS = 250L
 private const val SWIPE_PX = 120f
-
-
-
-
-
-
