@@ -415,7 +415,7 @@ internal class GlassPillMotion(
 /**
  * Acceleration to deformation: the pill's position over a short window,
  * differentiated twice and averaged, scaled and clamped, then eased so a
- * single noisy frame cannot flick it. Tuned in dp/sÂ².
+ * single noisy frame cannot flick it. Tuned in dp/s².
  */
 private class PillSquashModel {
     private val history = ArrayList<Pair<Double, Double>>()
@@ -473,7 +473,7 @@ private class PillSquashModel {
         const val SAMPLE_WINDOW = 0.3
         const val SENSITIVITY = 0.00007
 
-        /** Â±12 %: the pill travels inside the bar, and more would climb out of it. */
+        /** ±12 %: the pill travels inside the bar, and more would climb out of it. */
         const val MAX_DEFORMATION = 0.12
         const val RESPONSE_TIME = 0.18
     }

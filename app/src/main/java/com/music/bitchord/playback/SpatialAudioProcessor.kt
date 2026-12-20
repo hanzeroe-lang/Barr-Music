@@ -150,7 +150,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             earlyL = frontL + rearL + sideL
             earlyR = frontR + rearR + sideR
         } else if (sony360) {
-            // 360 Reality Audio: spherical bubble ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â objects around, above, and below.
+            // 360 Reality Audio: spherical bubble Ãƒ¢Ã¢â€š¬Ã¢â‚¬ objects around, above, and below.
             // Front objects stay clear; side/rear get wider delays;  - height -  is a
             // diffuse airy layer from decorrelated taps.
             val frontL = dffL * 0.18f + dl1 * 0.10f + dr2 * 0.04f

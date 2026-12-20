@@ -82,7 +82,7 @@
         <item quantity="other">Đang tải xuống %1$d bài hát</item>
     </plurals>
     <string name="source">Nguồn nhạc</string>
-    <string name="lossless_audio">Âm thanh Lossless</string>
+    <string name="lossless_audio">m thanh Lossless</string>
     <string name="prefer_lossless">Ưu tiên Lossless</string>
     <string name="lossless_source_subtitle">FLAC và ALAC trực tiếp từ nguồn gốc</string>
     <string name="overridden">Đã ghi đè</string>
@@ -92,7 +92,7 @@
     <string name="testing">Đang kiểm tra…</string>
     <string name="connected">Đã kết nối</string>
     <string name="account_integrations">Tài khoản &amp; tích hợp</string>
-    <string name="youtube_premium_audio">Âm thanh YouTube Premium</string>
+    <string name="youtube_premium_audio">m thanh YouTube Premium</string>
     <string name="youtube_premium_audio_subtitle">Tôi có Premium: phát Opus chất lượng cao hơn ~256 kbps thay vì 160 kbps tiêu chuẩn</string>
     <string name="account_scrobbling">Tài khoản &amp; scrobbling</string>
     <string name="rich_presence">Trạng thái hoạt động (Rich presence)</string>
@@ -164,7 +164,7 @@
     <string name="dolby_atmos">Dolby Atmos</string>
     <string name="dolby_atmos_subtitle">Phát phiên bản âm thanh vòm sống động hơn khi có sẵn.</string>
     <string name="dolby_atmos_unavailable">Thiết bị này không hỗ trợ Atmos, các bài hát sẽ phát ở phiên bản thông thường</string>
-    <string name="spatial_audio">Âm thanh không gian</string>
+    <string name="spatial_audio">m thanh không gian</string>
     <string name="spatial_audio_subtitle">Mở rộng âm trường stereo cho cảm giác đắm chìm hơn</string>
     <string name="spatial_audio_atmos_subtitle">Tạm dừng ở bản nhạc này — Dolby Atmos vốn đã có âm thanh không gian</string>
     <string name="animated_cover_cellular">Phát ảnh bìa động qua dữ liệu di động</string>
@@ -215,7 +215,7 @@
     <string name="storage">Bộ nhớ</string>
     <string name="your_data">Sao lưu và khôi phục</string>
     <string name="miscellaneous">Khác</string>
-    <string name="lossless_hq_audio">Âm thanh Lossless / HQ</string>
+    <string name="lossless_hq_audio">m thanh Lossless / HQ</string>
     <string name="on_wifi">Khi dùng Wi-Fi</string>
     <string name="on_mobile_data">Khi dùng dữ liệu di động</string>
     <string name="in_use">Đang dùng</string>
@@ -775,7 +775,7 @@
     <string name="loudness_normalization">Chuẩn hóa âm lượng</string>
     <string name="loudness_normalization_subtitle">Cân bằng âm lượng giữa các bài hát</string>
     <string name="loudness_off_on_speaker">Tắt trên loa điện thoại</string>
-    <string name="loudness_target">Âm lượng mục tiêu</string>
+    <string name="loudness_target">m lượng mục tiêu</string>
     <string name="loudness_target_subtitle">Nhỏ hơn hợp với tai nghe; lớn hơn hợp với ô tô hoặc loa điện thoại</string>
     <string name="loudness_target_value">%1$s LUFS</string>
     <string name="loudness_measuring">Đang đo…</string>
@@ -1258,7 +1258,7 @@
     <string name="show_cache_folder">Hiện thư mục bài hát trong bộ nhớ đệm</string>
     <string name="show_cache_folder_subtitle">Thêm vào Thư viện một thư mục chứa các bài hát YouTube và JioSaavn được lưu trong bộ nhớ đệm</string>
     <string name="song_cache_unlimited">Không giới hạn</string>
-    <string name="song_cache_unlimited_subtitle">Không giới hạn. Âm thanh trong bộ nhớ đệm có thể tăng cho đến khi đầy bộ nhớ.</string>
+    <string name="song_cache_unlimited_subtitle">Không giới hạn. m thanh trong bộ nhớ đệm có thể tăng cho đến khi đầy bộ nhớ.</string>
     <string name="clear_song_cache_title">Xóa bộ nhớ đệm bài hát?</string>
     <string name="clear_song_cache_warning">Tất cả bài hát trong bộ nhớ đệm sẽ bị xóa và thư mục bài hát trong bộ nhớ đệm sẽ trống. Chúng sẽ được phát trực tuyến lại vào lần phát tiếp theo.</string>
     <string name="import_spotify">Nhập từ Spotify</string>
@@ -1400,7 +1400,7 @@
     <string name="bit_perfect_output">Đầu ra bit-perfect</string>
     <string name="bit_perfect_bypassed_footer">Đầu ra bit-perfect đã sẵn sàng nên các cài đặt bị làm mờ sẽ được bỏ qua và các phiên bản Dolby Atmos không được yêu cầu. Chúng hoạt động lại khi ngắt kết nối DAC hoặc tắt chế độ này.</string>
     <string name="bit_perfect_sheet_warning">Gửi bản nhạc đến DAC mà không thay đổi. Bộ chỉnh âm, chuẩn hóa âm lượng, chuyển bài mượt, Automix, tốc độ phát và âm lượng của BarrMusic được bỏ qua.</string>
-    <string name="bit_perfect_mode_off_subtitle">Âm thanh đi qua bộ trộn của Android và các hiệu ứng của BarrMusic.</string>
+    <string name="bit_perfect_mode_off_subtitle">m thanh đi qua bộ trộn của Android và các hiệu ứng của BarrMusic.</string>
     <string name="bit_perfect_mode_usb_android">DAC USB</string>
     <string name="bit_perfect_mode_usb_android_subtitle">Android 14 mở DAC ở tần số và độ sâu bit của từng bản nhạc, không trộn và không lấy mẫu lại.</string>
     <string name="bit_perfect_requires_android_14">Yêu cầu Android 14 trở lên</string>
@@ -1409,12 +1409,12 @@
     <string name="bit_perfect_requires_android_8_1">Yêu cầu Android 8.1 trở lên</string>
     <string name="bit_perfect_mode_usb_direct">DAC USB (trình điều khiển trực tiếp)</string>
     <string name="bit_perfect_mode_usb_direct_subtitle">BarrMusic tự điều khiển DAC trên mọi phiên bản Android và đặt âm lượng ngay trên DAC. Cần quyền USB. Có thể to hơn nhiều so với đầu ra thông thường.</string>
-    <string name="dac_volume">Âm lượng DAC</string>
+    <string name="dac_volume">m lượng DAC</string>
     <string name="dac_volume_subtitle">Đặt trên chính DAC; nhạc không bị co giãn mức tín hiệu</string>
     <string name="usb_allow_fixed_volume">Cho phép DAC không có điều khiển âm lượng</string>
     <string name="usb_allow_fixed_volume_subtitle">Nếu không, DAC như vậy sẽ phát qua đầu ra thông thường</string>
     <string name="usb_allow_fixed_volume_confirm_title">Phát ở mức tối đa?</string>
-    <string name="usb_allow_fixed_volume_confirm_message">BarrMusic không thể đặt âm lượng cho loại DAC này, nên nó phát ở mức tối đa và chỉ núm vặn của chính DAC, nếu có, mới điều chỉnh độ to. Âm thanh có thể to đến mức nguy hiểm với tai nghe nhạy.</string>
+    <string name="usb_allow_fixed_volume_confirm_message">BarrMusic không thể đặt âm lượng cho loại DAC này, nên nó phát ở mức tối đa và chỉ núm vặn của chính DAC, nếu có, mới điều chỉnh độ to. m thanh có thể to đến mức nguy hiểm với tai nghe nhạy.</string>
     <string name="convert_for_limited_dac">Chuyển đổi cho DAC cấu hình thấp</string>
     <string name="convert_for_limited_dac_subtitle">Chuyển đổi các bản nhạc vượt giới hạn của DAC sang định dạng cao nhất của nó. Bản nhạc có thể mất nhiều thời gian hơn để bắt đầu và sẽ không bit-perfect so với bản gốc.</string>
     <string name="bit_perfect_confirm_title">Bật đầu ra bit-perfect?</string>
@@ -1540,7 +1540,7 @@
     <string name="replay_year_daytime_detail">Bạn để nhạc chạy suốt cả ngày.</string>
     <string name="replay_year_all_day">Suốt ngày đêm</string>
     <string name="replay_year_all_day_detail">Sáng, trưa hay tối, lúc nào cũng có nhạc.</string>
-    <string name="replay_year_genres_start">Âm thanh của bạn năm nay</string>
+    <string name="replay_year_genres_start">m thanh của bạn năm nay</string>
     <string name="replay_year_artist_start">Nghệ sĩ hàng đầu của bạn năm nay là…</string>
     <string name="replay_year_minutes_together">%1$s phút bên nhau</string>
     <string name="replay_year_top_artists">Nghệ sĩ hàng đầu của bạn</string>

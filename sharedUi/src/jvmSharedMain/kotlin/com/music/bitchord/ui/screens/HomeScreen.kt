@@ -118,7 +118,7 @@ private const val RECENT_TRACKS_PER_COLUMN = 4
 
 internal fun List<ShelfItem>.playingItemMatcher(song: Song?): (ShelfItem) -> Boolean {
     song ?: return { false }
-    // The card that was played, when the shelf holds it, and only that one ÔÇö
+    // The card that was played, when the shelf holds it, and only that one —
     // see [com.music.bitchord.data.model.playingRowMatcher], which rows use.
     if (any { it.videoId == song.videoId }) return { it.videoId == song.videoId }
     val byName = firstOrNull { it.videoId != null && it.title == song.title && it.subtitle == song.artist }
@@ -139,7 +139,7 @@ fun HomeScreen(
     pullState: PullToRefreshState,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues,
-    /** The page's heading, or null for none ÔÇö the desktop's pages carry no heading. */
+    /** The page's heading, or null for none — the desktop's pages carry no heading. */
     title: String?,
     signedIn: Boolean = true,
     onSignIn: (() -> Unit)? = null,
@@ -150,7 +150,7 @@ fun HomeScreen(
      * collection opens the album / playlist one.
      */
     onItemLongPress: ((ShelfItem) -> Unit)? = null,
-    // Explore doesn't page ÔÇö only Home has a continuation worth following.
+    // Explore doesn't page — only Home has a continuation worth following.
     onLoadMore: (() -> Unit)? = null,
     loadingMore: Boolean = false,
     recentlyPlayedLoading: Boolean = false,
@@ -171,13 +171,13 @@ fun HomeScreen(
     onMoodClick: ((TopPickMood, String) -> Unit)? = null,
     /** Find Your Mood's Show all: every mood and activity. */
     onMoodsShowAll: () -> Unit = {},
-    /** Whether the Top Picks and mood artwork may animate ÔÇö see [LocalArtworkMotion]. */
+    /** Whether the Top Picks and mood artwork may animate — see [LocalArtworkMotion]. */
     artworkMotion: Boolean = true,
     /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
     replayYear: ReplayYearBadge? = null,
     /**
      * YouTube Music's chips across the top of Home (Energize, Workout,
-     * RelaxÔÇª). The row is only drawn when [onChipSelect] is set. While one is
+     * Relax…). The row is only drawn when [onChipSelect] is set. While one is
      * [selectedChip], [state] is that chip's feed and the page's own shelves
      * (Top Picks, Find Your Mood, Recents) step aside, as on the official app.
      */
@@ -200,13 +200,13 @@ fun HomeScreen(
     // refresh, held still while the page is scrolled or left and come back to.
     var moodSeed by rememberSaveable { mutableIntStateOf(Random.nextInt()) }
     LaunchedEffect(refreshing) { if (refreshing) moodSeed = Random.nextInt() }
-    // Top Picks' pictures and motion wait for the feed ÔÇö see LocalArtworkImages.
+    // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
     CompositionLocalProvider(
         LocalArtworkMotion provides (artworkMotion && feedReady),
         LocalArtworkImages provides feedReady,
     ) {
-    // The loops also hold still while the feed is being scrolled ÔÇö see
+    // The loops also hold still while the feed is being scrolled — see
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
 
@@ -255,7 +255,7 @@ fun HomeScreen(
                 speedDialSkeleton()
             }
             // Top Picks can paint before the feed lands. Once it has, every
-            // row ÔÇö Top Picks, moods and shelves alike ÔÇö is drawn in the
+            // row — Top Picks, moods and shelves alike — is drawn in the
             // listener's own order by [homeRows].
             if (state !is UiState.Success && onTopPickClick != null && !chipFeed &&
                 homeLayout.isVisible(HomeLayout.TOP_PICKS)
@@ -669,7 +669,7 @@ fun CompactTrackRow(
 /**
  * Listen now's large heading, with the wordmark stacked above it.
  *
- * Only the home tab carries it ÔÇö the top bar no longer shows the logo, so this
+ * Only the home tab carries it — the top bar no longer shows the logo, so this
  * is where the app's mark lives. Its height is taken from the heading's own
  * font size rather than a fixed dp, so the two keep their proportion under the
  * system font scale.
@@ -733,7 +733,7 @@ private const val SHOW_HOME_SECTION_SUBTITLES = false
  * Shared by the home feed, Explore and Library so headings line up across tabs.
  *
  * [onShowAll] is only ever set on Library, whose rows stop at five cards
- * rather than running the shelf's whole length ÔÇö see [LibraryGridShelf].
+ * rather than running the shelf's whole length — see [LibraryGridShelf].
  * Home and Explore never pass it, so their heading is unchanged.
  *
  * [large] is Home's bigger heading. There, [onShowAll] is a chevron right
@@ -981,7 +981,7 @@ internal fun localizeCardSubtitle(subtitle: String): String {
 }
 
 /**
- * [leadingCard] rides at the head of the row, ahead of the content ÔÇö the
+ * [leadingCard] rides at the head of the row, ahead of the content — the
  * Library tab's "New playlist" tile, which belongs among the playlists rather
  * than in a bar somewhere above them. [onItemLongPress] opens the album /
  * playlist menu, and is null only where a card points at something with no
@@ -1089,14 +1089,14 @@ fun VideoShelfCard(
     }
 }
 
-/** A music video's frame, or a square one when the listener asked for that ÔÇö see [VideoThumbnails]. */
+/** A music video's frame, or a square one when the listener asked for that — see [VideoThumbnails]. */
 val VIDEO_ASPECT: Float get() = if (VideoThumbnails.square) 1f else 16f / 9f
 
 /** Wide enough that a 16:9 card stands about as tall as a square [SHELF_CARD_WIDTH] one. */
 val VIDEO_CARD_WIDTH: Dp get() = if (VideoThumbnails.square) SHELF_CARD_WIDTH else 248.dp
 
 /**
- * A card that isn't a thing yet ÔÇö the dashed "New playlist" tile at the head
+ * A card that isn't a thing yet — the dashed "New playlist" tile at the head
  * of the Library's playlist row, sized to sit in line with the covers beside
  * it rather than as a button bolted above them.
  */
