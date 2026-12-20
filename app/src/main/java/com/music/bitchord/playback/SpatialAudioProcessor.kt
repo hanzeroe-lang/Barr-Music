@@ -182,8 +182,9 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
         val dry = when { sony360 -> 0.88f; cinema -> 0.62f; surround -> 0.92f; atmos -> 0.94f; else -> 0.97f }
         val bassGain = when { sony360 -> 0.99f; cinema -> 0.92f; else -> 0.96f }
-        var outL = bass * bassGain + dffL * dry + earlyL + tailL + airL * airGain
-        var outR = bass * bassGain + dffR * dry + earlyR + tailR + airR * airGain
+        val masterGain = 0.78f
+        var outL = (bass * bassGain + dffL * dry + earlyL + tailL + airL * airGain) * masterGain
+        var outR = (bass * bassGain + dffR * dry + earlyR + tailR + airR * airGain) * masterGain
 
         val peak = max(abs(outL), abs(outR))
         val g = if (peak > 0.985f) 0.985f / peak else 1.0f
@@ -231,3 +232,4 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
     private companion object { const val BYTES_PER_FRAME = 4 }
 }
+

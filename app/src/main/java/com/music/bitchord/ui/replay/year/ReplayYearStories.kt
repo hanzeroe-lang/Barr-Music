@@ -1,4 +1,4 @@
-package com.music.bitchord.ui.replay.year
+﻿package com.music.bitchord.ui.replay.year
 
 import androidx.compose.runtime.snapshotFlow
 import com.music.bitchord.ui.haptics.Haptic
@@ -131,7 +131,7 @@ fun ReplayYearStories(
     val onScreen by lifecycle.currentStateFlow.collectAsState()
     val hidden = !onScreen.isAtLeast(Lifecycle.State.STARTED)
 
-    // â”€â”€ The soundtrack â”€â”€
+    // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ The soundtrack ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
     val player = remember { YearClipPlayer(context.applicationContext, scope) }
     DisposableEffect(player) { onDispose { player.release() } }
     LaunchedEffect(muted) { player.muted = muted }
@@ -222,9 +222,7 @@ fun ReplayYearStories(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .background(Color.Black),
         contentAlignment = Alignment.Center,
     ) {
         StoryFrame {
@@ -383,7 +381,7 @@ private fun Building() {
 }
 
 /**
- * The cross, the progress segments, and the name — the Replay story's chrome,
+ * The cross, the progress segments, and the name Ã¢â‚¬â€ the Replay story's chrome,
  * with a mute button beside the cross since this one has a soundtrack.
  */
 @Composable
@@ -523,14 +521,16 @@ private fun writeMuted(context: Context, muted: Boolean) {
 /** How long a card holds before moving on. About the length of a chorus. */
 private const val PAGE_MS = 15_000f
 
-/** The "building" screen shows at least this long, so it reads as a moment rather than a flicker… */
+/** The "building" screen shows at least this long, so it reads as a moment rather than a flickerÃ¢â‚¬Â¦ */
 private const val BUILD_MIN_MS = 1_200L
 
-/** …and never longer than this, whatever is still being looked up. */
+/** Ã¢â‚¬Â¦and never longer than this, whatever is still being looked up. */
 private const val BUILD_MAX_MS = 2_500L
 
 private const val LOOKUPS_AT_ONCE = 3
 private const val PRIME_AFTER_MS = 1_200L
 private const val SNAP_LEAD_MS = 250L
 private const val SWIPE_PX = 120f
+
+
 
