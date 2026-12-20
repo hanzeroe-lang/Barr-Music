@@ -2270,14 +2270,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }.getOrDefault(emptyList())
             if (spotifyItems.isNotEmpty()) {
-                val existing = next.data.shelves
-                val playlistsShelf = existing.firstOrNull { it.title == YtMusicRepository.PLAYLISTS_SHELF }
-                val mergedShelves = if (playlistsShelf != null) {
-                    existing.map { if (it === playlistsShelf) it.copy(items = playlistsShelf.items + spotifyItems) else it }
-                } else {
-                    listOf(HomeShelf(YtMusicRepository.PLAYLISTS_SHELF, spotifyItems)) + existing
-                }
-                UiState.Success(next.data.copy(shelves = mergedShelves))
+                val existing = next.data.shelves.toMutableList()
+                val playlistsIdx = existing.indexOfFirst { it.title == YtMusicRepository.PLAYLISTS_SHELF }
+                val spotifyShelf = HomeShelf(title = "Spotify playlists", items = spotifyItems)
+                if (playlistsIdx >= 0) existing.add(playlistsIdx + 1, spotifyShelf) else existing.add(spotifyShelf)
+                UiState.Success(next.data.copy(shelves = existing))
             } else next
         } else next
         if (identity == listenerKey()) _library.value = merged

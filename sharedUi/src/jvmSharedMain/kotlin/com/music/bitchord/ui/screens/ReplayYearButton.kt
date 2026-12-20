@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -66,7 +67,7 @@ class ReplayYearBadge(
 )
 
 /**
- * `REPLAY'26 ▶`, beside the wordmark on Home.
+ * `REPLAY'26 â–¶`, beside the wordmark on Home.
  *
  * ## The letters
  *
@@ -88,7 +89,9 @@ class ReplayYearBadge(
 fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Modifier) {
     val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val glyphs = remember(badge.year) { "REPLAY'" + (badge.year % 100).toString().padStart(2, '0') }
-    val fill = Color(0xFF10A45A)
+    val dark = isSystemInDarkTheme()
+    val fill = if (dark) Color.White else Color.Black
+    val contentColor = if (dark) Color.Black else Color.White
 
     // Time into the roll-in and the roll-out, in ms.
     val rollIn = remember { Animatable(0f) }
@@ -117,7 +120,7 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
     val press by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "replay-year-press")
     val haptics = LocalHapticFeedback.current
     val fontSize = with(LocalDensity.current) { (height * 0.5f).toSp() }
-    val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.W900, color = Color.White, lineHeight = fontSize)
+    val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.W900, color = contentColor, lineHeight = fontSize)
 
     Row(
         modifier = modifier
@@ -169,7 +172,7 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
             Icon(
                 imageVector = Icons.Rounded.PlayArrow,
                 contentDescription = null,
-                tint = Color.White,
+                tint = contentColor,
                 modifier = Modifier.size(height * 0.62f),
             )
         }
@@ -189,7 +192,7 @@ private fun backOut(x: Float): Float {
 /**
  * The pill's fill: the most colourful of the artwork's mesh colours, held dark
  * and rich enough for white type, so the button already looks like the story
- * it opens. Worked out in plain RGB→HSL here because this module also runs on
+ * it opens. Worked out in plain RGBâ†’HSL here because this module also runs on
  * the desktop, without Android's colour utilities.
  */
 private fun pillColor(colors: List<Color>): Color {
