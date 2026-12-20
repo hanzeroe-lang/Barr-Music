@@ -1,4 +1,4 @@
-﻿package com.music.bitchord.playback
+package com.music.bitchord.playback
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
@@ -139,7 +139,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         var earlyL = dl1 * early + dl3 * (early * 0.7f) + dr2 * cross + dr4 * (cross * 0.8f)
         var earlyR = dr1 * early + dr3 * (early * 0.7f) + dl2 * cross + dl4 * (cross * 0.8f)
         if (cinema) {
-            // 4DX: place different delay taps at distinct "angles" around the head.
+            // 4DX: place different delay taps at distinct  - angles -  around the head.
             // Left/front, right/front, left/rear, right/rear, far-left, far-right.
             val frontL = dl1 * 0.18f + dr2 * 0.05f
             val frontR = dr1 * 0.18f + dl2 * 0.05f
@@ -151,7 +151,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             earlyR = frontR + rearR + sideR
         } else if (sony360) {
             // 360 Reality Audio: spherical bubble ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â objects around, above, and below.
-            // Front objects stay clear; side/rear get wider delays; "height" is a
+            // Front objects stay clear; side/rear get wider delays;  - height -  is a
             // diffuse airy layer from decorrelated taps.
             val frontL = dffL * 0.18f + dl1 * 0.10f + dr2 * 0.04f
             val frontR = dffR * 0.18f + dr1 * 0.10f + dl2 * 0.04f
@@ -177,7 +177,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             earlyR = frontR + sideR + rearR + heightR
         }
 
-        // Soft ambience tail (diffuse, low) for "in the song" depth.
+        // Soft ambience tail (diffuse, low) for  - in the song -  depth.
         eL[e1] = dffL * (if (cinema) 0.14f else 0.08f) + eR[e3] * 0.04f
         eR[e1] = dffR * (if (cinema) 0.14f else 0.08f) + eL[e3] * 0.04f
         val tail = when { sony360 -> 0.12f; cinema -> 0.34f; surround -> 0.12f; atmos -> 0.06f; else -> 0.05f }
