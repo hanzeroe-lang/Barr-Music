@@ -249,8 +249,12 @@ open class DiscordWebSocket(
                         // Per frame, so one payload this build doesn't
                         // understand — an opcode or event Discord added since —
                         // can't take the connection down with it.
-                        runCatching { onMessage(json.decodeFromString(text)) }
-                            .onFailure { logW("Gateway: bad payload: ${it.message}", it) }
+                        val payload = runCatching { json.decodeFromString<Payload>(text) }.getOrElse {
+                            logW("Gateway: bad payload: ${it.message}", it)
+                            return@collect
+                        }
+                        runCatching { onMessage(payload) }
+                            .onFailure { logW("Gateway: handler error: ${it.message}", it) }
                     }
                 }
                 val reason = session.closeReason.await()
@@ -408,10 +412,14 @@ open class DiscordWebSocket(
         // and not worth deviating from. A gateway that answers the handshake with
         // silence is still caught: the watchdog starts on the next line and gives
         // up on an unacknowledged heartbeat one interval later.
-        if (sequence > 0 && !sessionId.isNullOrBlank()) {
+        val sent = if (sequence > 0 && !sessionId.isNullOrBlank()) {
             sendResume()
         } else {
             sendIdentify()
+        }
+        if (!sent) {
+            dropSocket("failed to send identify/resume")
+            return
         }
         startHeartbeatJob(heartbeatInterval)
     }
@@ -420,7 +428,7 @@ open class DiscordWebSocket(
         logger.info("Gateway: Sending $HEARTBEAT with seq: $sequence")
         send(
             op = HEARTBEAT,
-            d = if (sequence == 0) "null" else sequence.toString(),
+            d = if (sequence == 0) null else sequence,
         )
     }
 
@@ -429,9 +437,9 @@ open class DiscordWebSocket(
         dropSocket("gateway asked us to reconnect")
     }
 
-    private suspend fun sendIdentify() {
+    private suspend fun sendIdentify(): Boolean {
         logI("Gateway: sending IDENTIFY")
-        send(
+        return send(
             op = IDENTIFY,
             d = token.toIdentifyPayload(
                 os = os,
@@ -441,9 +449,9 @@ open class DiscordWebSocket(
         )
     }
 
-    private suspend fun sendResume() {
+    private suspend fun sendResume(): Boolean {
         logI("Gateway: sending RESUME")
-        send(
+        return send(
             op = RESUME,
             d = Resume(
                 seq = sequence,
@@ -509,12 +517,17 @@ open class DiscordWebSocket(
             ),
         )
         if (op == IDENTIFY) {
-            logger.info("Gateway sending payload: [REDACTED IDENTIFY PAYLOAD]")
+            logI("Gateway: sending IDENTIFY payload")
         } else {
             logger.info("Gateway sending payload: $payload")
         }
-        socket.send(Frame.Text(payload))
-        return true
+        return runCatching {
+            socket.send(Frame.Text(payload))
+            true
+        }.getOrElse {
+            logW("Gateway: send failed op=$op: ${it.message}", it)
+            false
+        }
     }
 
     fun close() {

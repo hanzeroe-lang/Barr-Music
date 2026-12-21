@@ -71,17 +71,19 @@ class DiscordRPC(
     ) = runCatching {
         val currentTime = System.currentTimeMillis()
 
-        val adjustedPlaybackTime = (currentPlaybackTimeMillis / playbackSpeed).toLong()
+        val safeSpeed = playbackSpeed.takeIf { it > 0f } ?: 1.0f
+        val adjustedPlaybackTime = (currentPlaybackTimeMillis / safeSpeed).toLong()
         val calculatedStartTime = currentTime - adjustedPlaybackTime
 
-        val songTitleWithRate = if (playbackSpeed != 1.0f) {
-            "${song.title} [${String.format(Locale.ROOT, "%.2fx", playbackSpeed)}]"
+        val songTitleWithRate = if (safeSpeed != 1.0f) {
+            "${song.title} [${String.format(Locale.ROOT, "%.2fx", safeSpeed)}]"
         } else {
             song.title
         }
 
-        val remainingDuration = durationMillis - currentPlaybackTimeMillis
-        val adjustedRemainingDuration = (remainingDuration / playbackSpeed).toLong()
+        val hasDuration = durationMillis > 0L
+        val remainingDuration = (durationMillis - currentPlaybackTimeMillis).coerceAtLeast(0L)
+        val adjustedRemainingDuration = (remainingDuration / safeSpeed).toLong()
 
         val buttonsList = mutableListOf<Pair<String, String>>()
         if (button1Visible) {
@@ -131,7 +133,7 @@ class DiscordRPC(
             statusDisplayType = if (useDetails) StatusDisplayType.DETAILS else StatusDisplayType.STATE,
             since = currentTime,
             startTime = calculatedStartTime,
-            endTime = currentTime + adjustedRemainingDuration,
+            endTime = if (hasDuration) currentTime + adjustedRemainingDuration else null,
             applicationId = DiscordApplication.ID,
             status = status,
         )
