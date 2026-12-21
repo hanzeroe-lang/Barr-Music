@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
  * 2 = BarrMusic Surround-Sound (Apple-like depth: clean, layered, no direction gimmicks)
  * 3 = Cinema 4DX
  * 5 = DTS:X
- * 6 = BARRX: PRO (flagship 3D dome engine)
+ * 6 = RTS: 3D (flagship 3D dome engine)
  */
 @UnstableApi
 class SpatialAudioProcessor : BaseAudioProcessor() {
@@ -32,8 +32,10 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     @Volatile var spatialY: Float = 0f
     /** BARRX: PRO distance: 0 = close/in-head, 1 = far/room. */
     @Volatile var spatialDistance: Float = 0.45f
-    /** BARRX: PRO slow auto-orbit + organic wander around the head. */
+    /** RTS: 3D slow auto-orbit + organic wander around the head. */
     @Volatile var autoMotion: Boolean = false
+    /** RTS: 3D auto-orbit radius: 0.20 = near centre (more bleed), 1 = outer rim. */
+    @Volatile var orbitRadius: Float = 0.95f
 
     private var sampleRate: Int = 0
     private var channelCount: Int = 0
@@ -254,17 +256,19 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             var x = userX
             var y = userY
             if (autoMotion) {
-                // Slow circular orbit hugging the outer rim of the dome (~16 s
-                // per lap): the image stays peripheral and never crosses the
-                // centre, so it reads as circling around rather than through you.
+                // Slow circular orbit around the dome (~16 s per lap). The
+                // radius follows the listener's drag: near the rim for a tight
+                // peripheral spin, or toward the centre for more bleed in both
+                // ears. Never zero, so it keeps circling.
                 motionSec += 1f / sampleRate.coerceAtLeast(1)
                 val t = motionSec
                 val angle = t * 0.3927f + 0.10f * kotlin.math.sin(t * 0.37f + 0.8f) +
                     userX * 0.70f + userY * 0.35f
-                val rim = (0.95f + 0.035f * kotlin.math.sin(t * 0.61f + 0.3f) +
-                    0.015f * kotlin.math.sin(t * 1.43f)).coerceIn(0.88f, 1f)
-                x = (rim * kotlin.math.cos(angle)).coerceIn(-1f, 1f)
-                y = (rim * kotlin.math.sin(angle)).coerceIn(-1f, 1f)
+                val base = orbitRadius.coerceIn(0.20f, 1f)
+                val radius = (base * (1f + 0.04f * kotlin.math.sin(t * 0.61f + 0.3f) +
+                    0.015f * kotlin.math.sin(t * 1.43f))).coerceIn(0.15f, 1f)
+                x = (radius * kotlin.math.cos(angle)).coerceIn(-1f, 1f)
+                y = (radius * kotlin.math.sin(angle)).coerceIn(-1f, 1f)
             } else {
                 motionSec = 0f
             }

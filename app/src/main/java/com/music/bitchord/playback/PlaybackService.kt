@@ -8791,6 +8791,9 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.barrxAutoMotion.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
+            AppSettings.barrxOrbitRadius.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
             AppSettings.dtsxWidth.collect { applySpatialAudioEnabled() }
         }
 
@@ -8899,6 +8902,7 @@ class PlaybackService : MediaLibraryService() {
         val sy = AppSettings.spatialY.value
         val bxDist = AppSettings.barrxDistance.value
         val bxAuto = AppSettings.barrxAutoMotion.value
+        val bxOrbit = AppSettings.barrxOrbitRadius.value
         spatialAudioProcessorA.enabled = enabled
         spatialAudioProcessorB.enabled = enabled
         spatialAudioProcessorA.mode = mode
@@ -8917,6 +8921,8 @@ class PlaybackService : MediaLibraryService() {
         spatialAudioProcessorB.spatialDistance = bxDist
         spatialAudioProcessorA.autoMotion = bxAuto
         spatialAudioProcessorB.autoMotion = bxAuto
+        spatialAudioProcessorA.orbitRadius = bxOrbit
+        spatialAudioProcessorB.orbitRadius = bxOrbit
     }
 
     /**

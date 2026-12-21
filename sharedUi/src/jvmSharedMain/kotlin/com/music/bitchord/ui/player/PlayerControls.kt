@@ -2355,9 +2355,9 @@ private fun LosslessOrStats(
             modifier = modifier,
         )
         spatialBarrxSelected && nerdStats?.isLossless == true -> LosslessLabel(
-            text = "BARRX: PRO",
+            text = "RTS: 3D",
             animated = true,
-            iconPainter = painterResource(Res.drawable.ic_lossless),
+            iconPainter = painterResource(Res.drawable.ic_rts3d),
             modifier = modifier,
         )
         nerdStats?.isLossless == true -> LosslessLabel(

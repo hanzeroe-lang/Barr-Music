@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="15dp"
+    android:height="8dp"
+    android:viewportWidth="68"
+    android:viewportHeight="36">
+    <!-- RTS: 3D mark (svg 5) used on the player badge. -->
+    <group
+        android:translateX="-26"
+        android:translateY="-42">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M26 48C26 44.6863 28.6863 42 32 42H42C51.9411 42 60 50.0589 60 60C60 69.9411 51.9411 78 42 78H32C28.6863 78 26 75.3137 26 72V48Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M94 48C94 44.6863 91.3137 42 88 42H78C68.0589 42 60 50.0589 60 60C60 69.9411 68.0589 78 78 78H88C91.3137 78 94 75.3137 94 72V48Z" />
+    </group>
+</vector>

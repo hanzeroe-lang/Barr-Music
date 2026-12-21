@@ -115,7 +115,7 @@ enum class BitPerfectMode {
  * a configured source's bit-exact file end up as a file on disk.
  */
 enum class SpatialAudioMode(val label: String, val detail: String) {
-    BARRX_PRO("BARRX: PRO", "Flagship 3D dome: far, crisp, tactile, with real-time direction"),
+    BARRX_PRO("RTS: 3D", "Flagship 3D dome: far, crisp, tactile, with real-time direction"),
     ATMOS("Dolby Atmos", "Deeper 3D wrap-around, more immersive"),
     SURROUND("Spatial Audio", "Apple-like 3D depth: layered, crisp, immersive"),
     CINEMA("Cinema 4DX", "Every instrument placed at a different 3D angle, cinema-like"),
@@ -472,6 +472,8 @@ object AppSettings {
     val barrxDistance = MutableStateFlow(0.45f)
     /** BARRX: PRO auto motion: slowly orbits the dome and wanders around the head. */
     val barrxAutoMotion = MutableStateFlow(false)
+    /** RTS: 3D auto-motion orbit radius: 0.20 = near centre (more bleed), 1 = outer rim. */
+    val barrxOrbitRadius = MutableStateFlow(0.95f)
     val spatialMotion = MutableStateFlow(true)
     val dtsxWidth = MutableStateFlow(65)
     val dtsxBassPunch = MutableStateFlow(true)
@@ -1326,6 +1328,7 @@ object AppSettings {
         spatialY.value = prefs.getFloat(KEY_SPATIAL_Y, 0f).coerceIn(-1f, 1f)
         barrxDistance.value = prefs.getFloat(KEY_BARRX_DISTANCE, 0.45f).coerceIn(0f, 1f)
         barrxAutoMotion.value = prefs.getBoolean(KEY_BARRX_AUTO_MOTION, false)
+        barrxOrbitRadius.value = prefs.getFloat(KEY_BARRX_ORBIT_RADIUS, 0.95f).coerceIn(0.20f, 1f)
         spatialMotion.value = prefs.getBoolean(KEY_SPATIAL_AUDIO_MOTION, true)
         dtsxWidth.value = prefs.getInt(KEY_DTSX_WIDTH, 65).coerceIn(0, 100)
         dtsxBassPunch.value = prefs.getBoolean(KEY_DTSX_BASS_PUNCH, true)
@@ -1802,6 +1805,12 @@ object AppSettings {
     fun setBarrxAutoMotion(value: Boolean) {
         barrxAutoMotion.value = value
         prefs.edit().putBoolean(KEY_BARRX_AUTO_MOTION, value).apply()
+    }
+
+    fun setBarrxOrbitRadius(value: Float) {
+        val v = value.coerceIn(0.20f, 1f)
+        barrxOrbitRadius.value = v
+        prefs.edit().putFloat(KEY_BARRX_ORBIT_RADIUS, v).apply()
     }
 
     fun setSpatialMotion(value: Boolean) {
@@ -2968,6 +2977,7 @@ object AppSettings {
     private const val KEY_SPATIAL_Y = "spatial_y"
     private const val KEY_BARRX_DISTANCE = "barrx_distance"
     private const val KEY_BARRX_AUTO_MOTION = "barrx_auto_motion"
+    private const val KEY_BARRX_ORBIT_RADIUS = "barrx_orbit_radius"
     private const val KEY_SPATIAL_AUDIO_MOTION = "spatial_audio_motion"
     private const val KEY_DTSX_WIDTH = "dtsx_width"
     private const val KEY_DTSX_BASS_PUNCH = "dtsx_bass_punch"
