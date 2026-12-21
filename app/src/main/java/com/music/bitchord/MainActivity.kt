@@ -3405,16 +3405,6 @@ private fun BitChordApp(
                                             type = BrowseType.PLAYLIST,
                                         )
                                     },
-                                    onOpenRoute = { key ->
-                                        when (key) {
-                                            "time" -> navigator.push(AppRoute.TimeMachine)
-                                            "party" -> navigator.push(AppRoute.PartyMode)
-                                            "doctor" -> navigator.push(AppRoute.PlaylistDoctor)
-                                            "packs" -> navigator.push(AppRoute.OfflinePacks)
-                                            "radar" -> navigator.push(AppRoute.SongRadar)
-                                            "lightning" -> navigator.push(AppRoute.RecognizeMusic)
-                                        }
-                                    },
                                 )
                             } else if (pageRoute == AppRoute.TimeMachine) {
                                 com.music.bitchord.extras.TimeMachineScreen(
@@ -3869,11 +3859,6 @@ private fun BitChordApp(
                                     replayYear = replayYearBadge,
                                     homeLayout = homeLayout,
                                     onLogoClick = { navigator.push(AppRoute.RecognizeMusic) },
-                                    catchUpContent = {
-                                        com.music.bitchord.extras.CatchUpBanner(
-                                            onClick = { navigator.push(AppRoute.CatchUpHub) },
-                                        )
-                                    },
                                     onTopPickLongPress = { pick ->
                                         pick.browseId?.let { browseId ->
                                             onShelfLongPress(
@@ -4172,6 +4157,28 @@ private fun BitChordApp(
                                     contentPadding = listPadding,
                                     links = libraryLinks(),
                                     deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                                    moodEntry = {
+                                        com.music.bitchord.extras.LibraryMoodEntry(
+                                            loading = switchingMood,
+                                            onPick = { mood ->
+                                                val current = player.song
+                                                switchingMood = mood
+                                                scope.launch {
+                                                    val songs = runCatching {
+                                                        com.music.bitchord.extras.buildMoodMix(mood, current, extrasHistorySongs)
+                                                    }.getOrDefault(emptyList())
+                                                    switchingMood = null
+                                                    if (songs.isNotEmpty()) {
+                                                        playFrom(
+                                                            songs,
+                                                            0,
+                                                            QueueSource("Mood: ${mood.label}", PlaybackSourceType.QUEUE),
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                        )
+                                    },
                                 )
                             }
                         }
@@ -4617,31 +4624,6 @@ private fun BitChordApp(
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
 
-                    if (moodSwitcherOn && player.song != null && !showNowPlaying && route == null) {
-                        com.music.bitchord.extras.MoodSwitcherButton(
-                            loading = switchingMood,
-                            onPick = { mood ->
-                                val current = player.song
-                                switchingMood = mood
-                                scope.launch {
-                                    val songs = runCatching {
-                                        com.music.bitchord.extras.buildMoodMix(mood, current, extrasHistorySongs)
-                                    }.getOrDefault(emptyList())
-                                    switchingMood = null
-                                    if (songs.isNotEmpty()) {
-                                        playFrom(
-                                            songs,
-                                            0,
-                                            QueueSource("Mood: ${mood.label}", PlaybackSourceType.QUEUE),
-                                        )
-                                    }
-                                }
-                            },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = 16.dp, bottom = 176.dp),
-                        )
-                    }
 
                     // Whichever bar is drawing reports its height here, for the
                     // guard to read at layout — never in composition, see the guard.

@@ -224,7 +224,6 @@ fun CatchUpHubScreen(
     onResume: () -> Unit,
     onPlaySongs: (List<Song>, Int, String) -> Unit,
     onOpenPlaylist: (UserPlaylist) -> Unit,
-    onOpenRoute: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
@@ -312,46 +311,6 @@ fun CatchUpHubScreen(
         }
 
         Spacer(Modifier.height(18.dp))
-        Text(
-            "BarrMusic Extras",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(10.dp))
-        val shortcuts = listOf(
-            Triple("Time Machine", "🎞", "time",),
-            Triple("Party Mode+", "🪩", "party"),
-            Triple("Playlist Doctor", "🩺", "doctor"),
-            Triple("Offline Packs", "📦", "packs"),
-            Triple("Song Radar", "📡", "radar"),
-            Triple("BarrMusic Lightning", "⚡", "lightning"),
-        )
-        shortcuts.chunked(2).forEach { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                pair.forEach { (label, emoji, key) ->
-                    ExtrasCard(
-                        modifier = Modifier.weight(1f),
-                        onClick = { onOpenRoute(key) },
-                    ) {
-                        Text(emoji, fontSize = 22.sp)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
         Text(
             "Because you liked…",
             style = MaterialTheme.typography.titleMedium,
@@ -1225,8 +1184,74 @@ fun OfflinePacksScreen(
 }
 
 // ---------------------------------------------------------------------------
-// Mood Switcher floating button
+// Mood Switcher (inline Library entry)
 // ---------------------------------------------------------------------------
+
+@Composable
+fun LibraryMoodEntry(
+    loading: Mood?,
+    onPick: (Mood) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    val onAccent = MaterialTheme.colorScheme.onPrimary
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("✨", fontSize = 18.sp)
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Mood Switcher",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    if (loading != null) "Remixing your queue…" else "Remix the queue around how you feel",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Mood.entries.forEach { mood ->
+                val active = loading == mood
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (active) accent else MaterialTheme.colorScheme.surface)
+                        .border(
+                            1.dp,
+                            if (active) accent else MaterialTheme.colorScheme.outlineVariant,
+                            RoundedCornerShape(50),
+                        )
+                        .clickable(enabled = loading == null) { onPick(mood) }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${mood.emoji} ${mood.label}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (active) onAccent else MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun MoodSwitcherButton(
