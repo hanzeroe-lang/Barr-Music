@@ -380,7 +380,16 @@ object LanConnect {
         if (server != null) return
         _enabled.value = true
         scope.launch {
-            val started = listOf(ConnectProtocol.DEFAULT_PORT, 0).firstNotNullOfOrNull { candidate ->
+            val candidates = listOf(appPort(), ConnectProtocol.DEFAULT_PORT, 0)
+            val started = candidates.firstNotNullOfOrNull { candidate ->
+                // Prove the port is free *before* handing it to Ktor: CIO binds on
+                // its own dispatcher after start() has already returned, so a busy
+                // port surfaces as an uncaught exception and kills the process
+                // instead of letting us fall through to the next candidate.
+                if (!canBind(candidate)) {
+                    Log.w(TAG, "port $candidate: in use")
+                    return@firstNotNullOfOrNull null
+                }
                 runCatching {
                     embeddedServer(CIO, port = candidate, host = "0.0.0.0") {
                         install(WebSockets) {
@@ -408,6 +417,26 @@ object LanConnect {
             Log.i(TAG, "listening on $port")
             withContext(Dispatchers.Main) { registerNsd() }
         }
+    }
+
+    /**
+     * The port this package prefers, kept away from [ConnectProtocol.DEFAULT_PORT]
+     * so two builds of the app with different application ids (e.g. BarrMusic and
+     * Bitchord) can run side by side without fighting over one listener.
+     */
+    private fun appPort(): Int =
+        ConnectProtocol.DEFAULT_PORT + 1 + (app.packageName.hashCode() and 0x7fffffff) % 900
+
+    /** Whether [candidate] can actually be bound right now (0 = let the OS pick). */
+    private fun canBind(candidate: Int): Boolean {
+        if (candidate == 0) return true
+        return runCatching {
+            java.net.ServerSocket().use { socket ->
+                socket.reuseAddress = false
+                socket.bind(java.net.InetSocketAddress("0.0.0.0", candidate))
+            }
+            true
+        }.getOrElse { false }
     }
 
     private fun stop() {
