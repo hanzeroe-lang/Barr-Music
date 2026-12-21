@@ -19,6 +19,7 @@ import com.my.kizzy.gateway.entities.presence.Metadata
 import com.my.kizzy.gateway.entities.presence.Presence
 import com.my.kizzy.gateway.entities.presence.Timestamps
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.TrackLog
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
@@ -33,14 +34,15 @@ import kotlinx.serialization.json.jsonPrimitive
  * Modified by Zion Huang
  */
 open class KizzyRPC(
-    private val token: String,
+    token: String,
     os: String = "Android",
     browser: String = "Discord Android",
     device: String = "Generic Android Device",
     private val userAgent: String = "Discord-Android/314013;RNA",
     private val superPropertiesBase64: String? = null,
 ) {
-    private val discordWebSocket = DiscordWebSocket(token, os, browser, device)
+    private val token: String = sanitizeToken(token)
+    private val discordWebSocket = DiscordWebSocket(this.token, os, browser, device)
     private val discordApiClient = HttpClient(OkHttp) {
         engine { preconfigured = Http.transportClient }
     }
@@ -164,6 +166,13 @@ open class KizzyRPC(
     }
 
     companion object {
+        internal fun sanitizeToken(raw: String): String {
+            var token = raw.trim().trim('"', '\'')
+            if (token.startsWith("Bearer ", ignoreCase = true)) token = token.substringAfter(' ').trim()
+            if (token.startsWith("Bot ", ignoreCase = true)) token = token.substringAfter(' ').trim()
+            return token
+        }
+
         suspend fun getUserInfo(
             token: String,
             userAgent: String = "Discord-Android/314013;RNA",
@@ -172,8 +181,9 @@ open class KizzyRPC(
             val client = HttpClient(OkHttp) {
                 engine { preconfigured = Http.transportClient }
             }
+            val cleanToken = sanitizeToken(token)
             val response = client.get("https://discord.com/api/v9/users/@me") {
-                header("Authorization", token)
+                header("Authorization", cleanToken)
                 header("User-Agent", userAgent)
                 if (superPropertiesBase64 != null) {
                     header("X-Super-Properties", superPropertiesBase64)
@@ -185,7 +195,7 @@ open class KizzyRPC(
                 .parseToJsonElement(response).jsonObject
             fun field(name: String): String? =
                 json[name]?.jsonPrimitive?.contentOrNull?.takeIf { it != "null" }
-            val id = field("id") ?: error("Discord returned no user id")
+            val id = field("id") ?: error("Discord returned no user id: ${response.take(120)}")
             val username = field("username") ?: error("Discord returned no username")
             val name = field("global_name") ?: username
             val avatarHash = field("avatar").orEmpty()
@@ -197,6 +207,8 @@ open class KizzyRPC(
             client.close()
 
             UserInfo(id, username, name, avatar)
+        }.onFailure {
+            TrackLog.w("Discord", "getUserInfo failed: ${it.message}", it, about = null)
         }
     }
 }

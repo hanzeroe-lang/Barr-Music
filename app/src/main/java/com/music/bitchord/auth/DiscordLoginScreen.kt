@@ -39,10 +39,19 @@ private const val TOKEN_SNIPPET = """
     (function () {
       try {
         var frame = document.createElement('iframe');
+        frame.style.display = 'none';
         document.body.appendChild(frame);
         var token = frame.contentWindow.localStorage.token;
         document.body.removeChild(frame);
-        alert(token ? token.slice(1, -1) : '');
+        if (!token) { alert(''); return; }
+        try {
+          token = JSON.parse(token);
+        } catch (e) {
+          if (token.length > 1 && token.charAt(0) === '"' && token.charAt(token.length - 1) === '"') {
+            token = token.slice(1, -1);
+          }
+        }
+        alert(typeof token === 'string' ? token : '');
       } catch (e) {
         alert('');
       }
@@ -100,13 +109,16 @@ private val DISCORD_SESSION_ORIGINS = listOf(
 )
 
 /**
- * Discord user tokens are three dot-separated segments. This is a shape check,
- * not authentication: it keeps arbitrary alert text out of the credential store.
+ * Discord tokens are opaque secrets (normal user tokens are dot-separated; MFA
+ * tokens have a different shape). This is a shape check, not authentication:
+ * it keeps arbitrary alert text out of the credential store.
  */
-internal fun isDiscordTokenShape(token: String): Boolean =
-    token.length >= 50 &&
-        token.none { it.isWhitespace() } &&
-        token.count { it == '.' } == 2
+internal fun isDiscordTokenShape(token: String): Boolean {
+    val t = token.trim().trim('"', '\'')
+    if (t.length < 30 || t.any { it.isWhitespace() }) return false
+    val dotCount = t.count { it == '.' }
+    return dotCount == 2 || t.startsWith("mfa.", ignoreCase = true)
+}
 
 private val WEBVIEW_VERSION_TOKEN = Regex("""Version/\d+(\.\d+)*\s*""")
 
@@ -254,14 +266,15 @@ fun DiscordLoginScreen(
                     ): Boolean {
                         result.confirm()
                         if (captured) return true
+                        val cleaned = message.trim().trim('"', '\'')
                         // Any page can call alert(). Only a Discord page, and
                         // only a token-shaped payload, may be captured.
-                        if (!isAllowedDiscordWebUrl(view.url) || !isDiscordTokenShape(message)) {
+                        if (!isAllowedDiscordWebUrl(view.url) || !isDiscordTokenShape(cleaned)) {
                             view.postDelayed({ harvestToken() }, TOKEN_RETRY_MS)
                             return true
                         }
 
-                        val token = message.takeUnless {
+                        val token = cleaned.takeUnless {
                             it.isBlank() || it == "null" || it == "undefined"
                         }
                         if (token == null) {

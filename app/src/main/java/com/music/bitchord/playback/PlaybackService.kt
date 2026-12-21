@@ -9143,6 +9143,9 @@ class PlaybackService : MediaLibraryService() {
 
                     if (token == null) return@collectLatest
                     discordRpc = DiscordRPC(this@PlaybackService, token)
+                    // Connect eagerly so sign-in feels immediate, then publish the
+                    // current track if one is already playing.
+                    scope.launch(Dispatchers.IO) { runCatching { discordRpc?.wakeUp() } }
                     // A presence that only appeared at the next track change
                     // would make turning the switch on look like it had done
                     // nothing for the length of a song.
@@ -9273,7 +9276,7 @@ class PlaybackService : MediaLibraryService() {
                 activityName = AppSettings.discordActivityName.value,
                 audioQuality = audioQuality,
             ).onFailure {
-                TrackLog.d("BitChord", "Discord presence failed: ${it.message}", about = song.videoId)
+                TrackLog.w("Discord", "presence push failed: ${it.message}", it, about = song.videoId)
             }
         }
     }

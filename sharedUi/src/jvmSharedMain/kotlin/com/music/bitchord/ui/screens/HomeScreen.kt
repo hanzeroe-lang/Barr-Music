@@ -15,6 +15,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import com.music.bitchord.ui.components.longPressMenuClickable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -61,8 +67,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -690,10 +700,9 @@ private fun HomeTitle(
             modifier = Modifier.padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
+            ShimmerHomeLogo(
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+                baseColor = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .height(logoHeight)
                     .aspectRatio(LOGO_ASPECT),
@@ -710,6 +719,45 @@ private fun HomeTitle(
         //     color = MaterialTheme.colorScheme.onBackground,
         // )
     }
+}
+
+@Composable
+private fun ShimmerHomeLogo(
+    contentDescription: String?,
+    baseColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val transition = rememberInfiniteTransition(label = "homeLogoShimmer")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "homeLogoShimmerProgress",
+    )
+    val shimmerBrush = Brush.linearGradient(
+        colorStops = arrayOf(
+            0.0f to baseColor.copy(alpha = 0.45f),
+            (progress - 0.18f).coerceIn(0f, 1f) to baseColor.copy(alpha = 0.45f),
+            progress.coerceIn(0f, 1f) to baseColor.copy(alpha = 1f),
+            (progress + 0.18f).coerceIn(0f, 1f) to baseColor.copy(alpha = 0.45f),
+            1.0f to baseColor.copy(alpha = 0.45f),
+        ),
+    )
+
+    Icon(
+        painter = painterResource(Res.drawable.ic_logo),
+        contentDescription = contentDescription,
+        tint = baseColor,
+        modifier = modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(brush = shimmerBrush, blendMode = BlendMode.SrcIn)
+            },
+    )
 }
 
 /** The wordmark's height against the heading's font size. */

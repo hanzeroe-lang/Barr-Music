@@ -195,7 +195,7 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 )
 
 @Composable
-fun localAccent(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF1C1C1E)
+fun localAccent(): Color = MaterialTheme.colorScheme.primary
 
 /** Primary/onPrimary pair for one accent preset, tuned separately for dark and light pages. */
 private fun accentPair(accent: AppAccent, dark: Boolean): Pair<Color, Color> = when (accent) {
