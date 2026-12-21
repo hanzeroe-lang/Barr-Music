@@ -232,7 +232,7 @@ fun SettingsScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     /**
-     * The category this page is, or null for the main page — which lists the
+     * The category this page is, or null for the main page â€” which lists the
      * categories rather than their rows, until something is typed into its
      * search field.
      */
@@ -257,7 +257,7 @@ fun SettingsScreen(
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
     val directSourceStream by AppSettings.directSourceStream.collectAsStateWithLifecycle()
     // A property of the hardware, so it is read once rather than remembered
-    // against a key that can never change — see [DeviceCodecs.playsDolbyAtmos],
+    // against a key that can never change â€” see [DeviceCodecs.playsDolbyAtmos],
     // which caches the codec-list walk for the life of the process.
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
@@ -385,11 +385,11 @@ fun SettingsScreen(
 
     val replayGenres by AppSettings.replayGenres.collectAsStateWithLifecycle()
 
-    // Read here so the row can say "In a party · ABC123" rather than making
+    // Read here so the row can say "In a party Â· ABC123" rather than making
     // somebody open the screen to find out whether they are still in one.
     val party by ListenTogether.state.collectAsStateWithLifecycle()
 
-    // Filters the rows below — see [SettingsSearch]. Blank shows everything,
+    // Filters the rows below â€” see [SettingsSearch]. Blank shows everything,
     // exactly as if the field weren't there.
     // Saveable so a search survives a trip into one of the pages it found.
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -430,7 +430,7 @@ fun SettingsScreen(
     /**
      * Both halves go through the system document picker rather than a path of
      * this app's own choosing. That is what puts the file somewhere the user can
-     * actually find it — Drive, Files, a folder they already back up — and it
+     * actually find it â€” Drive, Files, a folder they already back up â€” and it
      * means neither direction needs a storage permission, since the grant
      * arrives with the document they picked.
      */
@@ -490,7 +490,7 @@ fun SettingsScreen(
     var isFirstSearchComposition by remember { mutableStateOf(true) }
     LaunchedEffect(searchQuery) {
         if (isFirstSearchComposition) {
-            // Skip the initial composition — on Activity recreation, and on
+            // Skip the initial composition â€” on Activity recreation, and on
             // coming back from a page opened here: rememberSaveable already
             // restored the scroll position and the query it belongs to.
             isFirstSearchComposition = false
@@ -565,10 +565,10 @@ fun SettingsScreen(
             }
 
             // The row that used to sit at the top of this group was called
-            // "Lossless / HQ Audio" and toggled `SourceRegistry.setModuleEnabled` —
+            // "Lossless / HQ Audio" and toggled `SourceRegistry.setModuleEnabled` â€”
             // it switched the *module source* on and off, not lossless. Sources
             // above lists that as the module's own row now. Lossless itself is no
-            // longer a setting at all — see
+            // longer a setting at all â€” see
             // [SourceResolver.requestForNow][com.music.bitchord.data.sources.SourceResolver.requestForNow].
             SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
                 val sourceTitle = stringResource(R.string.source)
@@ -588,7 +588,7 @@ fun SettingsScreen(
                 row(directSourceTitle, "addon", "direct", "prefetch", "read-ahead", divided = false) {
                     // Off for the length of a party: holding every fetch until a
                     // track is about to play would leave this phone behind the
-                    // others at each sync — see [DirectSourceGate.isActive].
+                    // others at each sync â€” see [DirectSourceGate.isActive].
                     SettingsSubRow(
                         title = directSourceTitle,
                         checked = directSourceStream && !party.inParty,
@@ -626,7 +626,7 @@ fun SettingsScreen(
                 // one with a reason under it is the difference between "BarrMusic
                 // has no Atmos" and "this phone has no Dolby decoder", and only the
                 // second is true. The stored preference is left untouched either
-                // way — see [AppSettings.dolbyAtmos].
+                // way â€” see [AppSettings.dolbyAtmos].
                 row("Spatial Audio [Beta]", "spatial", "3d", "surround", "atmos") {
                     BypassedByBitPerfect(bitPerfectReady) {
                         SettingsRow(
@@ -671,112 +671,68 @@ fun SettingsScreen(
                                 }
                                 if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.BARRX_PRO) {
                                     val bxAccent = Color(0xFF34C759)
-                                    val distLabel = when {
-                                        barrxDistance < 0.20f -> "At your ear"
-                                        barrxDistance < 0.45f -> "Close"
-                                        barrxDistance < 0.72f -> "Mid room"
-                                        else -> "Far dome"
-                                    }
-                                    val dirLabel = when {
-                                        spatialY > 0.45f && spatialX < -0.45f -> "Front left"
-                                        spatialY > 0.45f && spatialX > 0.45f -> "Front right"
-                                        spatialY > 0.45f -> "Front"
-                                        spatialY < -0.45f && spatialX < -0.45f -> "Rear left"
-                                        spatialY < -0.45f && spatialX > 0.45f -> "Rear right"
-                                        spatialY < -0.45f -> "Rear"
-                                        spatialX < -0.25f -> "Left"
-                                        spatialX > 0.25f -> "Right"
-                                        else -> "Center"
-                                    }
+                                    val bxBg = Color(0xFF1B1B1D)
+                                    val bxLabel = Color(0xFF8E8E93)
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                                            .border(1.dp, bxAccent.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
-                                            .padding(14.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                            .clip(RoundedCornerShape(20.dp))
+                                            .background(bxBg)
+                                            .padding(horizontal = 16.dp, vertical = 20.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Column(Modifier.weight(1f)) {
-                                                Text("BARRX: PRO", style = MaterialTheme.typography.titleMedium, color = bxAccent, fontWeight = FontWeight.Bold)
-                                                Text("Flagship 3D dome engine", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            }
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(bxAccent.copy(alpha = 0.16f))
-                                                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                                            ) {
-                                                Text(
-                                                    text = if (barrxAutoMotion) "AUTO ORBIT" else "MANUAL",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = bxAccent,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                )
-                                            }
-                                        }
+                                        Text(
+                                            text = "Auto Rotate",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = bxLabel,
+                                        )
+                                        Spacer(Modifier.height(10.dp))
+                                        BarrxMinimalToggle(
+                                            checked = barrxAutoMotion,
+                                            accent = bxAccent,
+                                            onCheckedChange = AppSettings::setBarrxAutoMotion,
+                                        )
+                                        Spacer(Modifier.height(26.dp))
                                         BarrxDirectionPad(
                                             x = spatialX,
                                             y = spatialY,
                                             autoMotion = barrxAutoMotion,
+                                            accent = bxAccent,
                                             onChange = { nx, ny ->
                                                 AppSettings.setSpatialX(nx)
                                                 AppSettings.setSpatialY(ny)
                                             },
-                                            modifier = Modifier
-                                                .size(228.dp)
-                                                .align(Alignment.CenterHorizontally),
+                                            modifier = Modifier.size(228.dp),
                                         )
+                                        Spacer(Modifier.height(4.dp))
                                         Text(
-                                            text = if (barrxAutoMotion) {
-                                                "Auto-orbiting the dome — drag to bias the centre"
-                                            } else {
-                                                "$dirLabel · drag the ball to place audio around your head"
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.fillMaxWidth(),
+                                            text = "Direction",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = bxLabel,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(start = 12.dp),
                                         )
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("Distance", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                                            Spacer(Modifier.weight(1f))
-                                            Text("$distLabel · ${(barrxDistance * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = bxAccent, fontWeight = FontWeight.SemiBold)
-                                        }
+                                        Spacer(Modifier.height(26.dp))
                                         androidx.compose.material3.Slider(
                                             value = barrxDistance,
                                             onValueChange = { AppSettings.setBarrxDistance(it) },
                                             valueRange = 0f..1f,
                                             colors = androidx.compose.material3.SliderDefaults.colors(
                                                 thumbColor = bxAccent,
-                                                activeTrackColor = bxAccent,
-                                                inactiveTrackColor = MaterialTheme.colorScheme.outline,
+                                                activeTrackColor = Color(0xFFD1D1D6),
+                                                inactiveTrackColor = Color(0xFF7C7C80),
+                                                activeTickColor = Color.Transparent,
+                                                inactiveTickColor = Color.Transparent,
                                             ),
                                             modifier = Modifier.fillMaxWidth(),
                                         )
-                                        Row(Modifier.fillMaxWidth()) {
-                                            Text("Close · tactile", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Spacer(Modifier.weight(1f))
-                                            Text("Far · roomy", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .clickable { AppSettings.setBarrxAutoMotion(!barrxAutoMotion) }
-                                                .padding(vertical = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Column(Modifier.weight(1f)) {
-                                                Text("Auto orbit & wander", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                                                Text("Slowly circle the dome and drift around your head", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            }
-                                            IosSwitch(
-                                                checked = barrxAutoMotion,
-                                                onCheckedChange = AppSettings::setBarrxAutoMotion,
-                                            )
-                                        }
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = "Closeness",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = bxLabel,
+                                        )
                                     }
                                 }
                                 if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.DTSX) {
@@ -794,7 +750,7 @@ fun SettingsScreen(
                 }
             }
 
-            // The categories, each a page of its own — until there is a query,
+            // The categories, each a page of its own â€” until there is a query,
             // when their rows answer here instead (below).
             if (!searching) {
                 SettingsCategoryList(onOpen = onOpenSection)
@@ -809,7 +765,7 @@ fun SettingsScreen(
         // Its own group rather than rows bolted onto the two above, because a
         // download is not a third kind of connection. The ceilings answer "what
         // does this minute cost"; these answer "what am I keeping, and when may
-        // it be fetched" — and those two questions only make sense read
+        // it be fetched" â€” and those two questions only make sense read
         // together, which is what puts them side by side here.
         if (shows(SettingsCategory.DOWNLOADS)) SearchableSettingsGroup(search, header = stringResource(R.string.downloads)) {
             val downloadQualityTitle = stringResource(R.string.download_quality)
@@ -823,7 +779,7 @@ fun SettingsScreen(
                 )
             }
             // Reads as part of Download quality above it, not as a setting
-            // of its own — same treatment as Play animated cover over
+            // of its own â€” same treatment as Play animated cover over
             // cellular gets under Animated cover art.
             val downloadWifiOnlyTitle = stringResource(R.string.download_wifi_only)
             row(downloadWifiOnlyTitle, "wi-fi", "cellular", divided = false) {
@@ -875,11 +831,11 @@ fun SettingsScreen(
                     title = outputPrecisionTitle,
                     subtitle = buildString {
                         append(outputStatus.sink)
-                        append(" · ")
+                        append(" Â· ")
                         append(outputStatus.deviceName)
                         (outputStatus.actualSampleRateHz ?: outputStatus.sampleRatesHz.firstOrNull())
-                            ?.let { append(" · ${it / 1000.0} kHz") }
-                        append(" · ")
+                            ?.let { append(" Â· ${it / 1000.0} kHz") }
+                        append(" Â· ")
                         append(AudioOutputStatus.encodingLabel(outputStatus))
                     },
                 )
@@ -995,8 +951,8 @@ fun SettingsScreen(
                     )
                 }
             }
-            // Automix decides its own length from each pair of tracks —
-            // tempo, key, structure — so it replaces the manual slider rather
+            // Automix decides its own length from each pair of tracks â€”
+            // tempo, key, structure â€” so it replaces the manual slider rather
             // than needing it set to anything first.
             if (!smartFade) {
                 val crossfadeTitle = stringResource(R.string.crossfade)
@@ -1160,7 +1116,7 @@ fun SettingsScreen(
                         title = skipSilenceTitle,
                         // Silence skipping is Media3's own processor, and
                         // `DefaultAudioSink.configure` appends that processor list
-                        // only on its 16-bit branch — the float branch gets the
+                        // only on its 16-bit branch â€” the float branch gets the
                         // format converter and nothing else. So on a float track
                         // this switch really does nothing, and the row says so
                         // rather than letting someone toggle it and wonder. The
@@ -1243,7 +1199,7 @@ fun SettingsScreen(
 
             // The system panel is not listed here as well. A device with a
             // Dolby or Dirac panel has something BarrMusic cannot reproduce and
-            // keeps its row — but one level in, at the foot of the equaliser
+            // keeps its row â€” but one level in, at the foot of the equaliser
             // screen, rather than as a second equaliser entry alongside ours.
             val equalizerTitle = stringResource(R.string.equalizer)
             row(equalizerTitle, "eq", "bass", "treble") {
@@ -1589,7 +1545,7 @@ fun SettingsScreen(
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps
             // the sleeve either way. A docked pane is a phone's width, so it does
-            // honour it — see [fullBleedArtworkAvailable].
+            // honour it â€” see [fullBleedArtworkAvailable].
             if (fullBleedArtworkAvailable(windowWidth)) {
                 val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
                 row(fullScreenCoverArtTitle, "artwork", "player") {
@@ -1635,7 +1591,7 @@ fun SettingsScreen(
                 }
             }
             // Listed at every width: the page itself keeps the framed sleeve
-            // wherever a square the window's width wouldn't fit — see
+            // wherever a square the window's width wouldn't fit â€” see
             // [ReleaseHeader].
             val fullScreenDetailCoverTitle = stringResource(R.string.full_screen_detail_cover)
             row(fullScreenDetailCoverTitle, "artwork", "album", "playlist", "cover") {
@@ -1718,7 +1674,7 @@ fun SettingsScreen(
             // as a separate setting. Nothing to narrow while the clip itself
             // is off. Defaults to off: a clip loops for as long as its track
             // plays, so on cellular this is not a one-time video cost but
-            // that cost repeated on every loop — see AppSettings.canvasOverCellular.
+            // that cost repeated on every loop â€” see AppSettings.canvasOverCellular.
             if (animatedCanvas) {
                 val coverCellularTitle = stringResource(R.string.animated_cover_cellular)
                 row(coverCellularTitle, "canvas", "cellular", divided = false) {
@@ -1818,7 +1774,7 @@ fun SettingsScreen(
             }
             // Nothing to choose between while the feature is off, and the
             // sources are third-party services being reached on the user's
-            // connection — which is the part worth being able to narrow.
+            // connection â€” which is the part worth being able to narrow.
             if (syncedLyrics) {
                 val lyricsBlurTitle = stringResource(R.string.blur_unfocused_lyrics)
                 row(lyricsBlurTitle, "lyrics", "blur") {
@@ -1985,7 +1941,7 @@ fun SettingsScreen(
 
         val cacheUnlimited = cacheLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES
         // The slider's last stop, one step past the largest fixed size, is
-        // "Unlimited" — see [AppSettings.setAudioCacheLimitBytes].
+        // "Unlimited" â€” see [AppSettings.setAudioCacheLimitBytes].
         val cacheLimitMb = if (cacheUnlimited) CACHE_UNLIMITED_STOP_MB else (cacheLimitBytes / (1024 * 1024)).toInt()
         val unlimitedLabel = stringResource(R.string.song_cache_unlimited)
         val cacheLimitLabel = if (cacheUnlimited) unlimitedLabel else formatCacheSize(cacheLimitMb)
@@ -2051,7 +2007,7 @@ fun SettingsScreen(
             }
         }
 
-        // Only in a build that carries the watch app — see app/build.gradle.kts.
+        // Only in a build that carries the watch app â€” see app/build.gradle.kts.
         // On the main page it is listed with the categories; here it answers
         // a search.
         if (searching && watchAvailable) {
@@ -2073,7 +2029,7 @@ fun SettingsScreen(
                         proxyHost.isBlank() || proxyPort == 0 -> stringResource(R.string.proxy_not_configured)
                         else -> {
                             val host = if (proxyHost.contains(':')) "[$proxyHost]" else proxyHost
-                            "${proxyProtocol.name} · $host:$proxyPort"
+                            "${proxyProtocol.name} Â· $host:$proxyPort"
                         }
                     },
                     value = stringResource(if (proxyEnabled) R.string.proxy_on else R.string.off),
@@ -2629,7 +2585,7 @@ fun SettingsScreen(
     }
 }
 
-/** "3 months of listening" — the unit a backup is actually measured in. */
+/** "3 months of listening" â€” the unit a backup is actually measured in. */
 internal fun Context.countOfMonths(months: Int): String = if (months == 0) {
     getString(R.string.no_listening_history)
 } else {
@@ -2744,7 +2700,7 @@ private fun accentSwatch(accent: AppAccent): Color = when (accent) {
     AppAccent.TEAL -> Color(0xFF64D2FF)
 }
 
-/** "512 MB", "2 GB", "2.5 GB" — whichever reads more naturally at that size. */
+/** "512 MB", "2 GB", "2.5 GB" â€” whichever reads more naturally at that size. */
 private fun formatCacheSize(mb: Int): String {
     if (mb < 1024) return "$mb MB"
     val gb = mb / 1024f
@@ -2953,7 +2909,7 @@ internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
 internal val ICON_GAP = 14.dp
 
-/** Where a row's text starts — dividers are inset to match, as on iOS. */
+/** Where a row's text starts â€” dividers are inset to match, as on iOS. */
 internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
 
 /**
@@ -2972,7 +2928,7 @@ private class SettingsSearch(
     val inPage: Boolean = false,
 ) {
     // Trimmed, because a trailing space is a typo rather than a search for
-    // something ending in one — and on a phone keyboard it is one keystroke
+    // something ending in one â€” and on a phone keyboard it is one keystroke
     // away from every word typed.
     private val needle = query.trim()
 
@@ -2999,7 +2955,7 @@ private class SettingsGroupScope(
     /**
      * One searchable setting. [keywords] is everything somebody might type
      * looking for it: its title at least, plus whatever its subtitle or the
-     * controls under it say that the title doesn't — "Spotify", say, for the
+     * controls under it say that the title doesn't â€” "Spotify", say, for the
      * canvas link that lives under Animated cover art.
      *
      * [divided] is false for the rows drawn as part of the row above them
@@ -3025,8 +2981,8 @@ private class SettingsGroupScope(
  *
  * Inline so [content] is not a restartable lambda of its own. It only collects
  * rows into [SettingsGroupScope.entries], and drawing them happens here: as its
- * own recompose scope, a setting it reads — Automix hiding the crossfade
- * slider, say — re-ran it alone, filling a list nothing redrew, and the row
+ * own recompose scope, a setting it reads â€” Automix hiding the crossfade
+ * slider, say â€” re-ran it alone, filling a list nothing redrew, and the row
  * only came or went whenever something else recomposed the screen.
  */
 @Composable
@@ -3065,7 +3021,7 @@ private inline fun SearchableSettingsGroup(
 }
 
 /**
- * The large heading a Settings page leads with, under the bar's own small one —
+ * The large heading a Settings page leads with, under the bar's own small one â€”
  * the main page's "Settings", and every page opened from it.
  */
 @Composable
@@ -3139,7 +3095,7 @@ internal fun RowDivider() {
 
 /**
  * A row's description with what tapping the row does set under it in
- * [actionColor] — for rows whose action is too long to sit on the right.
+ * [actionColor] â€” for rows whose action is too long to sit on the right.
  */
 @Composable
 private fun SubtitleWithAction(
@@ -3167,11 +3123,11 @@ private fun SubtitleWithAction(
  * [trailing] (a switch, say) or the current [value] followed by a chevron.
  *
  * [iconPainter] is for the handful of rows whose glyph is a drawable rather
- * than a Material icon — the Dolby double-D, which is a mark and not something
+ * than a Material icon â€” the Dolby double-D, which is a mark and not something
  * to approximate with the nearest speaker outline. Exactly one of it and [icon]
  * is expected; the painter wins where both are given.
  *
- * [iconContent] takes the glyph's place outright — the account row's avatar —
+ * [iconContent] takes the glyph's place outright â€” the account row's avatar â€”
  * and wins over both.
  */
 @Composable
@@ -3424,7 +3380,7 @@ internal fun SliderRow(
     }
 }
 
-/** Sign out: centered, accent-coloured, no glyph — the shape of a real one. */
+/** Sign out: centered, accent-coloured, no glyph â€” the shape of a real one. */
 @Composable
 internal fun DestructiveRow(
     label: String,
@@ -3447,7 +3403,7 @@ internal fun DestructiveRow(
 }
 
 /**
- * Sliding pill selector, for the handful of settings with two or three states —
+ * Sliding pill selector, for the handful of settings with two or three states â€”
  * and the Search tab's source switcher. See [PillSegmentedControl].
  */
 @Composable
@@ -3499,7 +3455,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
         }
 }
 
-/** The settings whose options are a page of their own — see [SettingsChoicePage]. */
+/** The settings whose options are a page of their own â€” see [SettingsChoicePage]. */
 enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     AUDIO_QUALITY_WIFI(R.string.on_wifi),
     AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
@@ -3534,7 +3490,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
 fun SettingsChoicePage(
     choice: SettingsChoiceKind,
     onChosen: () -> Unit,
-    /** Asks before a bit-perfect mode is turned on — see [SettingsScreen]. */
+    /** Asks before a bit-perfect mode is turned on â€” see [SettingsScreen]. */
     onConfirmBitPerfect: (BitPerfectMode) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -3552,7 +3508,7 @@ fun SettingsChoicePage(
                 val wifiQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
                 val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
                 ChoiceGroup(
-                    // Best first — the option most people want shouldn't be last.
+                    // Best first â€” the option most people want shouldn't be last.
                     options = AudioQuality.entries.reversed(),
                     selected = if (wifi) wifiQuality else cellularQuality,
                     label = { it.localizedLabel() },
@@ -3562,7 +3518,7 @@ fun SettingsChoicePage(
                         stringResource(if (wifi) R.string.wifi else R.string.mobile_data).lowercase(Locale.getDefault()),
                     ),
                 ) { quality ->
-                    // Writes the one ceiling being edited and nothing else —
+                    // Writes the one ceiling being edited and nothing else â€”
                     // which sources a rung consults is read per stream off the
                     // connection in force; see [AudioQuality.permits].
                     if (wifi) AppSettings.setAudioQualityWifi(quality) else AppSettings.setAudioQualityCellular(quality)
@@ -3662,7 +3618,7 @@ internal fun <T> ChoiceGroup(
     onSelect: (T) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    // Every page it is the body of leads with its large heading — see
+    // Every page it is the body of leads with its large heading â€” see
     // [SettingsPageTitle], whose own bottom padding is all the room it needs.
     SettingsGroup(header = header, footer = footer, topSpacing = 0.dp) {
         options.forEachIndexed { index, option ->
@@ -3720,15 +3676,38 @@ internal fun <T> ChoiceGroup(
 
 
 @Composable
+private fun BarrxMinimalToggle(
+    checked: Boolean,
+    accent: Color,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(width = 84.dp, height = 48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (checked) accent else Color(0xFF3A3A3C))
+            .clickable { onCheckedChange(!checked) }
+            .padding(4.dp),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(if (checked) Color(0xFFE5E5EA) else Color(0xFF8E8E93)),
+        )
+    }
+}
+
+@Composable
 private fun BarrxDirectionPad(
     x: Float,
     y: Float,
     autoMotion: Boolean,
+    accent: Color,
     onChange: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accent = Color(0xFF34C759)
-    val surface = MaterialTheme.colorScheme.surfaceVariant
     var autoT by remember { mutableStateOf(0f) }
     LaunchedEffect(autoMotion) {
         if (!autoMotion) {
@@ -3760,14 +3739,20 @@ private fun BarrxDirectionPad(
     }
     Box(
         modifier = modifier
-            .clip(CircleShape)
-            .background(surface)
             .pointerInput(Unit) {
                 detectDragGestures { change, _ ->
                     change.consume()
-                    val nx = ((change.position.x / size.width) * 2f - 1f).coerceIn(-1f, 1f)
-                    val ny = (1f - (change.position.y / size.height) * 2f).coerceIn(-1f, 1f)
-                    onChange(nx, ny)
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val reach = kotlin.math.min(size.width, size.height) * 0.43f
+                    var vx = (change.position.x - cx) / reach
+                    var vy = -(change.position.y - cy) / reach
+                    val len = kotlin.math.sqrt(vx * vx + vy * vy)
+                    if (len > 1f) {
+                        vx /= len
+                        vy /= len
+                    }
+                    onChange(vx.coerceIn(-1f, 1f), vy.coerceIn(-1f, 1f))
                 }
             }
             .pointerInput(Unit) {
@@ -3776,73 +3761,57 @@ private fun BarrxDirectionPad(
                         val event = awaitPointerEvent()
                         val pos = event.changes.firstOrNull()?.position ?: continue
                         if (event.changes.any { it.pressed }) {
-                            val nx = ((pos.x / size.width) * 2f - 1f).coerceIn(-1f, 1f)
-                            val ny = (1f - (pos.y / size.height) * 2f).coerceIn(-1f, 1f)
-                            onChange(nx, ny)
+                            val cx = size.width / 2f
+                            val cy = size.height / 2f
+                            val reach = kotlin.math.min(size.width, size.height) * 0.43f
+                            var vx = (pos.x - cx) / reach
+                            var vy = -(pos.y - cy) / reach
+                            val len = kotlin.math.sqrt(vx * vx + vy * vy)
+                            if (len > 1f) {
+                                vx /= len
+                                vy /= len
+                            }
+                            onChange(vx.coerceIn(-1f, 1f), vy.coerceIn(-1f, 1f))
                         }
                     }
                 }
             },
-        contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(size.width / 2f, size.height / 2f)
-            val r = size.minDimension / 2f
-            // Dark glass bed with a soft green halo.
-            drawCircle(color = Color(0xFF0E1512).copy(alpha = 0.55f), radius = r * 0.98f, center = c)
-            drawCircle(color = accent.copy(alpha = 0.10f), radius = r * 0.98f, center = c)
-            // Ring stack.
-            drawCircle(color = accent.copy(alpha = 0.14f), radius = r * 0.92f, center = c, style = Stroke(width = 9f))
-            drawCircle(color = accent.copy(alpha = 0.85f), radius = r * 0.92f, center = c, style = Stroke(width = 3f))
-            drawCircle(color = accent.copy(alpha = 0.16f), radius = r * 0.64f, center = c, style = Stroke(width = 2f))
-            drawCircle(color = accent.copy(alpha = 0.16f), radius = r * 0.36f, center = c, style = Stroke(width = 2f))
-            drawLine(accent.copy(alpha = 0.18f), Offset(c.x, r * 0.08f), Offset(c.x, size.height - r * 0.08f), strokeWidth = 2f)
-            drawLine(accent.copy(alpha = 0.18f), Offset(r * 0.08f, c.y), Offset(size.width - r * 0.08f, c.y), strokeWidth = 2f)
-            // Listener head at the centre.
-            drawCircle(color = accent.copy(alpha = 0.32f), radius = r * 0.13f, center = c, style = Stroke(width = 3f))
-            drawCircle(color = accent.copy(alpha = 0.55f), radius = 3.5f, center = c)
-            if (autoMotion) {
-                // Rotating radar sweep + head showing the auto orbit.
-                val sweepStart = (autoT * 57.29578f * 0.9f) % 360f
-                drawArc(
-                    color = accent.copy(alpha = 0.35f),
-                    startAngle = sweepStart,
-                    sweepAngle = 80f,
-                    useCenter = false,
-                    topLeft = Offset(c.x - r * 0.64f, c.y - r * 0.64f),
-                    size = androidx.compose.ui.geometry.Size(r * 1.28f, r * 1.28f),
-                    style = Stroke(width = 3f),
-                )
-                val headAng = (sweepStart + 80f) * 0.0174533f
-                drawCircle(
-                    color = accent.copy(alpha = 0.9f),
-                    radius = 3.5f,
-                    center = Offset(c.x + kotlin.math.cos(headAng) * r * 0.64f, c.y + kotlin.math.sin(headAng) * r * 0.64f),
-                )
+            val r = size.minDimension / 2f - 4.dp.toPx()
+            // Dark disc.
+            drawCircle(color = Color(0xFF232326), radius = r, center = c)
+            // Fine grid, clipped to the disc by chord maths.
+            val step = 18.dp.toPx()
+            val grid = Color.White.copy(alpha = 0.16f)
+            var gy = c.y - r + step
+            while (gy < c.y + r) {
+                val dy = gy - c.y
+                val half = kotlin.math.sqrt((r * r - dy * dy).coerceAtLeast(0f)) - 4f
+                if (half > 0f) drawLine(grid, Offset(c.x - half, gy), Offset(c.x + half, gy), strokeWidth = 1.2f)
+                gy += step
             }
-            val bx = c.x + dispX * r * 0.78f
-            val by = c.y - dispY * r * 0.78f
-            val ball = Offset(bx, by)
-            if (autoMotion) {
-                for (k in 1..5) {
-                    val ang = (autoT * 57.29578f * 0.9f - k * 26f) * 0.0174533f
-                    val rad = r * (0.78f - 0.02f * k)
-                    drawCircle(
-                        color = accent.copy(alpha = 0.12f / k),
-                        radius = 11f - k,
-                        center = Offset(c.x + kotlin.math.cos(ang) * rad, c.y + kotlin.math.sin(ang) * rad),
-                    )
-                }
+            var gx = c.x - r + step
+            while (gx < c.x + r) {
+                val dx = gx - c.x
+                val half = kotlin.math.sqrt((r * r - dx * dx).coerceAtLeast(0f)) - 4f
+                if (half > 0f) drawLine(grid, Offset(gx, c.y - half), Offset(gx, c.y + half), strokeWidth = 1.2f)
+                gx += step
             }
-            // Ball glow + body + highlight.
-            drawCircle(color = accent.copy(alpha = 0.10f), radius = 30f, center = ball)
-            drawCircle(color = accent.copy(alpha = 0.20f), radius = 21f, center = ball)
-            drawCircle(color = accent, radius = 12.5f, center = ball)
-            drawCircle(color = Color.White.copy(alpha = 0.75f), radius = 3.2f, center = Offset(bx - 3.5f, by - 3.5f))
+            // Clean white outline.
+            drawCircle(color = Color.White, radius = r, center = c, style = Stroke(width = 3.dp.toPx()))
+            // Direction ball riding near the rim.
+            var bxv = dispX
+            var byv = dispY
+            val bl = kotlin.math.sqrt(bxv * bxv + byv * byv)
+            if (bl > 1f) {
+                bxv /= bl
+                byv /= bl
+            }
+            val ball = Offset(c.x + bxv * r * 0.87f, c.y - byv * r * 0.87f)
+            drawCircle(color = accent, radius = 10.dp.toPx(), center = ball)
+            drawCircle(color = Color(0xFF1B1B1D), radius = 11.5.dp.toPx(), center = ball, style = Stroke(width = 2.dp.toPx()))
         }
-        Text("FRONT", style = MaterialTheme.typography.labelSmall, color = accent.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
-        Text("BACK", style = MaterialTheme.typography.labelSmall, color = accent.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp))
-        Text("L", style = MaterialTheme.typography.labelSmall, color = accent.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.CenterStart).padding(start = 15.dp))
-        Text("R", style = MaterialTheme.typography.labelSmall, color = accent.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.CenterEnd).padding(end = 15.dp))
     }
 }
