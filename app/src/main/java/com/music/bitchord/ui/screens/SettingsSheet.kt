@@ -262,6 +262,9 @@ fun SettingsScreen(
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val spatialAudioMode by AppSettings.spatialAudioMode.collectAsStateWithLifecycle()
+    val spatialAudioModeChosen by AppSettings.spatialAudioModeChosen.collectAsStateWithLifecycle()
+    var spatialModeListOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(spatialAudio) { if (!spatialAudio) spatialModeListOpen = false }
     val spatialDirection by AppSettings.spatialDirection.collectAsStateWithLifecycle()
     val spatialMotion by AppSettings.spatialMotion.collectAsStateWithLifecycle()
     val spatialX by AppSettings.spatialX.collectAsStateWithLifecycle()
@@ -646,103 +649,128 @@ fun SettingsScreen(
                                 Modifier.padding(start = 56.dp, end = 16.dp, bottom = 10.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                com.music.bitchord.data.settings.SpatialAudioMode.entries.forEach { mode ->
-                                    val selected = mode == spatialAudioMode
+                                val showModeList = spatialModeListOpen || !spatialAudioModeChosen
+                                if (showModeList) {
+                                    com.music.bitchord.data.settings.SpatialAudioMode.entries.forEach { mode ->
+                                        val selected = mode == spatialAudioMode
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    AppSettings.setSpatialAudioMode(mode)
+                                                    spatialModeListOpen = false
+                                                }
+                                                .padding(vertical = 8.dp, horizontal = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(mode.label, style = MaterialTheme.typography.bodyMedium, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                                Text(mode.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            if (selected) {
+                                                Icon(SfIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                            }
+                                        }
+                                    }
+                                } else {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(12.dp))
-                                            .clickable { AppSettings.setSpatialAudioMode(mode) }
+                                            .clickable { spatialModeListOpen = true }
                                             .padding(vertical = 8.dp, horizontal = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text(mode.label, style = MaterialTheme.typography.bodyMedium, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                                            Text(mode.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(spatialAudioMode.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                            Text(spatialAudioMode.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
-                                        if (selected) {
-                                            Icon(SfIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                        }
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                        Icon(SfIcons.ChevronRight, contentDescription = "Change mode", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                     }
                                 }
 
-                                if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.SURROUND) {
-                                    Text("BarrMusic Surround-Sound is tuned for clean, Apple-like 3D depth and instrument layering (no direction gimmicks).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                                }
-                                if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.BARRX_PRO) {
-                                    val bxAccent = Color(0xFF34C759)
-                                    val bxBg = Color(0xFF1B1B1D)
-                                    val bxLabel = Color(0xFF8E8E93)
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(20.dp))
-                                            .background(bxBg)
-                                            .padding(horizontal = 16.dp, vertical = 20.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            text = "Auto Rotate",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = bxLabel,
-                                        )
-                                        Spacer(Modifier.height(10.dp))
-                                        BarrxMinimalToggle(
-                                            checked = barrxAutoMotion,
-                                            accent = bxAccent,
-                                            onCheckedChange = AppSettings::setBarrxAutoMotion,
-                                        )
-                                        Spacer(Modifier.height(26.dp))
-                                        BarrxDirectionPad(
-                                            x = spatialX,
-                                            y = spatialY,
-                                            autoMotion = barrxAutoMotion,
-                                            accent = bxAccent,
-                                            onChange = { nx, ny ->
-                                                AppSettings.setSpatialX(nx)
-                                                AppSettings.setSpatialY(ny)
-                                            },
-                                            modifier = Modifier.size(228.dp),
-                                        )
-                                        Spacer(Modifier.height(4.dp))
-                                        Text(
-                                            text = "Direction",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = bxLabel,
+                                if (!showModeList) {
+                                    if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.SURROUND) {
+                                        Text("BarrMusic Surround-Sound is tuned for clean, Apple-like 3D depth and instrument layering (no direction gimmicks).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                    }
+                                    if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.BARRX_PRO) {
+                                        val bxAccent = Color(0xFF34C759)
+                                        val bxBg = Color(0xFF1B1B1D)
+                                        val bxLabel = Color(0xFF8E8E93)
+                                        Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(start = 12.dp),
-                                        )
-                                        Spacer(Modifier.height(26.dp))
+                                                .clip(RoundedCornerShape(20.dp))
+                                                .background(bxBg)
+                                                .padding(horizontal = 16.dp, vertical = 20.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) {
+                                            Text(
+                                                text = "Auto Rotate",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = bxLabel,
+                                            )
+                                            Spacer(Modifier.height(8.dp))
+                                            IosSwitch(
+                                                checked = barrxAutoMotion,
+                                                onCheckedChange = AppSettings::setBarrxAutoMotion,
+                                            )
+                                            Spacer(Modifier.height(22.dp))
+                                            BarrxDirectionPad(
+                                                x = spatialX,
+                                                y = spatialY,
+                                                autoMotion = barrxAutoMotion,
+                                                accent = bxAccent,
+                                                onChange = { nx, ny ->
+                                                    AppSettings.setSpatialX(nx)
+                                                    AppSettings.setSpatialY(ny)
+                                                },
+                                                modifier = Modifier.size(228.dp),
+                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(
+                                                text = "Direction",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = bxLabel,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                            Spacer(Modifier.height(26.dp))
+                                            androidx.compose.material3.Slider(
+                                                value = barrxDistance,
+                                                onValueChange = { AppSettings.setBarrxDistance(it) },
+                                                valueRange = 0f..1f,
+                                                colors = androidx.compose.material3.SliderDefaults.colors(
+                                                    thumbColor = bxAccent,
+                                                    activeTrackColor = Color(0xFFD1D1D6),
+                                                    inactiveTrackColor = Color(0xFF7C7C80),
+                                                    activeTickColor = Color.Transparent,
+                                                    inactiveTickColor = Color.Transparent,
+                                                ),
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = "Closeness",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = bxLabel,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        }
+                                    }
+                                    if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.DTSX) {
+                                        Text("Width / Intensity: ${dtsxWidth}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
                                         androidx.compose.material3.Slider(
-                                            value = barrxDistance,
-                                            onValueChange = { AppSettings.setBarrxDistance(it) },
-                                            valueRange = 0f..1f,
-                                            colors = androidx.compose.material3.SliderDefaults.colors(
-                                                thumbColor = bxAccent,
-                                                activeTrackColor = Color(0xFFD1D1D6),
-                                                inactiveTrackColor = Color(0xFF7C7C80),
-                                                activeTickColor = Color.Transparent,
-                                                inactiveTickColor = Color.Transparent,
-                                            ),
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                        Spacer(Modifier.height(2.dp))
-                                        Text(
-                                            text = "Closeness",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = bxLabel,
+                                            value = dtsxWidth.toFloat(),
+                                            onValueChange = { AppSettings.setDtsxWidth(it.toInt()) },
+                                            valueRange = 0f..100f,
+                                            modifier = Modifier.padding(horizontal = 4.dp),
                                         )
                                     }
-                                }
-                                if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.DTSX) {
-                                    Text("Width / Intensity: ${dtsxWidth}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
-                                    androidx.compose.material3.Slider(
-                                        value = dtsxWidth.toFloat(),
-                                        onValueChange = { AppSettings.setDtsxWidth(it.toInt()) },
-                                        valueRange = 0f..100f,
-                                        modifier = Modifier.padding(horizontal = 4.dp),
-                                    )
                                 }
                             }
                         }
@@ -3676,30 +3704,6 @@ internal fun <T> ChoiceGroup(
 
 
 @Composable
-private fun BarrxMinimalToggle(
-    checked: Boolean,
-    accent: Color,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(width = 84.dp, height = 48.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(if (checked) accent else Color(0xFF3A3A3C))
-            .clickable { onCheckedChange(!checked) }
-            .padding(4.dp),
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(if (checked) Color(0xFFE5E5EA) else Color(0xFF8E8E93)),
-        )
-    }
-}
-
-@Composable
 private fun BarrxDirectionPad(
     x: Float,
     y: Float,
@@ -3728,11 +3732,12 @@ private fun BarrxDirectionPad(
     val dispY: Float
     if (autoMotion) {
         val t = autoT
-        val orbit = t * 0.3927f
-        val wx = 0.20f * kotlin.math.sin(t * 0.73f + 0.4f) + 0.10f * kotlin.math.sin(t * 1.37f + 2.1f)
-        val wy = 0.20f * kotlin.math.cos(t * 0.61f + 1.2f) + 0.10f * kotlin.math.sin(t * 1.13f + 0.3f)
-        dispX = (0.50f * kotlin.math.cos(orbit) + wx + x.coerceIn(-1f, 1f) * 0.22f).coerceIn(-1f, 1f)
-        dispY = (0.50f * kotlin.math.sin(orbit) + wy + y.coerceIn(-1f, 1f) * 0.22f).coerceIn(-1f, 1f)
+        // Hug the outer rim: orbit the edge of the dome, never the centre.
+        val angle = t * 0.3927f + 0.10f * kotlin.math.sin(t * 0.37f + 0.8f) +
+            x.coerceIn(-1f, 1f) * 0.70f + y.coerceIn(-1f, 1f) * 0.35f
+        val rim = (0.95f + 0.035f * kotlin.math.sin(t * 0.61f + 0.3f) + 0.015f * kotlin.math.sin(t * 1.43f)).coerceIn(0.88f, 1f)
+        dispX = (rim * kotlin.math.cos(angle)).coerceIn(-1f, 1f)
+        dispY = (rim * kotlin.math.sin(angle)).coerceIn(-1f, 1f)
     } else {
         dispX = x.coerceIn(-1f, 1f)
         dispY = y.coerceIn(-1f, 1f)
@@ -3809,7 +3814,7 @@ private fun BarrxDirectionPad(
                 bxv /= bl
                 byv /= bl
             }
-            val ball = Offset(c.x + bxv * r * 0.87f, c.y - byv * r * 0.87f)
+            val ball = Offset(c.x + bxv * r * 0.89f, c.y - byv * r * 0.89f)
             drawCircle(color = accent, radius = 10.dp.toPx(), center = ball)
             drawCircle(color = Color(0xFF1B1B1D), radius = 11.5.dp.toPx(), center = ball, style = Stroke(width = 2.dp.toPx()))
         }

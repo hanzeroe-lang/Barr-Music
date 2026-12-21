@@ -462,6 +462,8 @@ object AppSettings {
     /** Spatial processing mode. */
     val spatialAudioMode = MutableStateFlow(SpatialAudioMode.BARRX_PRO)
     val spatialAudioModeInt = MutableStateFlow(0)
+    /** Whether the listener has picked a Spatial Audio mode at least once. */
+    val spatialAudioModeChosen = MutableStateFlow(false)
     val spatialDirection = MutableStateFlow(SpatialDirection.FRONT)
     /** BARRX: PRO 3D position, -1..1 (left/right, back/front). */
     val spatialX = MutableStateFlow(0f)
@@ -1311,6 +1313,7 @@ object AppSettings {
         spatialAudioMode.value = runCatching {
             SpatialAudioMode.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_MODE, null) ?: SpatialAudioMode.BARRX_PRO.name)
         }.getOrDefault(SpatialAudioMode.BARRX_PRO)
+        spatialAudioModeChosen.value = prefs.getBoolean(KEY_SPATIAL_AUDIO_MODE_CHOSEN, false)
         spatialAudioModeInt.value = when (spatialAudioMode.value) {
             SpatialAudioMode.BARRX_PRO -> 6
             SpatialAudioMode.ATMOS -> 1
@@ -1759,6 +1762,7 @@ object AppSettings {
 
     fun setSpatialAudioMode(value: SpatialAudioMode) {
         spatialAudioMode.value = value
+        spatialAudioModeChosen.value = true
         spatialAudioModeInt.value = when (value) {
             SpatialAudioMode.BARRX_PRO -> 6
             SpatialAudioMode.ATMOS -> 1
@@ -1766,7 +1770,10 @@ object AppSettings {
             SpatialAudioMode.CINEMA -> 3
             SpatialAudioMode.DTSX -> 5
         }
-        prefs.edit().putString(KEY_SPATIAL_AUDIO_MODE, value.name).apply()
+        prefs.edit()
+            .putString(KEY_SPATIAL_AUDIO_MODE, value.name)
+            .putBoolean(KEY_SPATIAL_AUDIO_MODE_CHOSEN, true)
+            .apply()
     }
 
     fun setSpatialDirection(value: SpatialDirection) {
@@ -2955,6 +2962,7 @@ object AppSettings {
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
     private const val KEY_SPATIAL_AUDIO_MODE = "spatial_audio_mode"
+    private const val KEY_SPATIAL_AUDIO_MODE_CHOSEN = "spatial_audio_mode_chosen"
     private const val KEY_SPATIAL_AUDIO_DIRECTION = "spatial_audio_direction"
     private const val KEY_SPATIAL_X = "spatial_x"
     private const val KEY_SPATIAL_Y = "spatial_y"

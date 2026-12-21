@@ -13,9 +13,11 @@ import kotlin.math.roundToInt
 
 /**
  * Real-time spatial audio (beta).
- * 0 = Enhanced
- * 1 = Dolby Atmos
+ * 1 = Dolby Atmos (dedicated enveloping renderer)
  * 2 = BarrMusic Surround-Sound (Apple-like depth: clean, layered, no direction gimmicks)
+ * 3 = Cinema 4DX
+ * 5 = DTS:X
+ * 6 = BARRX: PRO (flagship 3D dome engine)
  */
 @UnstableApi
 class SpatialAudioProcessor : BaseAudioProcessor() {
@@ -54,6 +56,17 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     private var dtsxMudL = 0f; private var dtsxMudR = 0f
     private var dtsxAirL = 0f; private var dtsxAirR = 0f
     private var dtsxCrossL = 0f; private var dtsxCrossR = 0f
+
+    // Dolby Atmos: wide side field, height cloud, diffuse tail, clarity.
+    private var atSide1 = 0f; private var atSide2 = 0f
+    private var atAp1L = 0f; private var atAp1R = 0f
+    private var atAp2L = 0f; private var atAp2R = 0f
+    private var atAp3L = 0f; private var atAp3R = 0f
+    private var atReflLpL = 0f; private var atReflLpR = 0f
+    private var atReflHpL = 0f; private var atReflHpR = 0f
+    private var atTailLpL = 0f; private var atTailLpR = 0f
+    private var atAirLpL = 0f; private var atAirLpR = 0f
+    private var atMudL = 0f; private var atMudR = 0f
 
     // BARRX: PRO state: dome reflections, diffuse tail, head model, motion.
     private var bxSide1 = 0f; private var bxSide2 = 0f
@@ -96,6 +109,11 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         sideHpL = 0f; sideHpR = 0f
         dtsxLowL = 0f; dtsxLowR = 0f; dtsxMudL = 0f; dtsxMudR = 0f
         dtsxAirL = 0f; dtsxAirR = 0f; dtsxCrossL = 0f; dtsxCrossR = 0f
+        atSide1 = 0f; atSide2 = 0f
+        atAp1L = 0f; atAp1R = 0f; atAp2L = 0f; atAp2R = 0f; atAp3L = 0f; atAp3R = 0f
+        atReflLpL = 0f; atReflLpR = 0f; atReflHpL = 0f; atReflHpR = 0f
+        atTailLpL = 0f; atTailLpR = 0f; atAirLpL = 0f; atAirLpR = 0f
+        atMudL = 0f; atMudR = 0f
         bxSide1 = 0f; bxSide2 = 0f
         bxReflLpL = 0f; bxReflLpR = 0f; bxReflHpL = 0f; bxReflHpR = 0f
         bxTailLpL = 0f; bxTailLpR = 0f
@@ -151,6 +169,84 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val mid = (mL + mR) * 0.5f
         val side = (mL - mR) * 0.5f
 
+        if (atmos) {
+            // Dedicated Dolby Atmos headphone renderer: clear centred vocal
+            // anchor, wide enveloping side field, overhead/height cloud,
+            // cross-fed diffuse dome tail, mono bass and airy clarity.
+            val inL = mL * 0.90f
+            val inR = mR * 0.90f
+            val monoSig = (inL + inR) * 0.5f
+            val sideSig = (inL - inR) * 0.5f
+
+            // 1) Wide side field, high-passed so bass stays anchored/centred.
+            atSide1 += 0.045f * (sideSig - atSide1)
+            val shp1 = sideSig - atSide1
+            atSide2 += 0.038f * (shp1 - atSide2)
+            val sideClean = shp1 - atSide2
+            val wL = monoSig * 1.04f + sideClean * 2.10f
+            val wR = monoSig * 1.04f - sideClean * 2.10f
+
+            // 2) All-pass diffusion spreads point sources around the head
+            //    without adding echo.
+            val c1 = 0.30f; val c2 = -0.24f; val c3 = 0.16f
+            val y1L = c1 * wL + atAp1L; atAp1L = wL - c1 * y1L
+            val y1R = c1 * wR + atAp1R; atAp1R = wR - c1 * y1R
+            val y2L = c2 * y1L + atAp2L; atAp2L = y1L - c2 * y2L
+            val y2R = c2 * y1R + atAp2R; atAp2R = y1R - c2 * y2R
+            val y3L = c3 * y2L + atAp3L; atAp3L = y2L - c3 * y3L
+            val y3R = c3 * y2R + atAp3R; atAp3R = y2R - c3 * y3R
+            val dffL = wL * 0.70f + y3L * 0.30f
+            val dffR = wR * 0.70f + y3R * 0.30f
+
+            // 3) Early reflection cloud: overhead, side and rear objects.
+            dL[i0] = dffL; dR[i0] = dffR
+            val dl1 = dL[i1]; val dr1 = dR[i1]
+            val dl2 = dL[i2]; val dr2 = dR[i2]
+            val dl3 = dL[i3]; val dr3 = dR[i3]
+            val dl4 = dL[i4]; val dr4 = dR[i4]
+            var earlyL = dffL * 0.20f + dl1 * 0.05f + dr2 * 0.15f + dl3 * 0.10f +
+                dr4 * 0.13f + (dl2 - dr3) * 0.09f
+            var earlyR = dffR * 0.20f + dr1 * 0.05f + dl2 * 0.15f + dr3 * 0.10f +
+                dl4 * 0.13f + (dr2 - dl3) * 0.09f
+            atReflLpL += 0.30f * (earlyL - atReflLpL); atReflLpR += 0.30f * (earlyR - atReflLpR)
+            atReflHpL += 0.045f * (atReflLpL - atReflHpL); atReflHpR += 0.045f * (atReflLpR - atReflHpR)
+            earlyL = atReflLpL - atReflHpL
+            earlyR = atReflLpR - atReflHpR
+
+            // 4) Lush cross-fed diffuse tail (3-stage FDN).
+            eL[e1] = dffL * 0.32f + eR[e2] * 0.42f + eL[e3] * 0.20f
+            eR[e1] = dffR * 0.32f + eL[e2] * 0.42f + eR[e3] * 0.20f
+            var tailL = eL[e2] * 0.55f + eR[e3] * 0.35f + eL[e3] * 0.22f
+            var tailR = eR[e2] * 0.55f + eL[e3] * 0.35f + eR[e3] * 0.22f
+            atTailLpL += 0.22f * (tailL - atTailLpL); atTailLpR += 0.22f * (tailR - atTailLpR)
+            tailL = atTailLpL; tailR = atTailLpR
+
+            // 5) Mix: crisp dry anchor, enveloping early + tail, mono bass.
+            var outL = dffL * 0.86f + earlyL * 0.78f + tailL * 0.48f + bass * 0.98f
+            var outR = dffR * 0.86f + earlyR * 0.78f + tailR * 0.48f + bass * 0.98f
+
+            // 6) Headphone clarity: trim low-mid mud, lift air/presence.
+            atMudL += 0.045f * (outL - atMudL); atMudR += 0.045f * (outR - atMudR)
+            atAirLpL += 0.30f * (outL - atAirLpL); atAirLpR += 0.30f * (outR - atAirLpR)
+            val airL = outL - atAirLpL
+            val airR = outR - atAirLpR
+            outL = (outL - atMudL * 0.06f + airL * 0.08f) * 0.80f
+            outR = (outR - atMudR * 0.06f + airR * 0.08f) * 0.80f
+
+            // 7) Soft peak limiter for a clean, consistent level.
+            val ceiling = 0.88f
+            fun softLimit(v: Float): Float {
+                val av = abs(v)
+                return if (av <= ceiling) v else (ceiling + (1f - ceiling) * kotlin.math.tanh((av - ceiling) / (1f - ceiling))) * kotlin.math.sign(v)
+            }
+            outL = softLimit(outL)
+            outR = softLimit(outR)
+
+            i0 = (i0 + 1) % dL.size; i1 = (i1 + 1) % dL.size; i2 = (i2 + 1) % dL.size; i3 = (i3 + 1) % dL.size; i4 = (i4 + 1) % dL.size
+            e1 = (e1 + 1) % eL.size; e2 = (e2 + 1) % eL.size; e3 = (e3 + 1) % eL.size
+            return outL to outR
+        }
+
         if (barrx) {
             val dist = spatialDistance.coerceIn(0f, 1f)
             val userX = spatialX.coerceIn(-1f, 1f)
@@ -158,15 +254,17 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             var x = userX
             var y = userY
             if (autoMotion) {
-                // Slow circular orbit of the whole dome (~16 s per lap) plus
-                // incommensurate wander so it never feels mechanical.
+                // Slow circular orbit hugging the outer rim of the dome (~16 s
+                // per lap): the image stays peripheral and never crosses the
+                // centre, so it reads as circling around rather than through you.
                 motionSec += 1f / sampleRate.coerceAtLeast(1)
                 val t = motionSec
-                val orbit = t * 0.3927f
-                val wx = 0.20f * kotlin.math.sin(t * 0.73f + 0.4f) + 0.10f * kotlin.math.sin(t * 1.37f + 2.1f)
-                val wy = 0.20f * kotlin.math.cos(t * 0.61f + 1.2f) + 0.10f * kotlin.math.sin(t * 1.13f + 0.3f)
-                x = (0.50f * kotlin.math.cos(orbit) + wx + userX * 0.22f).coerceIn(-1f, 1f)
-                y = (0.50f * kotlin.math.sin(orbit) + wy + userY * 0.22f).coerceIn(-1f, 1f)
+                val angle = t * 0.3927f + 0.10f * kotlin.math.sin(t * 0.37f + 0.8f) +
+                    userX * 0.70f + userY * 0.35f
+                val rim = (0.95f + 0.035f * kotlin.math.sin(t * 0.61f + 0.3f) +
+                    0.015f * kotlin.math.sin(t * 1.43f)).coerceIn(0.88f, 1f)
+                x = (rim * kotlin.math.cos(angle)).coerceIn(-1f, 1f)
+                y = (rim * kotlin.math.sin(angle)).coerceIn(-1f, 1f)
             } else {
                 motionSec = 0f
             }
