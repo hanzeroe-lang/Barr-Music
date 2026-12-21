@@ -454,8 +454,14 @@ internal fun <T> loadedWhole(songs: List<T>, continuation: String?): List<T> =
 
 
 class MainActivity : AppCompatActivity() {
+    companion object {
+        const val ACTION_OPEN_LIGHTNING = "com.music.bitchord.action.OPEN_LIGHTNING"
+        val openLightning = kotlinx.coroutines.flow.MutableStateFlow(false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent?.action == ACTION_OPEN_LIGHTNING) openLightning.value = true
         enableEdgeToEdge()
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time BitChordApp first reads it.
@@ -565,6 +571,8 @@ class MainActivity : AppCompatActivity() {
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == ACTION_OPEN_LIGHTNING) openLightning.value = true
         // Replaces what getIntent() returns, so the extra this consumes is the
         // one that just arrived and not the one the task was started with.
         setIntent(intent)
@@ -889,6 +897,13 @@ private fun BitChordApp(
     // (the gesture or the bar's button alike) undoes exactly that.
     val navigator = viewModel.navigator
     val detailStack by viewModel.detailStack.collectAsStateWithLifecycle()
+    val openLightningRequested by MainActivity.openLightning.collectAsStateWithLifecycle()
+    LaunchedEffect(openLightningRequested) {
+        if (openLightningRequested) {
+            MainActivity.openLightning.value = false
+            navigator.push(AppRoute.RecognizeMusic)
+        }
+    }
     val topEntry = navigator.visibleEntry(detailStack.size)
     // An artist's open shelf is drawn by the artist page itself, so it is not a
     // route the page area switches to — only the shelf the page is showing.
@@ -3725,6 +3740,7 @@ private fun BitChordApp(
                                     artworkMotion = artworkMotion,
                                     replayYear = replayYearBadge,
                                     homeLayout = homeLayout,
+                                    onLogoClick = { navigator.push(AppRoute.RecognizeMusic) },
                                     onTopPickLongPress = { pick ->
                                         pick.browseId?.let { browseId ->
                                             onShelfLongPress(
@@ -4123,7 +4139,7 @@ private fun BitChordApp(
                             AppRoute.Sources -> stringResource(R.string.sources)
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)
                             AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
-                            AppRoute.RecognizeMusic -> "Recognize music"
+                            AppRoute.RecognizeMusic -> "BarrMusic Lightning"
                             AppRoute.Connect -> stringResource(R.string.connect_to_pc)
                             AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                             AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)

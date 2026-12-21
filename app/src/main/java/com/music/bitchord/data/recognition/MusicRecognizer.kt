@@ -64,7 +64,7 @@ object MusicRecognizer {
             start()
         }
         try {
-            Thread.sleep(5000)
+            Thread.sleep(4000)
         } finally {
             runCatching { recorder.stop() }
             runCatching { recorder.reset() }

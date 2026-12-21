@@ -591,10 +591,10 @@ fun SettingsScreen(
                 row(connectTitle, "pc", "desktop", "computer", "laptop", "devices", "connect", "transfer") {
                     ConnectSettingsRow(onClick = onConnect)
                 }
-                row("Recognize music", "shazam", "identify", "listen", "microphone", "song finder") {
+                row("BarrMusic Lightning", "shazam", "identify", "listen", "microphone", "song finder", "recognize") {
                     SettingsRow(
                         icon = SfIcons.AutoAwesome,
-                        title = "Recognize music",
+                        title = "BarrMusic Lightning",
                         subtitle = "Identify a song playing around you",
                         onClick = onRecognizeMusic,
                     )

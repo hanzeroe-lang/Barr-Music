@@ -201,6 +201,7 @@ fun HomeScreen(
      * feed, which is YouTube's category page rather than the listener's Home.
      */
     homeLayout: HomeLayout = HomeLayout.Default,
+    onLogoClick: () -> Unit = {},
 ) {
     // YouTube's Listen again drawn as Speed dial, a grid at the head of Home
     // (see [SpeedDialShelf]); off leaves the shelf as the feed's other rows are.
@@ -241,7 +242,7 @@ fun HomeScreen(
             },
         ) {
             if (title != null) {
-                item { HomeTitle(title, replayYear) }
+                item { HomeTitle(title, replayYear, onLogoClick = onLogoClick) }
             }
             if (!signedIn && onSignIn != null) {
                 item {
@@ -688,6 +689,7 @@ fun CompactTrackRow(
 private fun HomeTitle(
     title: String,
     replayYear: ReplayYearBadge? = null,
+    onLogoClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.displayLarge
@@ -705,7 +707,8 @@ private fun HomeTitle(
                 baseColor = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .height(logoHeight)
-                    .aspectRatio(LOGO_ASPECT),
+                    .aspectRatio(LOGO_ASPECT)
+                    .clickable(onClick = onLogoClick),
             )
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))

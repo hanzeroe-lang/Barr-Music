@@ -761,6 +761,31 @@
             </intent-filter>
         </service>
 
+        <!-- Quick Settings tile: open BarrMusic Lightning music recognition. -->
+        <service
+            android:name=".recognition.LightningTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_notification_logo"
+            android:label="BarrMusic Lightning"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Quick launch widget for BarrMusic Lightning. -->
+        <receiver
+            android:name=".recognition.LightningWidgetProvider"
+            android:exported="false"
+            android:label="BarrMusic Lightning">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lightning_widget_info" />
+        </receiver>
+
         <!-- The transport buttons. Reached only by this app's own PendingIntents. -->
         <receiver
             android:name=".widget.MediaWidgetActions"

@@ -4,7 +4,20 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,10 +45,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.recognition.MusicRecognizer
@@ -58,7 +77,6 @@ fun RecognizeScreen(
     fun startRecognition() {
         if (listening) return
         error = null
-        result = null
         listening = true
         scope.launch {
             val res = MusicRecognizer.recognize(context)
@@ -68,8 +86,13 @@ fun RecognizeScreen(
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startRecognition() else error = "Microphone permission is needed to recognize music."
+        if (granted) startRecognition() else error = "Microphone permission is needed."
     }
+
+    val onSurface = MaterialTheme.colorScheme.onBackground
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val card = MaterialTheme.colorScheme.surfaceVariant
+    val accent = MaterialTheme.colorScheme.primary
 
     Column(
         modifier = modifier
@@ -79,81 +102,179 @@ fun RecognizeScreen(
             .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(12.dp))
-        SettingsPageTitle("Recognize music")
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         Text(
-            "Tap to listen for a few seconds, then BarrMusic will identify the song.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = "BarrMusic Lightning",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = onSurface,
         )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Identify what's playing around you in seconds.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = muted,
+            textAlign = TextAlign.Center,
+        )
+
         Spacer(Modifier.height(28.dp))
 
-        Button(
+        LightningOrb(
+            listening = listening,
+            accent = accent,
             onClick = {
                 val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
                 if (granted) startRecognition() else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             },
-            enabled = !listening,
-        ) {
-            if (listening) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.size(8.dp))
-                Text("Listening...")
-            } else {
-                Text("Start listening")
-            }
+        )
+
+        Spacer(Modifier.height(14.dp))
+        AnimatedContent(
+            targetState = when {
+                listening -> "Listening..."
+                result != null -> "Tap to scan again"
+                else -> "Tap to recognize"
+            },
+            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+            label = "lightningStatus",
+        ) { label ->
+            Text(label, style = MaterialTheme.typography.titleMedium, color = onSurface)
         }
 
-        error?.let {
-            Spacer(Modifier.height(16.dp))
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        AnimatedVisibility(visible = error != null) {
+            Text(
+                text = error.orEmpty(),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 14.dp),
+            )
         }
 
-        result?.let { song ->
-            Spacer(Modifier.height(24.dp))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(16.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!song.artworkUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = song.artworkUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(88.dp).clip(RoundedCornerShape(14.dp))
-                        )
-                    } else {
-                        Box(Modifier.size(88.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.outline))
+        AnimatedVisibility(visible = result != null) {
+            result?.let { song ->
+                Column(
+                    modifier = Modifier
+                        .padding(top = 24.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(card)
+                        .padding(16.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(112.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                        ) {
+                            AsyncImage(
+                                model = song.artworkUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.matchParentSize(),
+                            )
+                        }
+                        Spacer(Modifier.size(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                song.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(song.artist, style = MaterialTheme.typography.bodyLarge, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            song.album?.let {
+                                Spacer(Modifier.height(2.dp))
+                                Text(it, style = MaterialTheme.typography.bodyMedium, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
                     }
-                    Spacer(Modifier.size(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(song.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text(song.artist, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        song.album?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+
+                    song.releaseDate?.let { MetaLine("Release", it, muted) }
+                    song.label?.let { MetaLine("Label", it, muted) }
+                    song.timecode?.let { MetaLine("Matched at", it, muted) }
+
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = { onPlayQuery("${song.artist} ${song.title}") },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
+                        ) { Text("Play") }
+                        Button(
+                            onClick = { onFavoriteQuery("${song.artist} ${song.title}") },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = onSurface),
+                        ) { Text("Add to favs") }
                     }
-                }
-                song.releaseDate?.let { Spacer(Modifier.height(10.dp)); Text("Release: $it", style = MaterialTheme.typography.bodySmall) }
-                song.label?.let { Text("Label: $it", style = MaterialTheme.typography.bodySmall) }
-                song.timecode?.let { Text("Matched at: $it", style = MaterialTheme.typography.bodySmall) }
-                Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = { onPlayQuery("${song.artist} ${song.title}") }) { Text("Play") }
-                    Button(onClick = { onFavoriteQuery("${song.artist} ${song.title}") }) { Text("Add to favs") }
                 }
             }
         }
 
         Spacer(Modifier.height(24.dp))
         Text(
-            "Recognition uses AudD when available. If no match is found, try again closer to the speaker.",
+            "Tip: hold your phone near the speaker for the fastest match.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = muted,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
     }
+}
+
+@Composable
+private fun LightningOrb(listening: Boolean, accent: Color, onClick: () -> Unit) {
+    val transition = rememberInfiniteTransition(label = "lightningOrb")
+    val pulse by transition.animateFloat(
+        initialValue = 0.92f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
+        label = "pulse",
+    )
+    val spin by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
+        label = "spin",
+    )
+    val scale = if (listening) pulse else 1f
+    Box(
+        modifier = Modifier
+            .size(170.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                rotationZ = if (listening) spin * 0.08f else 0f
+            }
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(accent.copy(alpha = 0.45f), accent.copy(alpha = 0.12f), Color.Transparent)
+                )
+            )
+            .border(1.dp, accent.copy(alpha = 0.35f), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(118.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, accent.copy(alpha = 0.25f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("⚡", fontSize = 44.sp)
+        }
+    }
+}
+
+@Composable
+private fun MetaLine(label: String, value: String, color: Color) {
+    Spacer(Modifier.height(6.dp))
+    Text("$label: $value", style = MaterialTheme.typography.bodySmall, color = color)
 }
