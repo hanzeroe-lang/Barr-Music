@@ -1129,10 +1129,8 @@ private fun BitChordApp(
     val playlistsLoading by viewModel.playlistsLoading.collectAsStateWithLifecycle()
     val extrasHistorySongs = (historyState as? UiState.Success)?.data.orEmpty()
     val extrasLikedSongs = (libraryState as? UiState.Success)?.data?.likedSongs.orEmpty()
-    val moodSwitcherOn by AppSettings.moodSwitcherEnabled.collectAsStateWithLifecycle()
-    var switchingMood by remember { mutableStateOf<com.music.bitchord.extras.Mood?>(null) }
     LaunchedEffect(route) {
-        if (signedIn && (route == AppRoute.CatchUpHub || route == AppRoute.TimeMachine || route == AppRoute.PlaylistDoctor)) {
+        if (signedIn && (route == AppRoute.CatchUpHub || route == AppRoute.PlaylistDoctor)) {
             viewModel.loadPlaylists()
             if (historyState !is UiState.Success) viewModel.loadHistory()
             if (libraryState !is UiState.Success) viewModel.loadLibrary()
@@ -3406,15 +3404,6 @@ private fun BitChordApp(
                                         )
                                     },
                                 )
-                            } else if (pageRoute == AppRoute.TimeMachine) {
-                                com.music.bitchord.extras.TimeMachineScreen(
-                                    contentPadding = listPadding,
-                                    history = extrasHistorySongs,
-                                    likedSongs = extrasLikedSongs,
-                                    onPlaySongs = { songs, index, label ->
-                                        playFrom(songs, index, QueueSource(label, PlaybackSourceType.QUEUE))
-                                    },
-                                )
                             } else if (pageRoute == AppRoute.PartyMode) {
                                 val partyNext = player.queue.getOrNull(player.queueIndex + 1)
                                 com.music.bitchord.extras.PartyModeScreen(
@@ -3444,14 +3433,6 @@ private fun BitChordApp(
                                     likedSongs = extrasLikedSongs,
                                     onDownload = { songs, label ->
                                         songs.forEach { Downloads.enqueue(context, it, label) }
-                                    },
-                                )
-                            } else if (pageRoute == AppRoute.SongRadar) {
-                                com.music.bitchord.extras.SongRadarScreen(
-                                    contentPadding = listPadding,
-                                    currentSong = playerSong,
-                                    onPlaySongs = { songs, index, label ->
-                                        playFrom(songs, index, QueueSource(label, PlaybackSourceType.QUEUE))
                                     },
                                 )
                             } else if (pageRoute == AppRoute.DriveBackup) {
@@ -3531,11 +3512,9 @@ private fun BitChordApp(
                                     onWearOs = { navigator.push(AppRoute.WearOs) },
                                     onRecognizeMusic = { navigator.push(AppRoute.RecognizeMusic) },
                                     onCatchUp = { navigator.push(AppRoute.CatchUpHub) },
-                                    onTimeMachine = { navigator.push(AppRoute.TimeMachine) },
                                     onPartyMode = { navigator.push(AppRoute.PartyMode) },
                                     onPlaylistDoctor = { navigator.push(AppRoute.PlaylistDoctor) },
                                     onOfflinePacks = { navigator.push(AppRoute.OfflinePacks) },
-                                    onSongRadar = { navigator.push(AppRoute.SongRadar) },
                                     onConnect = { navigator.push(AppRoute.Connect) },
                                     onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
                                     onAppLanguage = { showAppLanguage = true },
@@ -4157,28 +4136,6 @@ private fun BitChordApp(
                                     contentPadding = listPadding,
                                     links = libraryLinks(),
                                     deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
-                                    moodEntry = {
-                                        com.music.bitchord.extras.LibraryMoodEntry(
-                                            loading = switchingMood,
-                                            onPick = { mood ->
-                                                val current = player.song
-                                                switchingMood = mood
-                                                scope.launch {
-                                                    val songs = runCatching {
-                                                        com.music.bitchord.extras.buildMoodMix(mood, current, extrasHistorySongs)
-                                                    }.getOrDefault(emptyList())
-                                                    switchingMood = null
-                                                    if (songs.isNotEmpty()) {
-                                                        playFrom(
-                                                            songs,
-                                                            0,
-                                                            QueueSource("Mood: ${mood.label}", PlaybackSourceType.QUEUE),
-                                                        )
-                                                    }
-                                                }
-                                            },
-                                        )
-                                    },
                                 )
                             }
                         }
@@ -4281,11 +4238,9 @@ private fun BitChordApp(
                             AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
                             AppRoute.RecognizeMusic -> "BarrMusic Lightning"
                             AppRoute.CatchUpHub -> "Catch Up"
-                            AppRoute.TimeMachine -> "Time Machine Mix"
                             AppRoute.PartyMode -> "BarrMix Party Mode"
                             AppRoute.PlaylistDoctor -> "Playlist Doctor"
                             AppRoute.OfflinePacks -> "Smart Offline Packs"
-                            AppRoute.SongRadar -> "Song Radar"
                             AppRoute.Connect -> stringResource(R.string.connect_to_pc)
                             AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                             AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)

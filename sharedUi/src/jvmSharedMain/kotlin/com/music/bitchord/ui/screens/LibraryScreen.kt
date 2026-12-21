@@ -118,8 +118,6 @@ fun LibraryScreen(
     deviceItems: List<ShelfItem>,
     /** The big "Library" heading; the desktop's pages carry none. */
     showTitle: Boolean = true,
-    /** Optional Mood Switcher row under the title. */
-    moodEntry: (@Composable () -> Unit)? = null,
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
@@ -144,7 +142,6 @@ fun LibraryScreen(
                     )
                 }
             }
-            moodEntry?.let { entry -> item(key = "mood_switcher") { entry() } }
             item(key = "replay") { replay() }
             if (links.isNotEmpty()) {
                 item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
