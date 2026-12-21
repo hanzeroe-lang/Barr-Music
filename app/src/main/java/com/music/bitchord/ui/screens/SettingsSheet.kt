@@ -229,6 +229,12 @@ fun SettingsScreen(
     onListenTogether: () -> Unit,
     onWearOs: () -> Unit,
     onRecognizeMusic: () -> Unit = {},
+    onCatchUp: () -> Unit = {},
+    onTimeMachine: () -> Unit = {},
+    onPartyMode: () -> Unit = {},
+    onPlaylistDoctor: () -> Unit = {},
+    onOfflinePacks: () -> Unit = {},
+    onSongRadar: () -> Unit = {},
     /** Opens [ConnectScreen]: the BarrMusic desktop app on the same network. */
     onConnect: () -> Unit = {},
     onSpotifyCanvasAuth: () -> Unit,
@@ -597,6 +603,69 @@ fun SettingsScreen(
                         title = "BarrMusic Lightning",
                         subtitle = "Identify a song playing around you",
                         onClick = onRecognizeMusic,
+                    )
+                }
+                row("Catch Up Hub", "resume", "catch up", "missed", "comeback", "finish") {
+                    SettingsRow(
+                        icon = SfIcons.History,
+                        title = "Catch Up Hub",
+                        subtitle = "Resume, missed releases and playlists to finish",
+                        onClick = onCatchUp,
+                    )
+                }
+                row("Time Machine Mix", "throwback", "era", "year", "retro", "time machine") {
+                    SettingsRow(
+                        icon = SfIcons.Clock,
+                        title = "Time Machine Mix",
+                        subtitle = "Build a throwback queue from any era",
+                        onClick = onTimeMachine,
+                    )
+                }
+                row("BarrMix Party Mode", "party", "dj", "mix", "club", "host", "drop") {
+                    SettingsRow(
+                        icon = SfIcons.Waves,
+                        title = "BarrMix Party Mode",
+                        subtitle = "Live DJ transitions and Party Mode+ host controls",
+                        onClick = onPartyMode,
+                    )
+                }
+                row("Playlist Doctor", "clean", "duplicates", "fix", "sort", "playlist doctor") {
+                    SettingsRow(
+                        icon = SfIcons.PlaylistPlay,
+                        title = "Playlist Doctor",
+                        subtitle = "Remove duplicates, tidy order and fill missing hits",
+                        onClick = onPlaylistDoctor,
+                    )
+                }
+                row("Smart Offline Packs", "download", "offline", "gym", "night drive", "focus", "packs") {
+                    SettingsRow(
+                        icon = SfIcons.Download,
+                        title = "Smart Offline Packs",
+                        subtitle = "Gym, Night Drive, Focus and Favorites backup bundles",
+                        onClick = onOfflinePacks,
+                    )
+                }
+                row("Song Radar", "similar", "radio", "trending", "next", "radar") {
+                    SettingsRow(
+                        icon = SfIcons.ShowChart,
+                        title = "Song Radar",
+                        subtitle = "Find next picks around the song you're playing",
+                        onClick = onSongRadar,
+                    )
+                }
+                val moodSwitcherEnabled by AppSettings.moodSwitcherEnabled.collectAsStateWithLifecycle()
+                row("Mood Switcher button", "mood", "chill", "hype", "sad", "focus", "floating") {
+                    SettingsRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = "Mood Switcher button",
+                        subtitle = "Floating quick button to remix your queue by mood",
+                        trailing = {
+                            IosSwitch(
+                                checked = moodSwitcherEnabled,
+                                onCheckedChange = { AppSettings.setMoodSwitcherEnabled(it) },
+                            )
+                        },
+                        onClick = { AppSettings.setMoodSwitcherEnabled(!moodSwitcherEnabled) },
                     )
                 }
             }

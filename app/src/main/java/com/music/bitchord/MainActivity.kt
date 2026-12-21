@@ -1127,6 +1127,17 @@ private fun BitChordApp(
     val qualityUpgradesInFlight by NerdStats.racingLossless.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val playlistsLoading by viewModel.playlistsLoading.collectAsStateWithLifecycle()
+    val extrasHistorySongs = (historyState as? UiState.Success)?.data.orEmpty()
+    val extrasLikedSongs = (libraryState as? UiState.Success)?.data?.likedSongs.orEmpty()
+    val moodSwitcherOn by AppSettings.moodSwitcherEnabled.collectAsStateWithLifecycle()
+    var switchingMood by remember { mutableStateOf<com.music.bitchord.extras.Mood?>(null) }
+    LaunchedEffect(route) {
+        if (signedIn && (route == AppRoute.CatchUpHub || route == AppRoute.TimeMachine || route == AppRoute.PlaylistDoctor)) {
+            viewModel.loadPlaylists()
+            if (historyState !is UiState.Success) viewModel.loadHistory()
+            if (libraryState !is UiState.Success) viewModel.loadLibrary()
+        }
+    }
 
     // The Downloads page is a snapshot of the folder, taken when it was opened.
     // Saving a track or deleting one while it is on screen changes what belongs
@@ -3365,6 +3376,94 @@ private fun BitChordApp(
                                         navigator.clear()
                                     },
                                 )
+                            } else if (pageRoute == AppRoute.CatchUpHub) {
+                                com.music.bitchord.extras.CatchUpHubScreen(
+                                    contentPadding = listPadding,
+                                    history = extrasHistorySongs,
+                                    likedSongs = extrasLikedSongs,
+                                    playlists = playlists,
+                                    currentSong = playerSong,
+                                    isPlaying = player.isPlaying,
+                                    onResume = {
+                                        if (player.song != null) {
+                                            if (!player.isPlaying) togglePlayPause()
+                                            navigator.pop()
+                                        } else if (extrasHistorySongs.isNotEmpty()) {
+                                            playFrom(extrasHistorySongs, 0, QueueSource("Catch Up", PlaybackSourceType.HISTORY))
+                                            navigator.pop()
+                                        }
+                                    },
+                                    onPlaySongs = { songs, index, label ->
+                                        playFrom(songs, index, QueueSource(label, PlaybackSourceType.QUEUE))
+                                    },
+                                    onOpenPlaylist = { playlist ->
+                                        viewModel.openDetail(
+                                            browseId = playlist.browseId,
+                                            title = playlist.title,
+                                            subtitle = playlist.subtitle,
+                                            thumbnailUrl = playlist.thumbnailUrl,
+                                            type = BrowseType.PLAYLIST,
+                                        )
+                                    },
+                                    onOpenRoute = { key ->
+                                        when (key) {
+                                            "time" -> navigator.push(AppRoute.TimeMachine)
+                                            "party" -> navigator.push(AppRoute.PartyMode)
+                                            "doctor" -> navigator.push(AppRoute.PlaylistDoctor)
+                                            "packs" -> navigator.push(AppRoute.OfflinePacks)
+                                            "radar" -> navigator.push(AppRoute.SongRadar)
+                                            "lightning" -> navigator.push(AppRoute.RecognizeMusic)
+                                        }
+                                    },
+                                )
+                            } else if (pageRoute == AppRoute.TimeMachine) {
+                                com.music.bitchord.extras.TimeMachineScreen(
+                                    contentPadding = listPadding,
+                                    history = extrasHistorySongs,
+                                    likedSongs = extrasLikedSongs,
+                                    onPlaySongs = { songs, index, label ->
+                                        playFrom(songs, index, QueueSource(label, PlaybackSourceType.QUEUE))
+                                    },
+                                )
+                            } else if (pageRoute == AppRoute.PartyMode) {
+                                val partyNext = player.queue.getOrNull(player.queueIndex + 1)
+                                com.music.bitchord.extras.PartyModeScreen(
+                                    contentPadding = listPadding,
+                                    currentSong = playerSong,
+                                    nextSong = partyNext,
+                                    isPlaying = player.isPlaying,
+                                    onNext = { controller?.seekToNextMediaItem() },
+                                    onDrop = { controller?.seekToNextMediaItem() },
+                                )
+                            } else if (pageRoute == AppRoute.PlaylistDoctor) {
+                                com.music.bitchord.extras.PlaylistDoctorScreen(
+                                    contentPadding = listPadding,
+                                    playlists = playlists,
+                                    signedIn = signedIn,
+                                    onLoadEntries = { playlist, callback ->
+                                        viewModel.loadPlaylistEntries(playlist, callback)
+                                    },
+                                    onFinished = {
+                                        viewModel.loadPlaylists()
+                                        viewModel.loadLibrary()
+                                    },
+                                )
+                            } else if (pageRoute == AppRoute.OfflinePacks) {
+                                com.music.bitchord.extras.OfflinePacksScreen(
+                                    contentPadding = listPadding,
+                                    likedSongs = extrasLikedSongs,
+                                    onDownload = { songs, label ->
+                                        songs.forEach { Downloads.enqueue(context, it, label) }
+                                    },
+                                )
+                            } else if (pageRoute == AppRoute.SongRadar) {
+                                com.music.bitchord.extras.SongRadarScreen(
+                                    contentPadding = listPadding,
+                                    currentSong = playerSong,
+                                    onPlaySongs = { songs, index, label ->
+                                        playFrom(songs, index, QueueSource(label, PlaybackSourceType.QUEUE))
+                                    },
+                                )
                             } else if (pageRoute == AppRoute.DriveBackup) {
                                 DriveBackupScreen(
                                     contentPadding = listPadding,
@@ -3441,6 +3540,12 @@ private fun BitChordApp(
                                     onListenTogether = { navigator.push(AppRoute.ListenTogether) },
                                     onWearOs = { navigator.push(AppRoute.WearOs) },
                                     onRecognizeMusic = { navigator.push(AppRoute.RecognizeMusic) },
+                                    onCatchUp = { navigator.push(AppRoute.CatchUpHub) },
+                                    onTimeMachine = { navigator.push(AppRoute.TimeMachine) },
+                                    onPartyMode = { navigator.push(AppRoute.PartyMode) },
+                                    onPlaylistDoctor = { navigator.push(AppRoute.PlaylistDoctor) },
+                                    onOfflinePacks = { navigator.push(AppRoute.OfflinePacks) },
+                                    onSongRadar = { navigator.push(AppRoute.SongRadar) },
                                     onConnect = { navigator.push(AppRoute.Connect) },
                                     onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
                                     onAppLanguage = { showAppLanguage = true },
@@ -3764,6 +3869,11 @@ private fun BitChordApp(
                                     replayYear = replayYearBadge,
                                     homeLayout = homeLayout,
                                     onLogoClick = { navigator.push(AppRoute.RecognizeMusic) },
+                                    catchUpContent = {
+                                        com.music.bitchord.extras.CatchUpBanner(
+                                            onClick = { navigator.push(AppRoute.CatchUpHub) },
+                                        )
+                                    },
                                     onTopPickLongPress = { pick ->
                                         pick.browseId?.let { browseId ->
                                             onShelfLongPress(
@@ -4163,6 +4273,12 @@ private fun BitChordApp(
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)
                             AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
                             AppRoute.RecognizeMusic -> "BarrMusic Lightning"
+                            AppRoute.CatchUpHub -> "Catch Up"
+                            AppRoute.TimeMachine -> "Time Machine Mix"
+                            AppRoute.PartyMode -> "BarrMix Party Mode"
+                            AppRoute.PlaylistDoctor -> "Playlist Doctor"
+                            AppRoute.OfflinePacks -> "Smart Offline Packs"
+                            AppRoute.SongRadar -> "Song Radar"
                             AppRoute.Connect -> stringResource(R.string.connect_to_pc)
                             AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                             AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
@@ -4500,6 +4616,32 @@ private fun BitChordApp(
                         pageColor = chromePageColor,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
+
+                    if (moodSwitcherOn && player.song != null && !showNowPlaying && route == null) {
+                        com.music.bitchord.extras.MoodSwitcherButton(
+                            loading = switchingMood,
+                            onPick = { mood ->
+                                val current = player.song
+                                switchingMood = mood
+                                scope.launch {
+                                    val songs = runCatching {
+                                        com.music.bitchord.extras.buildMoodMix(mood, current, extrasHistorySongs)
+                                    }.getOrDefault(emptyList())
+                                    switchingMood = null
+                                    if (songs.isNotEmpty()) {
+                                        playFrom(
+                                            songs,
+                                            0,
+                                            QueueSource("Mood: ${mood.label}", PlaybackSourceType.QUEUE),
+                                        )
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 16.dp, bottom = 176.dp),
+                        )
+                    }
 
                     // Whichever bar is drawing reports its height here, for the
                     // guard to read at layout — never in composition, see the guard.

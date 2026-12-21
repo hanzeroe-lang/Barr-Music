@@ -202,6 +202,7 @@ fun HomeScreen(
      */
     homeLayout: HomeLayout = HomeLayout.Default,
     onLogoClick: () -> Unit = {},
+    catchUpContent: (@Composable () -> Unit)? = null,
 ) {
     // YouTube's Listen again drawn as Speed dial, a grid at the head of Home
     // (see [SpeedDialShelf]); off leaves the shelf as the feed's other rows are.
@@ -243,6 +244,9 @@ fun HomeScreen(
         ) {
             if (title != null) {
                 item { HomeTitle(title, replayYear, onLogoClick = onLogoClick) }
+            }
+            catchUpContent?.let { catchUp ->
+                item(key = "catch_up_banner") { catchUp() }
             }
             if (!signedIn && onSignIn != null) {
                 item {

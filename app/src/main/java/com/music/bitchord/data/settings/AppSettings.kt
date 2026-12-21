@@ -348,6 +348,16 @@ object AppSettings {
     /** Optional AudD token for BarrMusic Lightning recognition. */
     val lightningApiToken = MutableStateFlow("")
 
+    /** BarrMix Party Mode: live DJ transitions and host controls. */
+    val partyModeEnabled = MutableStateFlow(false)
+    val partyModePlus = MutableStateFlow(false)
+    val partyEnergy = MutableStateFlow("HYPE")
+    val partyClean = MutableStateFlow(false)
+    val partyLoudness = MutableStateFlow(true)
+    val moodSwitcherEnabled = MutableStateFlow(true)
+    val smartPacksWeekly = MutableStateFlow(true)
+    val smartPacksLastRefresh = MutableStateFlow(0L)
+
     /**
      * BitChord's own haptic switch. On by default, like the controls that were
      * already buzzing; the system touch-feedback switch still has to be on too.
@@ -1291,6 +1301,14 @@ object AppSettings {
             BarrMixMode.valueOf(prefs.getString(KEY_BARRMIX_MODE, BarrMixMode.AUTO.name) ?: BarrMixMode.AUTO.name)
         }.getOrDefault(BarrMixMode.AUTO)
         lightningApiToken.value = prefs.getString(KEY_LIGHTNING_API_TOKEN, "") ?: ""
+        partyModeEnabled.value = prefs.getBoolean(KEY_PARTY_MODE, false)
+        partyModePlus.value = prefs.getBoolean(KEY_PARTY_MODE_PLUS, false)
+        partyEnergy.value = prefs.getString(KEY_PARTY_ENERGY, "HYPE") ?: "HYPE"
+        partyClean.value = prefs.getBoolean(KEY_PARTY_CLEAN, false)
+        partyLoudness.value = prefs.getBoolean(KEY_PARTY_LOUDNESS, true)
+        moodSwitcherEnabled.value = prefs.getBoolean(KEY_MOOD_SWITCHER, true)
+        smartPacksWeekly.value = prefs.getBoolean(KEY_SMART_PACKS_WEEKLY, true)
+        smartPacksLastRefresh.value = prefs.getLong(KEY_SMART_PACKS_REFRESH, 0L)
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         HapticsSettings.enabled = hapticFeedbackEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
@@ -1728,6 +1746,53 @@ object AppSettings {
     fun setLightningApiToken(value: String) {
         lightningApiToken.value = value
         prefs.edit().putString(KEY_LIGHTNING_API_TOKEN, value).apply()
+    }
+
+    fun setPartyModeEnabled(value: Boolean) {
+        partyModeEnabled.value = value
+        prefs.edit().putBoolean(KEY_PARTY_MODE, value).apply()
+        if (value) setBarrMixMode(BarrMixMode.CLUB)
+    }
+
+    fun setPartyModePlus(value: Boolean) {
+        partyModePlus.value = value
+        prefs.edit().putBoolean(KEY_PARTY_MODE_PLUS, value).apply()
+    }
+
+    fun setPartyEnergy(value: String) {
+        partyEnergy.value = value
+        prefs.edit().putString(KEY_PARTY_ENERGY, value).apply()
+        when (value) {
+            "HYPE" -> setBarrMixMode(BarrMixMode.CLUB)
+            "SINGALONG" -> setBarrMixMode(BarrMixMode.SMOOTH)
+            "CHILL" -> setBarrMixMode(BarrMixMode.DJ)
+        }
+    }
+
+    fun setPartyClean(value: Boolean) {
+        partyClean.value = value
+        prefs.edit().putBoolean(KEY_PARTY_CLEAN, value).apply()
+    }
+
+    fun setPartyLoudness(value: Boolean) {
+        partyLoudness.value = value
+        prefs.edit().putBoolean(KEY_PARTY_LOUDNESS, value).apply()
+    }
+
+    fun setMoodSwitcherEnabled(value: Boolean) {
+        moodSwitcherEnabled.value = value
+        prefs.edit().putBoolean(KEY_MOOD_SWITCHER, value).apply()
+    }
+
+    fun setSmartPacksWeekly(value: Boolean) {
+        smartPacksWeekly.value = value
+        prefs.edit().putBoolean(KEY_SMART_PACKS_WEEKLY, value).apply()
+    }
+
+    fun markSmartPacksRefreshed() {
+        val now = System.currentTimeMillis()
+        smartPacksLastRefresh.value = now
+        prefs.edit().putLong(KEY_SMART_PACKS_REFRESH, now).apply()
     }
 
     fun setHapticFeedbackEnabled(value: Boolean) {
@@ -2990,6 +3055,14 @@ object AppSettings {
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_BARRMIX_MODE = "barrmix_mode"
     private const val KEY_LIGHTNING_API_TOKEN = "lightning_api_token"
+    private const val KEY_PARTY_MODE = "party_mode_enabled"
+    private const val KEY_PARTY_MODE_PLUS = "party_mode_plus"
+    private const val KEY_PARTY_ENERGY = "party_energy"
+    private const val KEY_PARTY_CLEAN = "party_clean_lyrics"
+    private const val KEY_PARTY_LOUDNESS = "party_loudness_balance"
+    private const val KEY_MOOD_SWITCHER = "mood_switcher_enabled"
+    private const val KEY_SMART_PACKS_WEEKLY = "smart_packs_weekly"
+    private const val KEY_SMART_PACKS_REFRESH = "smart_packs_last_refresh"
     private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
