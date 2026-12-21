@@ -276,6 +276,7 @@ fun SettingsScreen(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val solidLiquidGlass by AppSettings.solidLiquidGlass.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
@@ -1444,6 +1445,14 @@ fun SettingsScreen(
                         title = progressiveBlurTitle,
                         checked = progressiveBlur,
                         onCheckedChange = AppSettings::setProgressiveBlur,
+                    )
+                }
+                row("Solid liquid glass", "glass", "blur", "nav bar", "solid", "frosted", divided = false) {
+                    SettingsSubRow(
+                        title = "Solid liquid glass (nav bar)",
+                        subtitle = "Make liquid glass/frosting solid without removing lyrics or player blur",
+                        checked = solidLiquidGlass,
+                        onCheckedChange = AppSettings::setSolidLiquidGlass,
                     )
                 }
                 if (liquidGlass) {

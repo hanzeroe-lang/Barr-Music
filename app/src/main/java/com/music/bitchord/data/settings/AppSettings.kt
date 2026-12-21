@@ -655,6 +655,12 @@ object AppSettings {
     val liquidGlass = MutableStateFlow(true)
 
     /**
+     * Makes liquid glass/nav bar solid (no backdrop blur/refraction), without
+     * disabling other blur effects like lyrics blur or player blur.
+     */
+    val solidLiquidGlass = MutableStateFlow(false)
+
+    /**
      * Frosts the glass instead of refracting it, for phones the lens shader is too
      * much for: the bar's rim, shadow, tint and motion all stay. A Liquid Glass
      * option, honoured only while [liquidGlass] is on.
@@ -1374,6 +1380,7 @@ object AppSettings {
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
+        solidLiquidGlass.value = prefs.getBoolean(KEY_SOLID_LIQUID_GLASS, false)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, false)
@@ -2020,6 +2027,11 @@ object AppSettings {
     fun setLiquidGlass(value: Boolean) {
         liquidGlass.value = value
         prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
+    }
+
+    fun setSolidLiquidGlass(value: Boolean) {
+        solidLiquidGlass.value = value
+        prefs.edit().putBoolean(KEY_SOLID_LIQUID_GLASS, value).apply()
     }
 
     fun setGlassPerformance(value: Boolean) {
@@ -2957,6 +2969,7 @@ object AppSettings {
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
+    private const val KEY_SOLID_LIQUID_GLASS = "solid_liquid_glass"
     private const val KEY_LIQUID_GLASS_OPACITY = "liquid_glass_opacity"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
