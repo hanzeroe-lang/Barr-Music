@@ -80,20 +80,47 @@ object MusicRecognizer {
             error(err ?: "Recognition error")
         }
         val result = root.optJSONObject("result") ?: error("No match found")
-        val title = result.optString("title").takeIf { it.isNotBlank() } ?: error("No match found")
-        val artist = result.optString("artist").takeIf { it.isNotBlank() } ?: "Unknown artist"
+        val rawTitle = result.optString("title").takeIf { it.isNotBlank() } ?: error("No match found")
+        val rawArtist = result.optString("artist").takeIf { it.isNotBlank() } ?: "Unknown artist"
         val apple = result.optJSONObject("apple_music")
         val artwork = apple?.optJSONObject("artwork")?.optString("url")
-            ?.replace("{w}", "600")?.replace("{h}", "600")
+            ?.replace("{w}", "1200")?.replace("{h}", "1200")
         return RecognizedSong(
-            title = title,
-            artist = artist,
-            album = result.optString("album").takeIf { it.isNotBlank() },
+            title = simplifyTitle(rawTitle),
+            artist = simplifyArtist(rawArtist),
+            album = result.optString("album").takeIf { it.isNotBlank() }?.let(::simplifyTitle),
             releaseDate = result.optString("release_date").takeIf { it.isNotBlank() },
             label = result.optString("label").takeIf { it.isNotBlank() },
             timecode = result.optString("timecode").takeIf { it.isNotBlank() },
             songLink = result.optString("song_link").takeIf { it.isNotBlank() },
             artworkUrl = artwork,
         )
+    }
+
+    private fun simplifyTitle(value: String): String {
+        var t = value.trim()
+        // Remove common non-original descriptors.
+        val junk = listOf(
+            "remix", "edit", "version", "remaster", "remastered", "live", "cover",
+            "karaoke", "instrumental", "acoustic", "bootleg", "mix", "rework",
+            "sped up", "slowed", "nightcore", "demo", "radio edit", "extended"
+        )
+        t = t.replace(Regex("""\s*[\(\[]([^)\]]+)[]\)]""")) { m ->
+            val inner = m.groupValues[1].lowercase()
+            if (junk.any { inner.contains(it) }) "" else m.value
+        }
+        t = t.replace(Regex("""\s*-\s*(.*)$""")) { m ->
+            val inner = m.groupValues[1].lowercase()
+            if (junk.any { inner.contains(it) }) "" else m.value
+        }
+        t = t.replace(Regex("""\s+"""), " ").trim().trim('-', '–', '—', ' ')
+        return t.ifBlank { value.trim() }
+    }
+
+    private fun simplifyArtist(value: String): String {
+        var a = value.trim()
+        a = a.replace(Regex("""\s*(feat\.?|ft\.?|featuring|with)\s+.*$""", RegexOption.IGNORE_CASE), "")
+        a = a.replace(Regex("""\s+x\s+.*$""", RegexOption.IGNORE_CASE), "")
+        return a.trim().ifBlank { value.trim() }
     }
 }

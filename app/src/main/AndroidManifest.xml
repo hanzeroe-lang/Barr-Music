@@ -192,6 +192,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="barrmusic" android:host="lightning" />
+            </intent-filter>
+
             <!--
               YouTube Music links: a song, an album, a playlist or an artist,
               tapped anywhere on the device.

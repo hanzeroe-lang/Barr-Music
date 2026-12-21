@@ -457,11 +457,26 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val ACTION_OPEN_LIGHTNING = "com.music.bitchord.action.OPEN_LIGHTNING"
         val openLightning = kotlinx.coroutines.flow.MutableStateFlow(false)
+        val pendingVoiceQuery = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        val incoming = intent ?: return
+        if (incoming.action == ACTION_OPEN_LIGHTNING || incoming.data?.scheme == "barrmusic" && incoming.data?.host == "lightning") {
+            openLightning.value = true
+            return
+        }
+        if (incoming.action == "android.media.action.MEDIA_PLAY_FROM_SEARCH") {
+            val query = incoming.getStringExtra(android.app.SearchManager.QUERY)
+                ?: incoming.getStringExtra("query")
+                ?: incoming.getStringExtra(android.provider.MediaStore.EXTRA_MEDIA_TITLE)
+            if (!query.isNullOrBlank()) pendingVoiceQuery.value = query
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent?.action == ACTION_OPEN_LIGHTNING) openLightning.value = true
+        handleIncomingIntent(intent)
         enableEdgeToEdge()
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time BitChordApp first reads it.
@@ -572,7 +587,7 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == ACTION_OPEN_LIGHTNING) openLightning.value = true
+        handleIncomingIntent(intent)
         // Replaces what getIntent() returns, so the extra this consumes is the
         // one that just arrived and not the one the task was started with.
         setIntent(intent)
@@ -903,6 +918,14 @@ private fun BitChordApp(
             MainActivity.openLightning.value = false
             navigator.push(AppRoute.RecognizeMusic)
         }
+    }
+    val pendingVoiceQuery by MainActivity.pendingVoiceQuery.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingVoiceQuery) {
+        val query = pendingVoiceQuery ?: return@LaunchedEffect
+        MainActivity.pendingVoiceQuery.value = null
+        viewModel.searchFor(query)
+        selectedTab = TAB_SEARCH
+        navigator.clear()
     }
     val topEntry = navigator.visibleEntry(detailStack.size)
     // An artist's open shelf is drawn by the artist page itself, so it is not a
