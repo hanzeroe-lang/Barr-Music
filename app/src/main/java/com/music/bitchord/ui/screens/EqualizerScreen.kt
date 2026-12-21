@@ -149,6 +149,52 @@ fun EqualizerScreen(
         )
         Column(modifier = Modifier.graphicsLayer { alpha = settingsAlpha }) {
             Spacer(Modifier.height(18.dp))
+            SettingsGroup(header = "Sound profiles") {
+                SettingsRow(
+                    icon = SfIcons.GraphicEq,
+                    title = "Bass Boost",
+                    subtitle = "More low end and punch",
+                    enabled = enabled,
+                    onClick = {
+                        AppSettings.setEqualizerMode(EqualizerMode.MANUAL)
+                        AppSettings.setEqualizerPreset(EqualizerPreset.BASS_BOOST)
+                    },
+                )
+                RowDivider()
+                SettingsRow(
+                    icon = SfIcons.GraphicEq,
+                    title = "Vocal",
+                    subtitle = "Clear voices and mids",
+                    enabled = enabled,
+                    onClick = {
+                        AppSettings.setEqualizerMode(EqualizerMode.MANUAL)
+                        AppSettings.setEqualizerPreset(EqualizerPreset.VOCAL)
+                    },
+                )
+                RowDivider()
+                SettingsRow(
+                    icon = SfIcons.GraphicEq,
+                    title = "Concert",
+                    subtitle = "Big live sound",
+                    enabled = enabled,
+                    onClick = {
+                        AppSettings.setEqualizerMode(EqualizerMode.MANUAL)
+                        AppSettings.setEqualizerPreset(EqualizerPreset.ROCK)
+                    },
+                )
+                RowDivider()
+                SettingsRow(
+                    icon = SfIcons.GraphicEq,
+                    title = "Night",
+                    subtitle = "Softer, less harsh",
+                    enabled = enabled,
+                    onClick = {
+                        AppSettings.setEqualizerMode(EqualizerMode.MANUAL)
+                        AppSettings.setEqualizerPreset(EqualizerPreset.LATE_NIGHT)
+                    },
+                )
+            }
+            Spacer(Modifier.height(18.dp))
             SegmentedControl(
                 options = EqualizerMode.entries.map { it.localizedLabel() },
                 selectedIndex = EqualizerMode.entries.indexOf(mode),

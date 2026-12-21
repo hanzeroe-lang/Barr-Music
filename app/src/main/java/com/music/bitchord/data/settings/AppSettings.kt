@@ -342,6 +342,9 @@ object AppSettings {
      */
     val smartFadeEnabled = MutableStateFlow(false)
 
+    /** BarrMix 2.0 transition style. AUTO uses smart analysis; others use fixed blends. */
+    val barrMixMode = MutableStateFlow(BarrMixMode.AUTO)
+
     /**
      * BitChord's own haptic switch. On by default, like the controls that were
      * already buzzing; the system touch-feedback switch still has to be on too.
@@ -1281,6 +1284,9 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        barrMixMode.value = runCatching {
+            BarrMixMode.valueOf(prefs.getString(KEY_BARRMIX_MODE, BarrMixMode.AUTO.name) ?: BarrMixMode.AUTO.name)
+        }.getOrDefault(BarrMixMode.AUTO)
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         HapticsSettings.enabled = hapticFeedbackEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
@@ -1693,6 +1699,26 @@ object AppSettings {
         }
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
+    }
+
+    fun setBarrMixMode(mode: BarrMixMode) {
+        barrMixMode.value = mode
+        prefs.edit().putString(KEY_BARRMIX_MODE, mode.name).apply()
+        when (mode) {
+            BarrMixMode.AUTO -> setSmartFadeEnabled(true)
+            BarrMixMode.SMOOTH -> {
+                setSmartFadeEnabled(false)
+                setCrossfadeSeconds(5)
+            }
+            BarrMixMode.CLUB -> {
+                setSmartFadeEnabled(false)
+                setCrossfadeSeconds(8)
+            }
+            BarrMixMode.DJ -> {
+                setSmartFadeEnabled(false)
+                setCrossfadeSeconds(12)
+            }
+        }
     }
 
     fun setHapticFeedbackEnabled(value: Boolean) {
@@ -2953,6 +2979,7 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
+    private const val KEY_BARRMIX_MODE = "barrmix_mode"
     private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
@@ -3153,3 +3180,6 @@ enum class AppAccent(val label: String) {
 
 
 
+
+
+enum class BarrMixMode { AUTO, SMOOTH, CLUB, DJ }

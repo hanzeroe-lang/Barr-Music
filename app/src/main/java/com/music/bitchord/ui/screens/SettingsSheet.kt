@@ -1099,8 +1099,9 @@ fun SettingsScreen(
             val automixTitle = stringResource(R.string.automix)
             val artTransitionTitle = stringResource(R.string.automix_art_transition)
             val miniArtTransitionTitle = stringResource(R.string.automix_mini_art_transition)
+            val barrMixMode by AppSettings.barrMixMode.collectAsStateWithLifecycle()
             row(
-                automixTitle, "crossfade", "smart fade", "mix", "beta",
+                automixTitle, "crossfade", "smart fade", "mix", "beta", "barrmix", "dj",
                 artTransitionTitle.takeIf { smartFade }, miniArtTransitionTitle.takeIf { smartFade },
             ) {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -1118,6 +1119,27 @@ fun SettingsScreen(
                             )
                         },
                         onClick = { AppSettings.setSmartFadeEnabled(!smartFade) },
+                    )
+                    SettingsRow(
+                        icon = SfIcons.Tune,
+                        title = "BarrMix mode",
+                        subtitle = "Tap to change transition style",
+                        value = when (barrMixMode) {
+                            com.music.bitchord.data.settings.BarrMixMode.AUTO -> "Auto"
+                            com.music.bitchord.data.settings.BarrMixMode.SMOOTH -> "Smooth"
+                            com.music.bitchord.data.settings.BarrMixMode.CLUB -> "Club"
+                            com.music.bitchord.data.settings.BarrMixMode.DJ -> "DJ"
+                        },
+                        onClick = {
+                            val next = when (barrMixMode) {
+                                com.music.bitchord.data.settings.BarrMixMode.AUTO -> com.music.bitchord.data.settings.BarrMixMode.SMOOTH
+                                com.music.bitchord.data.settings.BarrMixMode.SMOOTH -> com.music.bitchord.data.settings.BarrMixMode.CLUB
+                                com.music.bitchord.data.settings.BarrMixMode.CLUB -> com.music.bitchord.data.settings.BarrMixMode.DJ
+                                com.music.bitchord.data.settings.BarrMixMode.DJ -> com.music.bitchord.data.settings.BarrMixMode.AUTO
+                            }
+                            AppSettings.setBarrMixMode(next)
+                        },
+                        enabled = !bitPerfectReady,
                     )
                     if (smartFade) {
                         val artwork by AppSettings.autoMixArtwork.collectAsStateWithLifecycle()
