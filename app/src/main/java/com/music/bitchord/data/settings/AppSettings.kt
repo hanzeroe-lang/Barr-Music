@@ -524,7 +524,7 @@ object AppSettings {
     /** What Karaoke is doing, for the button; written by the playback service. */
     val karaokeStatus = MutableStateFlow(com.music.bitchord.ui.player.KaraokeStatus.Off)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
-    val appFont = MutableStateFlow(AppFont.DEFAULT)
+    val appFont = MutableStateFlow(AppFont.SPOTIFY_MIX)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -669,7 +669,7 @@ object AppSettings {
     val progressiveBlur = MutableStateFlow(false)
 
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
-    val lyricsBlur = MutableStateFlow(true)
+    val lyricsBlur = MutableStateFlow(false)
 
     /** Positive values delay synced lyrics; negative values bring them forward. */
     val lyricsOffsetMs = MutableStateFlow(0)
@@ -794,6 +794,8 @@ object AppSettings {
      */
     val hideLyricsActions = MutableStateFlow(true)
     val liquidGlassChromaticAberration = MutableStateFlow(true)
+    /** How frosted the liquid glass tint is (0.10 = transparent, 0.50 = frosted). */
+    val liquidGlassOpacity = MutableStateFlow(0.22f)
     val syncedLyrics = MutableStateFlow(true)
 
     /** The databases [syncedLyrics] may ask. Empty is the same as off. */
@@ -1309,8 +1311,8 @@ object AppSettings {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
         appFont.value = runCatching {
-            AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
-        }.getOrDefault(AppFont.DEFAULT)
+            AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.SPOTIFY_MIX.name)
+        }.getOrDefault(AppFont.SPOTIFY_MIX)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
         autoPlayOnBluetoothConnection.value = prefs.getBoolean(KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION, false)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
@@ -1357,7 +1359,7 @@ object AppSettings {
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
-        lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
+        lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, false)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
@@ -1395,6 +1397,7 @@ object AppSettings {
         }.getOrDefault(LastPlayerScreen.MAIN)
         hideLyricsActions.value = prefs.getBoolean(KEY_HIDE_LYRICS_ACTIONS, true)
         liquidGlassChromaticAberration.value = prefs.getBoolean(KEY_LIQUID_GLASS_CHROMATIC_ABERRATION, true)
+        liquidGlassOpacity.value = prefs.getFloat(KEY_LIQUID_GLASS_OPACITY, 0.22f).coerceIn(0.10f, 0.50f)
         syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
@@ -2051,6 +2054,12 @@ object AppSettings {
     fun setLiquidGlassChromaticAberration(value: Boolean) {
         liquidGlassChromaticAberration.value = value
         prefs.edit().putBoolean(KEY_LIQUID_GLASS_CHROMATIC_ABERRATION, value).apply()
+    }
+
+    fun setLiquidGlassOpacity(value: Float) {
+        val clamped = value.coerceIn(0.10f, 0.50f)
+        liquidGlassOpacity.value = clamped
+        prefs.edit().putFloat(KEY_LIQUID_GLASS_OPACITY, clamped).apply()
     }
 
     fun setSyncedLyrics(value: Boolean) {
@@ -2900,6 +2909,7 @@ object AppSettings {
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
+    private const val KEY_LIQUID_GLASS_OPACITY = "liquid_glass_opacity"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"

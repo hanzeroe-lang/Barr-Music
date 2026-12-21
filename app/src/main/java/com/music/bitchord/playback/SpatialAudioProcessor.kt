@@ -122,9 +122,9 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
         if (dtsx) {
             val w = (dtsxWidth.coerceIn(0, 100) / 100f)
-            // 1) Input preamp headroom (-2.5 dB)
-            val inL = left * 0.75f
-            val inR = right * 0.75f
+            // 1) Input preamp headroom (-3.5 dB) for a quieter, lighter feel.
+            val inL = left * 0.668f
+            val inR = right * 0.668f
 
             // 2) Clean mid/side. Keep mid anchored (0 dB).
             val m = (inL + inR) * 0.5f
@@ -135,43 +135,47 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             val sHp1 = s - sideHpL
             sideHpR += hpA * (sHp1 - sideHpR)
             val sHp = sHp1 - sideHpR
-            val sideBoost = 1f + (0.19f * w) // +1.5dB max
+            val sideBoost = 1f + (0.14f * w) // gentle width, easier on ears
             val wL = m + sHp * sideBoost
             val wR = m - sHp * sideBoost
 
-            // 3) Subtle early reflections (4-14ms), lowpassed at ~3.5k and highpassed at ~250Hz, very low blend.
+            // 3) Subtle early reflections (4-14ms), lowpassed and highpassed for smoothness.
             dL[i0] = wL; dR[i0] = wR
             fun tap(buf: FloatArray, idx: Int) = buf[idx]
             val dl1 = tap(dL, i1); val dr1 = tap(dR, i1)
             val dl2 = tap(dL, i2); val dr2 = tap(dR, i2)
             var wetL = dr1 * 0.55f + dr2 * 0.45f
             var wetR = dl1 * 0.55f + dl2 * 0.45f
-            // LPF ~3.5k
-            val lpA = 0.35f
+            // LPF ~2.8k to soften reflections.
+            val lpA = 0.28f
             dtsxAirL += lpA * (wetL - dtsxAirL); dtsxAirR += lpA * (wetR - dtsxAirR)
             wetL = dtsxAirL; wetR = dtsxAirR
             // HPF ~250Hz (one-pole)
             val hpRefA = 0.08f
             dtsxCrossL += hpRefA * (wetL - dtsxCrossL); dtsxCrossR += hpRefA * (wetR - dtsxCrossR)
             wetL -= dtsxCrossL; wetR -= dtsxCrossR
-            val refMix = 0.0316f * w // -30dB max, subtle
+            val refMix = 0.022f * w // very subtle
             var outL = wL + wetL * refMix
             var outR = wR + wetR * refMix
 
-            // 4) Punch & clarity EQ: +2dB @70Hz, -0.8dB @300Hz, +1.5dB @10kHz.
-            val lowA = 0.028f
+            // 4) Smooth clarity EQ: light low lift, gentle mud cut, soft air for crispness.
+            val lowA = 0.026f
             dtsxLowL += lowA * (outL - dtsxLowL); dtsxLowR += lowA * (outR - dtsxLowR)
-            val mudA = 0.12f
+            val mudA = 0.11f
             dtsxMudL += mudA * (outL - dtsxMudL); dtsxMudR += mudA * (outR - dtsxMudR)
             val airL = outL - dtsxMudL
             val airR = outR - dtsxMudR
-            outL = outL + dtsxLowL * 0.26f - dtsxMudL * 0.09f + airL * 0.10f
-            outR = outR + dtsxLowR * 0.26f - dtsxMudR * 0.09f + airR * 0.10f
+            outL = outL + dtsxLowL * 0.14f - dtsxMudL * 0.06f + airL * 0.06f
+            outR = outR + dtsxLowR * 0.14f - dtsxMudR * 0.06f + airR * 0.06f
 
-            // 5) Transparent peak limiter (-0.5 dB ceiling).
-            val ceiling = 0.944f
-            outL = outL.coerceIn(-ceiling, ceiling)
-            outR = outR.coerceIn(-ceiling, ceiling)
+            // 5) Soft peak limiter (-1 dB ceiling) for a calmer level.
+            val ceiling = 0.891f
+            fun softLimit(x: Float): Float {
+                val ax = kotlin.math.abs(x)
+                return if (ax <= ceiling) x else (ceiling + (1f - ceiling) * kotlin.math.tanh((ax - ceiling) / (1f - ceiling))) * kotlin.math.sign(x)
+            }
+            outL = softLimit(outL)
+            outR = softLimit(outR)
 
             i0 = (i0 + 1) % dL.size; i1 = (i1 + 1) % dL.size; i2 = (i2 + 1) % dL.size; i3 = (i3 + 1) % dL.size; i4 = (i4 + 1) % dL.size
             e1 = (e1 + 1) % eL.size; e2 = (e2 + 1) % eL.size; e3 = (e3 + 1) % eL.size

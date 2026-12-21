@@ -1,7 +1,11 @@
 package com.music.bitchord.data.stats
 
+import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.SearchHistory
@@ -56,7 +60,7 @@ object Backup {
 
     /** A suggested filename, dated so successive exports don't collide. */
     fun suggestedName(): String =
-        "bitchord-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
+        "barstoolrev-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
             Instant.now().atZone(ZoneId.systemDefault()),
         )}.json"
 
@@ -73,6 +77,39 @@ object Backup {
             context.contentResolver.openOutputStream(target, "wt")
                 ?.use { writeTo(it, pretty = true) }
                 ?: error("Couldn't open that file for writing")
+        }
+    }
+
+    /**
+     * Saves a full backup directly to the device Downloads folder as barstoolrev-*.json.
+     */
+    suspend fun downloadToPhone(context: Context): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val name = suggestedName()
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: error("Couldn't create file in Downloads")
+            try {
+                resolver.openOutputStream(uri, "wt")?.use { writeTo(it, pretty = true) }
+                    ?: error("Couldn't write file")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    values.clear()
+                    values.put(MediaStore.Downloads.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                }
+            } catch (t: Throwable) {
+                resolver.delete(uri, null, null)
+                throw t
+            }
+            name
         }
     }
 

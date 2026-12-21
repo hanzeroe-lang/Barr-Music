@@ -288,6 +288,7 @@ fun SettingsScreen(
     val fullBleedArtwork by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val portraitCoverArt by AppSettings.portraitCoverArt.collectAsStateWithLifecycle()
     val liquidGlassChromaticAberration by AppSettings.liquidGlassChromaticAberration.collectAsStateWithLifecycle()
+    val liquidGlassOpacity by AppSettings.liquidGlassOpacity.collectAsStateWithLifecycle()
     val fullBleedDetailArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
     val showTotalDuration by AppSettings.showTotalDuration.collectAsStateWithLifecycle()
     val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
@@ -383,6 +384,7 @@ fun SettingsScreen(
     // result reports itself under the word "Export".
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var importStatus by remember { mutableStateOf<String?>(null) }
+    var downloadStatus by remember { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
     var confirmClearSongCache by remember { mutableStateOf(false) }
     var confirmDeleteAutomixModel by remember { mutableStateOf(false) }
@@ -1374,6 +1376,20 @@ fun SettingsScreen(
                         onCheckedChange = AppSettings::setProgressiveBlur,
                     )
                 }
+                if (liquidGlass) {
+                    row("Liquid glass opacity", "glass", "frosted", "transparent", "opacity", divided = false) {
+                        SliderRow(
+                            icon = SfIcons.BlurOn,
+                            title = "Liquid glass opacity",
+                            value = "${(liquidGlassOpacity * 100).roundToInt()}%",
+                            sliderValue = liquidGlassOpacity,
+                            onSliderValue = { AppSettings.setLiquidGlassOpacity(it) },
+                            valueRange = 0.10f..0.50f,
+                            steps = 7,
+                            subtitle = "More transparent or more frosted",
+                        )
+                    }
+                }
             }
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps
@@ -1895,6 +1911,24 @@ fun SettingsScreen(
                     title = exportDataTitle,
                     subtitle = exportStatus ?: stringResource(R.string.export_data_subtitle),
                     onClick = { exportPicker.launch(Backup.suggestedName()) },
+                )
+            }
+            val downloadDataTitle = "Download data to phone"
+            row(downloadDataTitle, "backup", "download", "barstoolrev", "playlists", "replay") {
+                SettingsRow(
+                    icon = SfIcons.FileDownload,
+                    title = downloadDataTitle,
+                    subtitle = downloadStatus ?: "Save full backup (playlists, replay, settings) to Downloads as barstoolrev",
+                    onClick = {
+                        backupScope.launch {
+                            downloadStatus = "Saving backup..."
+                            val result = Backup.downloadToPhone(context)
+                            downloadStatus = result.fold(
+                                onSuccess = { name -> "Saved to Downloads/$name" },
+                                onFailure = { context.getString(R.string.export_failed, it.message ?: context.getString(R.string.unknown_error)) },
+                            )
+                        }
+                    },
                 )
             }
             val importDataTitle = stringResource(R.string.import_data)
@@ -3081,9 +3115,10 @@ internal fun SliderRow(
     steps: Int,
     subtitle: String? = null,
 ) {
+    val settingsAccent = Color(0xFF34C759)
     val colors = SliderDefaults.colors(
-        thumbColor = MaterialTheme.colorScheme.primary,
-        activeTrackColor = MaterialTheme.colorScheme.primary,
+        thumbColor = settingsAccent,
+        activeTrackColor = settingsAccent,
         inactiveTrackColor = MaterialTheme.colorScheme.outline,
     )
     Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)) {
