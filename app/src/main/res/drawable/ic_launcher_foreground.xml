@@ -4,16 +4,20 @@
     android:viewportWidth="1024"
     android:viewportHeight="1024">
     <!--
-      BarrMusic mark, zoomed out and set in emerald green. The art now fills
-      about 42% of the canvas, leaving a wide, clean margin on every side and
-      staying comfortably inside the adaptive-icon safe zone.
+      BarrMusic mark (new logo, svg 4) on the black adaptive background.
+      The mark fills about 45% of the canvas, kept inside the adaptive-icon
+      safe zone with a clean margin on every side.
     -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M296,394.18 H394.18 A117.82,117.82 0 0 1 394.18,629.82 H296 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:fillAlpha="0.6"
-        android:pathData="M728,394.18 H629.82 A117.82,117.82 0 0 0 629.82,629.82 H728 Z" />
+    <group
+        android:scaleX="6.75"
+        android:scaleY="6.75"
+        android:translateX="107"
+        android:translateY="107">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M26 48C26 44.6863 28.6863 42 32 42H42C51.9411 42 60 50.0589 60 60C60 69.9411 51.9411 78 42 78H32C28.6863 78 26 75.3137 26 72V48Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M94 48C94 44.6863 91.3137 42 88 42H78C68.0589 42 60 50.0589 60 60C60 69.9411 68.0589 78 78 78H88C91.3137 78 94 75.3137 94 72V48Z" />
+    </group>
 </vector>
-

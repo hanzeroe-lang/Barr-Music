@@ -1,10 +1,10 @@
 <!--
-  Status-bar / notification variant of the BarrMusic mark.
+  Status-bar / notification variant of the BarrMusic mark (new logo, svg 5).
 
   Notification small icons are silhouettes: Android drops colour and keeps the
-  alpha channel, so the fill is opaque white. The group scales the 240x160 art
-  down to a 16-unit box centred in the 24x24 canvas, leaving a comfortable
-  margin on every side.
+  alpha channel, so the fill is opaque white. The group centres the 68x36 mark
+  in a 16-unit-wide box in the 24x24 canvas, leaving a comfortable margin on
+  every side.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
@@ -12,15 +12,15 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <group
-        android:scaleX="0.090909"
-        android:scaleY="0.090909"
-        android:translateX="1.091"
-        android:translateY="4.727">
+        android:scaleX="0.235294"
+        android:scaleY="0.235294"
+        android:translateX="-2.1176"
+        android:translateY="-2.1176">
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M32,32 H72 A48,48 0 0 1 72,128 H32 Z" />
+            android:pathData="M26 48C26 44.6863 28.6863 42 32 42H42C51.9411 42 60 50.0589 60 60C60 69.9411 51.9411 78 42 78H32C28.6863 78 26 75.3137 26 72V48Z" />
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M208,32 H168 A48,48 0 0 0 168,128 H208 Z" />
+            android:pathData="M94 48C94 44.6863 91.3137 42 88 42H78C68.0589 42 60 50.0589 60 60C60 69.9411 68.0589 78 78 78H88C91.3137 78 94 75.3137 94 72V48Z" />
     </group>
 </vector>
