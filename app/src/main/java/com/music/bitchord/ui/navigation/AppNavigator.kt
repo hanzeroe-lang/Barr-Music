@@ -56,6 +56,7 @@ sealed interface AppRoute {
 
     /** The Equalizer's list of preset curves. */
     data object EqualizerPresets : AppRoute
+    data object RecognizeMusic : AppRoute
 }
 
 /**

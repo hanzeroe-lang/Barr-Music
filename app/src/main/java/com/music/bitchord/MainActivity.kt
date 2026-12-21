@@ -3313,6 +3313,20 @@ private fun BitChordApp(
                                 WearOsScreen(contentPadding = listPadding)
                             } else if (pageRoute == AppRoute.Connect) {
                                 com.music.bitchord.ui.screens.ConnectScreen(contentPadding = listPadding)
+                            } else if (pageRoute == AppRoute.RecognizeMusic) {
+                                com.music.bitchord.ui.screens.RecognizeScreen(
+                                    contentPadding = listPadding,
+                                    onPlayQuery = { query ->
+                                        viewModel.searchFor(query)
+                                        selectedTab = TAB_SEARCH
+                                        navigator.clear()
+                                    },
+                                    onFavoriteQuery = { query ->
+                                        viewModel.searchFor(query)
+                                        selectedTab = TAB_SEARCH
+                                        navigator.clear()
+                                    },
+                                )
                             } else if (pageRoute == AppRoute.DriveBackup) {
                                 DriveBackupScreen(
                                     contentPadding = listPadding,
@@ -3388,6 +3402,7 @@ private fun BitChordApp(
                                     onSources = { navigator.push(AppRoute.Sources) },
                                     onListenTogether = { navigator.push(AppRoute.ListenTogether) },
                                     onWearOs = { navigator.push(AppRoute.WearOs) },
+                                    onRecognizeMusic = { navigator.push(AppRoute.RecognizeMusic) },
                                     onConnect = { navigator.push(AppRoute.Connect) },
                                     onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
                                     onAppLanguage = { showAppLanguage = true },
@@ -4108,6 +4123,7 @@ private fun BitChordApp(
                             AppRoute.Sources -> stringResource(R.string.sources)
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)
                             AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
+                            AppRoute.RecognizeMusic -> "Recognize music"
                             AppRoute.Connect -> stringResource(R.string.connect_to_pc)
                             AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                             AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)

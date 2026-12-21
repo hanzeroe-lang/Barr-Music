@@ -228,6 +228,7 @@ fun SettingsScreen(
     onSources: () -> Unit,
     onListenTogether: () -> Unit,
     onWearOs: () -> Unit,
+    onRecognizeMusic: () -> Unit = {},
     /** Opens [ConnectScreen]: the BarrMusic desktop app on the same network. */
     onConnect: () -> Unit = {},
     onSpotifyCanvasAuth: () -> Unit,
@@ -589,6 +590,14 @@ fun SettingsScreen(
                 val connectTitle = stringResource(R.string.connect_to_pc)
                 row(connectTitle, "pc", "desktop", "computer", "laptop", "devices", "connect", "transfer") {
                     ConnectSettingsRow(onClick = onConnect)
+                }
+                row("Recognize music", "shazam", "identify", "listen", "microphone", "song finder") {
+                    SettingsRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = "Recognize music",
+                        subtitle = "Identify a song playing around you",
+                        onClick = onRecognizeMusic,
+                    )
                 }
             }
 
@@ -1109,16 +1118,24 @@ fun SettingsScreen(
                         icon = SfIcons.AutoAwesome,
                         title = automixTitle,
                         badge = stringResource(R.string.beta),
-                        subtitle = stringResource(
-                            if (smartFade) R.string.automix_enabled_subtitle else R.string.automix_disabled_subtitle,
-                        ),
+                        subtitle = if (smartFade) {
+                            stringResource(R.string.automix_enabled_subtitle)
+                        } else {
+                            "Pick a BarrMix mode below, or turn on Auto for smart DJ transitions."
+                        },
                         trailing = {
                             IosSwitch(
                                 checked = smartFade,
-                                onCheckedChange = AppSettings::setSmartFadeEnabled,
+                                onCheckedChange = { enabled ->
+                                    if (enabled) AppSettings.setBarrMixMode(com.music.bitchord.data.settings.BarrMixMode.AUTO)
+                                    else AppSettings.setSmartFadeEnabled(false)
+                                },
                             )
                         },
-                        onClick = { AppSettings.setSmartFadeEnabled(!smartFade) },
+                        onClick = {
+                            if (smartFade) AppSettings.setSmartFadeEnabled(false)
+                            else AppSettings.setBarrMixMode(com.music.bitchord.data.settings.BarrMixMode.AUTO)
+                        },
                     )
                     SettingsRow(
                         icon = SfIcons.Tune,
