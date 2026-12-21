@@ -62,6 +62,9 @@ import coil3.compose.AsyncImage
 import com.music.bitchord.R
 import com.music.bitchord.data.recognition.MusicRecognizer
 import com.music.bitchord.data.recognition.RecognizedSong
+import com.music.bitchord.data.settings.AppSettings
+import androidx.compose.material3.OutlinedTextField
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 @Composable
@@ -76,13 +79,14 @@ fun RecognizeScreen(
     var listening by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<RecognizedSong?>(null) }
+    val apiToken by AppSettings.lightningApiToken.collectAsStateWithLifecycle()
 
     fun startRecognition() {
         if (listening) return
         error = null
         listening = true
         scope.launch {
-            val res = MusicRecognizer.recognize(context)
+            val res = MusicRecognizer.recognize(context, apiToken)
             listening = false
             res.onSuccess { result = it }.onFailure { error = it.message ?: "Couldn't recognize music" }
         }
@@ -232,8 +236,16 @@ fun RecognizeScreen(
                 }
 
                 Spacer(Modifier.height(24.dp))
+                OutlinedTextField(
+                    value = apiToken,
+                    onValueChange = AppSettings::setLightningApiToken,
+                    label = { Text("AudD API token (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    "Tip: hold your phone near the speaker for the fastest match.",
+                    "Tip: hold your phone near the speaker for the fastest match. Add an AudD token for higher/unlimited recognition limits.",
                     style = MaterialTheme.typography.bodySmall,
                     color = muted,
                     textAlign = TextAlign.Center,

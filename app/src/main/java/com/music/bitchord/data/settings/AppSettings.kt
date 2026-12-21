@@ -345,6 +345,9 @@ object AppSettings {
     /** BarrMix 2.0 transition style. AUTO uses smart analysis; others use fixed blends. */
     val barrMixMode = MutableStateFlow(BarrMixMode.AUTO)
 
+    /** Optional AudD token for BarrMusic Lightning recognition. */
+    val lightningApiToken = MutableStateFlow("")
+
     /**
      * BitChord's own haptic switch. On by default, like the controls that were
      * already buzzing; the system touch-feedback switch still has to be on too.
@@ -1287,6 +1290,7 @@ object AppSettings {
         barrMixMode.value = runCatching {
             BarrMixMode.valueOf(prefs.getString(KEY_BARRMIX_MODE, BarrMixMode.AUTO.name) ?: BarrMixMode.AUTO.name)
         }.getOrDefault(BarrMixMode.AUTO)
+        lightningApiToken.value = prefs.getString(KEY_LIGHTNING_API_TOKEN, "") ?: ""
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         HapticsSettings.enabled = hapticFeedbackEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
@@ -1719,6 +1723,11 @@ object AppSettings {
                 setCrossfadeSeconds(12)
             }
         }
+    }
+
+    fun setLightningApiToken(value: String) {
+        lightningApiToken.value = value
+        prefs.edit().putString(KEY_LIGHTNING_API_TOKEN, value).apply()
     }
 
     fun setHapticFeedbackEnabled(value: Boolean) {
@@ -2980,6 +2989,7 @@ object AppSettings {
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_BARRMIX_MODE = "barrmix_mode"
+    private const val KEY_LIGHTNING_API_TOKEN = "lightning_api_token"
     private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
