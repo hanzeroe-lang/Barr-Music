@@ -122,11 +122,11 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
         if (dtsx) {
             val w = (dtsxWidth.coerceIn(0, 100) / 100f)
-            // 1) Input preamp headroom (-3.5 dB) for a quieter, lighter feel.
-            val inL = left * 0.668f
-            val inR = right * 0.668f
+            // 1) Input preamp headroom (-3 dB) for a quieter, lighter feel.
+            val inL = left * 0.708f
+            val inR = right * 0.708f
 
-            // 2) Clean mid/side. Keep mid anchored (0 dB).
+            // 2) Mid/side widening (keeps vocals anchored, spreads instruments).
             val m = (inL + inR) * 0.5f
             val s = (inL - inR) * 0.5f
             // Side HPF at ~200Hz (2nd-order via cascaded one-pole HP) to keep bass mono/tight.
@@ -135,28 +135,41 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             val sHp1 = s - sideHpL
             sideHpR += hpA * (sHp1 - sideHpR)
             val sHp = sHp1 - sideHpR
-            val sideBoost = 1f + (0.14f * w) // gentle width, easier on ears
-            val wL = m + sHp * sideBoost
-            val wR = m - sHp * sideBoost
+            val sideBoost = 1f + (0.55f * w) // clearly spatial, still smooth
+            val midTrim = 1f - (0.04f * w)
+            val wL = m * midTrim + sHp * sideBoost
+            val wR = m * midTrim - sHp * sideBoost
 
-            // 3) Subtle early reflections (4-14ms), lowpassed and highpassed for smoothness.
-            dL[i0] = wL; dR[i0] = wR
+            // 3) Depth: gentle all-pass diffusion + crossfed early reflections.
+            val c1 = 0.16f; val c2 = -0.12f
+            val y1L = c1 * wL + ap1L; ap1L = wL - c1 * y1L
+            val y1R = c1 * wR + ap1R; ap1R = wR - c1 * y1R
+            val y2L = c2 * y1L + ap2L; ap2L = y1L - c2 * y2L
+            val y2R = c2 * y1R + ap2R; ap2R = y1R - c2 * y2R
+            val diffMix = 0.18f * w
+            val dffL = wL * (1f - diffMix) + y2L * diffMix
+            val dffR = wR * (1f - diffMix) + y2R * diffMix
+
+            dL[i0] = dffL; dR[i0] = dffR
             fun tap(buf: FloatArray, idx: Int) = buf[idx]
             val dl1 = tap(dL, i1); val dr1 = tap(dR, i1)
             val dl2 = tap(dL, i2); val dr2 = tap(dR, i2)
-            var wetL = dr1 * 0.55f + dr2 * 0.45f
-            var wetR = dl1 * 0.55f + dl2 * 0.45f
-            // LPF ~2.8k to soften reflections.
+            val dl3 = tap(dL, i3); val dr3 = tap(dR, i3)
+            val dl4 = tap(dL, i4); val dr4 = tap(dR, i4)
+            val early = 0.10f * w
+            val cross = 0.14f * w
+            var wetL = dl1 * early + dl3 * (early * 0.65f) + dr2 * cross + dr4 * (cross * 0.75f)
+            var wetR = dr1 * early + dr3 * (early * 0.65f) + dl2 * cross + dl4 * (cross * 0.75f)
+            // LPF ~2.8k to keep reflections smooth.
             val lpA = 0.28f
             dtsxAirL += lpA * (wetL - dtsxAirL); dtsxAirR += lpA * (wetR - dtsxAirR)
             wetL = dtsxAirL; wetR = dtsxAirR
-            // HPF ~250Hz (one-pole)
+            // HPF ~250Hz (one-pole) to avoid muddy space.
             val hpRefA = 0.08f
             dtsxCrossL += hpRefA * (wetL - dtsxCrossL); dtsxCrossR += hpRefA * (wetR - dtsxCrossR)
             wetL -= dtsxCrossL; wetR -= dtsxCrossR
-            val refMix = 0.022f * w // very subtle
-            var outL = wL + wetL * refMix
-            var outR = wR + wetR * refMix
+            var outL = dffL + wetL
+            var outR = dffR + wetR
 
             // 4) Smooth clarity EQ: light low lift, gentle mud cut, soft air for crispness.
             val lowA = 0.026f
@@ -165,8 +178,8 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             dtsxMudL += mudA * (outL - dtsxMudL); dtsxMudR += mudA * (outR - dtsxMudR)
             val airL = outL - dtsxMudL
             val airR = outR - dtsxMudR
-            outL = outL + dtsxLowL * 0.14f - dtsxMudL * 0.06f + airL * 0.06f
-            outR = outR + dtsxLowR * 0.14f - dtsxMudR * 0.06f + airR * 0.06f
+            outL = outL + dtsxLowL * 0.12f - dtsxMudL * 0.05f + airL * 0.05f
+            outR = outR + dtsxLowR * 0.12f - dtsxMudR * 0.05f + airR * 0.05f
 
             // 5) Soft peak limiter (-1 dB ceiling) for a calmer level.
             val ceiling = 0.891f
