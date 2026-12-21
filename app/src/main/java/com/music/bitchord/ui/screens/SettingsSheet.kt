@@ -16,7 +16,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -116,6 +117,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.positionChanged
@@ -262,6 +264,8 @@ fun SettingsScreen(
     val spatialAudioMode by AppSettings.spatialAudioMode.collectAsStateWithLifecycle()
     val spatialDirection by AppSettings.spatialDirection.collectAsStateWithLifecycle()
     val spatialMotion by AppSettings.spatialMotion.collectAsStateWithLifecycle()
+    val spatialX by AppSettings.spatialX.collectAsStateWithLifecycle()
+    val spatialY by AppSettings.spatialY.collectAsStateWithLifecycle()
     val dtsxWidth by AppSettings.dtsxWidth.collectAsStateWithLifecycle()
     val soundShapingEnabled by AppSettings.soundShapingEnabled.collectAsStateWithLifecycle()
     val soundGainDb by AppSettings.soundGainDb.collectAsStateWithLifecycle()
@@ -662,6 +666,23 @@ fun SettingsScreen(
 
                                 if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.SURROUND) {
                                     Text("BarrMusic Surround-Sound is tuned for clean, Apple-like 3D depth and instrument layering (no direction gimmicks).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                }
+                                if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.BARRX_PRO) {
+                                    Text("BARRX: PRO", style = MaterialTheme.typography.titleMedium, color = Color(0xFF34C759), fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp))
+                                    Text("Drag the ball to place audio around your head in real time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                    BarrxDirectionPad(
+                                        x = spatialX,
+                                        y = spatialY,
+                                        onChange = { nx, ny ->
+                                            AppSettings.setSpatialX(nx)
+                                            AppSettings.setSpatialY(ny)
+                                        },
+                                        modifier = Modifier
+                                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                                            .size(180.dp)
+                                            .align(Alignment.CenterHorizontally),
+                                    )
+                                    Text("Far / dome / tactile 3D. Quieter in the farther ear for realism.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                 }
                                 if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.DTSX) {
                                     Text("Width / Intensity: ${dtsxWidth}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
@@ -3602,3 +3623,58 @@ internal fun <T> ChoiceGroup(
 
 
 
+
+@Composable
+private fun BarrxDirectionPad(
+    x: Float,
+    y: Float,
+    onChange: (Float, Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = Color(0xFF34C759)
+    val surface = MaterialTheme.colorScheme.surfaceVariant
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(surface)
+            .pointerInput(Unit) {
+                detectDragGestures { change, _ ->
+                    change.consume()
+                    val nx = ((change.position.x / size.width) * 2f - 1f).coerceIn(-1f, 1f)
+                    val ny = (1f - (change.position.y / size.height) * 2f).coerceIn(-1f, 1f)
+                    onChange(nx, ny)
+                }
+            }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val pos = event.changes.firstOrNull()?.position ?: continue
+                        if (event.changes.any { it.pressed }) {
+                            val nx = ((pos.x / size.width) * 2f - 1f).coerceIn(-1f, 1f)
+                            val ny = (1f - (pos.y / size.height) * 2f).coerceIn(-1f, 1f)
+                            onChange(nx, ny)
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(size.width / 2f, size.height / 2f)
+            val r = size.minDimension / 2f
+            drawCircle(color = accent.copy(alpha = 0.18f), radius = r, center = c)
+            drawCircle(color = accent.copy(alpha = 0.55f), radius = r, center = c, style = Stroke(width = 3f))
+            drawCircle(color = accent.copy(alpha = 0.20f), radius = r * 0.66f, center = c, style = Stroke(width = 2f))
+            drawCircle(color = accent.copy(alpha = 0.20f), radius = r * 0.33f, center = c, style = Stroke(width = 2f))
+            drawLine(accent.copy(alpha = 0.25f), Offset(c.x, 0f), Offset(c.x, size.height), strokeWidth = 2f)
+            drawLine(accent.copy(alpha = 0.25f), Offset(0f, c.y), Offset(size.width, c.y), strokeWidth = 2f)
+            val bx = c.x + x.coerceIn(-1f, 1f) * r * 0.82f
+            val by = c.y - y.coerceIn(-1f, 1f) * r * 0.82f
+            drawCircle(color = accent.copy(alpha = 0.28f), radius = 22f, center = Offset(bx, by))
+            drawCircle(color = accent, radius = 10f, center = Offset(bx, by))
+        }
+        Text("FRONT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+        Text("BACK", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+    }
+}

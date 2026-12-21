@@ -396,7 +396,8 @@ internal fun PlaybackQualityLabel(
         losslessRequested = effectiveQuality == AudioQuality.LOSSLESS,
         nerdStats = nerdStats,
         spatialAtmosSelected = spatialMode == 1,
-                    spatialDtsxSelected = spatialMode == 5,
+        spatialDtsxSelected = spatialMode == 5,
+        spatialBarrxSelected = spatialMode == 6,
         modifier = modifier,
     )
 }
@@ -2306,6 +2307,7 @@ private fun LosslessOrStats(
     nerdStats: NerdStats.Snapshot?,
     spatialAtmosSelected: Boolean = false,
     spatialDtsxSelected: Boolean = false,
+    spatialBarrxSelected: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     when {
@@ -2348,6 +2350,12 @@ private fun LosslessOrStats(
         )
         spatialDtsxSelected && nerdStats?.isLossless == true -> LosslessLabel(
             text = "DTS:X",
+            animated = true,
+            iconPainter = painterResource(Res.drawable.ic_lossless),
+            modifier = modifier,
+        )
+        spatialBarrxSelected && nerdStats?.isLossless == true -> LosslessLabel(
+            text = "BARRX: PRO",
             animated = true,
             iconPainter = painterResource(Res.drawable.ic_lossless),
             modifier = modifier,

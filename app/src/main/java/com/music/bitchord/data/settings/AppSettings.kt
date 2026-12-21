@@ -115,11 +115,10 @@ enum class BitPerfectMode {
  * a configured source's bit-exact file end up as a file on disk.
  */
 enum class SpatialAudioMode(val label: String, val detail: String) {
-    ENHANCED("Enhanced", "Wider stage with balanced clarity"),
+    BARRX_PRO("BARRX: PRO", "Flagship 3D dome: far, crisp, tactile, with real-time direction"),
     ATMOS("Dolby Atmos", "Deeper 3D wrap-around, more immersive"),
     SURROUND("Spatial Audio", "Apple-like 3D depth: layered, crisp, immersive"),
     CINEMA("Cinema 4DX", "Every instrument placed at a different 3D angle, cinema-like"),
-    SONY360("Sony 360 Reality Audio", "Spherical 360 sound bubble with height and around-you placement"),
     DTSX("DTS:X", "Studio-speaker width, externalization, and crisp punch for headphones"),
 }
 
@@ -460,10 +459,13 @@ object AppSettings {
      * us a stereo stream, so there's no Atmos-style source to render.
      */
     val spatialAudio = MutableStateFlow(false)
-    /** Spatial processing mode: ENHANCED (current) or ATMOS (more immersive). */
-    val spatialAudioMode = MutableStateFlow(SpatialAudioMode.ENHANCED)
+    /** Spatial processing mode. */
+    val spatialAudioMode = MutableStateFlow(SpatialAudioMode.BARRX_PRO)
     val spatialAudioModeInt = MutableStateFlow(0)
     val spatialDirection = MutableStateFlow(SpatialDirection.FRONT)
+    /** BARRX: PRO 3D position, -1..1 (left/right, back/front). */
+    val spatialX = MutableStateFlow(0f)
+    val spatialY = MutableStateFlow(0f)
     val spatialMotion = MutableStateFlow(true)
     val dtsxWidth = MutableStateFlow(65)
     val dtsxBassPunch = MutableStateFlow(true)
@@ -1302,9 +1304,19 @@ object AppSettings {
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
-        spatialAudioMode.value = runCatching { SpatialAudioMode.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_MODE, null) ?: SpatialAudioMode.ENHANCED.name) }.getOrDefault(SpatialAudioMode.ENHANCED)
-        spatialAudioModeInt.value = when (spatialAudioMode.value) { SpatialAudioMode.ENHANCED -> 0; SpatialAudioMode.ATMOS -> 1; SpatialAudioMode.SURROUND -> 2; SpatialAudioMode.CINEMA -> 3; SpatialAudioMode.SONY360 -> 4; SpatialAudioMode.DTSX -> 5 }
+        spatialAudioMode.value = runCatching {
+            SpatialAudioMode.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_MODE, null) ?: SpatialAudioMode.BARRX_PRO.name)
+        }.getOrDefault(SpatialAudioMode.BARRX_PRO)
+        spatialAudioModeInt.value = when (spatialAudioMode.value) {
+            SpatialAudioMode.BARRX_PRO -> 6
+            SpatialAudioMode.ATMOS -> 1
+            SpatialAudioMode.SURROUND -> 2
+            SpatialAudioMode.CINEMA -> 3
+            SpatialAudioMode.DTSX -> 5
+        }
         spatialDirection.value = runCatching { SpatialDirection.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_DIRECTION, null) ?: SpatialDirection.FRONT.name) }.getOrDefault(SpatialDirection.FRONT)
+        spatialX.value = prefs.getFloat(KEY_SPATIAL_X, 0f).coerceIn(-1f, 1f)
+        spatialY.value = prefs.getFloat(KEY_SPATIAL_Y, 0f).coerceIn(-1f, 1f)
         spatialMotion.value = prefs.getBoolean(KEY_SPATIAL_AUDIO_MOTION, true)
         dtsxWidth.value = prefs.getInt(KEY_DTSX_WIDTH, 65).coerceIn(0, 100)
         dtsxBassPunch.value = prefs.getBoolean(KEY_DTSX_BASS_PUNCH, true)
@@ -1741,13 +1753,31 @@ object AppSettings {
 
     fun setSpatialAudioMode(value: SpatialAudioMode) {
         spatialAudioMode.value = value
-        spatialAudioModeInt.value = when (value) { SpatialAudioMode.ENHANCED -> 0; SpatialAudioMode.ATMOS -> 1; SpatialAudioMode.SURROUND -> 2; SpatialAudioMode.CINEMA -> 3; SpatialAudioMode.SONY360 -> 4; SpatialAudioMode.DTSX -> 5 }
+        spatialAudioModeInt.value = when (value) {
+            SpatialAudioMode.BARRX_PRO -> 6
+            SpatialAudioMode.ATMOS -> 1
+            SpatialAudioMode.SURROUND -> 2
+            SpatialAudioMode.CINEMA -> 3
+            SpatialAudioMode.DTSX -> 5
+        }
         prefs.edit().putString(KEY_SPATIAL_AUDIO_MODE, value.name).apply()
     }
 
     fun setSpatialDirection(value: SpatialDirection) {
         spatialDirection.value = value
         prefs.edit().putString(KEY_SPATIAL_AUDIO_DIRECTION, value.name).apply()
+    }
+
+    fun setSpatialX(value: Float) {
+        val v = value.coerceIn(-1f, 1f)
+        spatialX.value = v
+        prefs.edit().putFloat(KEY_SPATIAL_X, v).apply()
+    }
+
+    fun setSpatialY(value: Float) {
+        val v = value.coerceIn(-1f, 1f)
+        spatialY.value = v
+        prefs.edit().putFloat(KEY_SPATIAL_Y, v).apply()
     }
 
     fun setSpatialMotion(value: Boolean) {
@@ -2909,6 +2939,8 @@ object AppSettings {
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
     private const val KEY_SPATIAL_AUDIO_MODE = "spatial_audio_mode"
     private const val KEY_SPATIAL_AUDIO_DIRECTION = "spatial_audio_direction"
+    private const val KEY_SPATIAL_X = "spatial_x"
+    private const val KEY_SPATIAL_Y = "spatial_y"
     private const val KEY_SPATIAL_AUDIO_MOTION = "spatial_audio_motion"
     private const val KEY_DTSX_WIDTH = "dtsx_width"
     private const val KEY_DTSX_BASS_PUNCH = "dtsx_bass_punch"

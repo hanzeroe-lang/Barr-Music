@@ -26,6 +26,8 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     @Volatile var motion: Boolean = true
     @Volatile var dtsxWidth: Int = 65
     @Volatile var dtsxBassPunch: Boolean = true
+    @Volatile var spatialX: Float = 0f
+    @Volatile var spatialY: Float = 0f
 
     private var sampleRate: Int = 0
     private var channelCount: Int = 0
@@ -109,6 +111,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val cinema = mode == 3
         val sony360 = mode == 4
         val dtsx = mode == 5
+        val barrx = mode == 6
 
         // Keep bass tight/centered.
         val bassA = 0.06f
@@ -119,6 +122,81 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
         val mid = (mL + mR) * 0.5f
         val side = (mL - mR) * 0.5f
+
+        if (barrx) {
+            val x = spatialX.coerceIn(-1f, 1f)
+            val y = spatialY.coerceIn(-1f, 1f)
+            // Far/quiet "dome" bed: keep it gentle on ears.
+            val inL = left * 0.62f
+            val inR = right * 0.62f
+            val m = (inL + inR) * 0.5f
+            val s = (inL - inR) * 0.5f
+
+            // Directional ILD: one ear quieter than the other.
+            val pan = x * 0.55f
+            val leftGain = (1f - pan).coerceIn(0.35f, 1.35f)
+            val rightGain = (1f + pan).coerceIn(0.35f, 1.35f)
+            val front = ((y + 1f) * 0.5f).coerceIn(0f, 1f) // -1 back .. 1 front
+            val sideBoost = 1f + (0.22f + (1f - front) * 0.18f)
+            val midTrim = 0.92f - front * 0.04f
+            var outL = (m * midTrim + s * sideBoost) * leftGain
+            var outR = (m * midTrim - s * sideBoost) * rightGain
+
+            // Dome diffusion / tiny reverb tail.
+            val c1 = 0.18f; val c2 = -0.14f
+            val y1L = c1 * outL + ap1L; ap1L = outL - c1 * y1L
+            val y1R = c1 * outR + ap1R; ap1R = outR - c1 * y1R
+            val y2L = c2 * y1L + ap2L; ap2L = y1L - c2 * y2L
+            val y2R = c2 * y1R + ap2R; ap2R = y1R - c2 * y2R
+            val diffMix = 0.28f
+            outL = outL * (1f - diffMix) + y2L * diffMix
+            outR = outR * (1f - diffMix) + y2R * diffMix
+
+            dL[i0] = outL; dR[i0] = outR
+            fun tap(buf: FloatArray, idx: Int) = buf[idx]
+            val dl1 = tap(dL, i1); val dr1 = tap(dR, i1)
+            val dl2 = tap(dL, i2); val dr2 = tap(dR, i2)
+            val dl3 = tap(dL, i3); val dr3 = tap(dR, i3)
+            val dl4 = tap(dL, i4); val dr4 = tap(dR, i4)
+            val depth = (0.18f + (1f - front) * 0.10f)
+            var wetL = dr1 * depth + dr3 * (depth * 0.55f) + dl2 * (depth * 0.20f)
+            var wetR = dl1 * depth + dl3 * (depth * 0.55f) + dr2 * (depth * 0.20f)
+            // subtle front/back distance cue
+            val dist = (kotlin.math.abs(y) * 0.06f)
+            wetL += dl4 * dist
+            wetR += dr4 * dist
+            val lpA = 0.22f
+            dtsxAirL += lpA * (wetL - dtsxAirL); dtsxAirR += lpA * (wetR - dtsxAirR)
+            wetL = dtsxAirL; wetR = dtsxAirR
+            val hpRefA = 0.06f
+            dtsxCrossL += hpRefA * (wetL - dtsxCrossL); dtsxCrossR += hpRefA * (wetR - dtsxCrossR)
+            wetL -= dtsxCrossL; wetR -= dtsxCrossR
+            val reverb = 0.10f
+            outL = outL + wetL * reverb
+            outR = outR + wetR * reverb
+
+            // Crisp but soft: gentle air, tame mud.
+            val lowA = 0.03f
+            dtsxLowL += lowA * (outL - dtsxLowL); dtsxLowR += lowA * (outR - dtsxLowR)
+            val mudA = 0.12f
+            dtsxMudL += mudA * (outL - dtsxMudL); dtsxMudR += mudA * (outR - dtsxMudR)
+            val airL = outL - dtsxMudL
+            val airR = outR - dtsxMudR
+            outL = outL + dtsxLowL * 0.08f - dtsxMudL * 0.05f + airL * 0.04f
+            outR = outR + dtsxLowR * 0.08f - dtsxMudR * 0.05f + airR * 0.04f
+
+            val ceiling = 0.86f
+            fun softLimit(x: Float): Float {
+                val ax = kotlin.math.abs(x)
+                return if (ax <= ceiling) x else (ceiling + (1f - ceiling) * kotlin.math.tanh((ax - ceiling) / (1f - ceiling))) * kotlin.math.sign(x)
+            }
+            outL = softLimit(outL)
+            outR = softLimit(outR)
+
+            i0 = (i0 + 1) % dL.size; i1 = (i1 + 1) % dL.size; i2 = (i2 + 1) % dL.size; i3 = (i3 + 1) % dL.size; i4 = (i4 + 1) % dL.size
+            e1 = (e1 + 1) % eL.size; e2 = (e2 + 1) % eL.size; e3 = (e3 + 1) % eL.size
+            return outL to outR
+        }
 
         if (dtsx) {
             val w = (dtsxWidth.coerceIn(0, 100) / 100f)

@@ -8779,6 +8779,12 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.spatialMotion.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
+            AppSettings.spatialX.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.spatialY.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
             AppSettings.dtsxWidth.collect { applySpatialAudioEnabled() }
         }
 
@@ -8872,9 +8878,8 @@ class PlaybackService : MediaLibraryService() {
             com.music.bitchord.data.settings.SpatialAudioMode.ATMOS -> 1
             com.music.bitchord.data.settings.SpatialAudioMode.SURROUND -> 2
             com.music.bitchord.data.settings.SpatialAudioMode.CINEMA -> 3
-            com.music.bitchord.data.settings.SpatialAudioMode.SONY360 -> 4
             com.music.bitchord.data.settings.SpatialAudioMode.DTSX -> 5
-            else -> 0
+            com.music.bitchord.data.settings.SpatialAudioMode.BARRX_PRO -> 6
         }
         val direction = when (AppSettings.spatialDirection.value) {
             com.music.bitchord.data.settings.SpatialDirection.BACK -> 1
@@ -8884,6 +8889,8 @@ class PlaybackService : MediaLibraryService() {
         }
         val motion = AppSettings.spatialMotion.value
         val dtsxWidth = AppSettings.dtsxWidth.value
+        val sx = AppSettings.spatialX.value
+        val sy = AppSettings.spatialY.value
         spatialAudioProcessorA.enabled = enabled
         spatialAudioProcessorB.enabled = enabled
         spatialAudioProcessorA.mode = mode
@@ -8894,6 +8901,10 @@ class PlaybackService : MediaLibraryService() {
         spatialAudioProcessorB.motion = motion
         spatialAudioProcessorA.dtsxWidth = dtsxWidth
         spatialAudioProcessorB.dtsxWidth = dtsxWidth
+        spatialAudioProcessorA.spatialX = sx
+        spatialAudioProcessorB.spatialX = sx
+        spatialAudioProcessorA.spatialY = sy
+        spatialAudioProcessorB.spatialY = sy
     }
 
     /**
