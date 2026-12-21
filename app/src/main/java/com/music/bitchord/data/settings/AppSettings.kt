@@ -466,6 +466,10 @@ object AppSettings {
     /** BARRX: PRO 3D position, -1..1 (left/right, back/front). */
     val spatialX = MutableStateFlow(0f)
     val spatialY = MutableStateFlow(0f)
+    /** BARRX: PRO distance: 0 = close/in-head, 1 = far/room. */
+    val barrxDistance = MutableStateFlow(0.45f)
+    /** BARRX: PRO auto motion: slowly orbits the dome and wanders around the head. */
+    val barrxAutoMotion = MutableStateFlow(false)
     val spatialMotion = MutableStateFlow(true)
     val dtsxWidth = MutableStateFlow(65)
     val dtsxBassPunch = MutableStateFlow(true)
@@ -1317,6 +1321,8 @@ object AppSettings {
         spatialDirection.value = runCatching { SpatialDirection.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_DIRECTION, null) ?: SpatialDirection.FRONT.name) }.getOrDefault(SpatialDirection.FRONT)
         spatialX.value = prefs.getFloat(KEY_SPATIAL_X, 0f).coerceIn(-1f, 1f)
         spatialY.value = prefs.getFloat(KEY_SPATIAL_Y, 0f).coerceIn(-1f, 1f)
+        barrxDistance.value = prefs.getFloat(KEY_BARRX_DISTANCE, 0.45f).coerceIn(0f, 1f)
+        barrxAutoMotion.value = prefs.getBoolean(KEY_BARRX_AUTO_MOTION, false)
         spatialMotion.value = prefs.getBoolean(KEY_SPATIAL_AUDIO_MOTION, true)
         dtsxWidth.value = prefs.getInt(KEY_DTSX_WIDTH, 65).coerceIn(0, 100)
         dtsxBassPunch.value = prefs.getBoolean(KEY_DTSX_BASS_PUNCH, true)
@@ -1778,6 +1784,17 @@ object AppSettings {
         val v = value.coerceIn(-1f, 1f)
         spatialY.value = v
         prefs.edit().putFloat(KEY_SPATIAL_Y, v).apply()
+    }
+
+    fun setBarrxDistance(value: Float) {
+        val v = value.coerceIn(0f, 1f)
+        barrxDistance.value = v
+        prefs.edit().putFloat(KEY_BARRX_DISTANCE, v).apply()
+    }
+
+    fun setBarrxAutoMotion(value: Boolean) {
+        barrxAutoMotion.value = value
+        prefs.edit().putBoolean(KEY_BARRX_AUTO_MOTION, value).apply()
     }
 
     fun setSpatialMotion(value: Boolean) {
@@ -2941,6 +2958,8 @@ object AppSettings {
     private const val KEY_SPATIAL_AUDIO_DIRECTION = "spatial_audio_direction"
     private const val KEY_SPATIAL_X = "spatial_x"
     private const val KEY_SPATIAL_Y = "spatial_y"
+    private const val KEY_BARRX_DISTANCE = "barrx_distance"
+    private const val KEY_BARRX_AUTO_MOTION = "barrx_auto_motion"
     private const val KEY_SPATIAL_AUDIO_MOTION = "spatial_audio_motion"
     private const val KEY_DTSX_WIDTH = "dtsx_width"
     private const val KEY_DTSX_BASS_PUNCH = "dtsx_bass_punch"

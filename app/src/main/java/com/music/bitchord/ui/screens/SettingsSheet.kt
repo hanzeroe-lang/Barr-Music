@@ -266,6 +266,8 @@ fun SettingsScreen(
     val spatialMotion by AppSettings.spatialMotion.collectAsStateWithLifecycle()
     val spatialX by AppSettings.spatialX.collectAsStateWithLifecycle()
     val spatialY by AppSettings.spatialY.collectAsStateWithLifecycle()
+    val barrxDistance by AppSettings.barrxDistance.collectAsStateWithLifecycle()
+    val barrxAutoMotion by AppSettings.barrxAutoMotion.collectAsStateWithLifecycle()
     val dtsxWidth by AppSettings.dtsxWidth.collectAsStateWithLifecycle()
     val soundShapingEnabled by AppSettings.soundShapingEnabled.collectAsStateWithLifecycle()
     val soundGainDb by AppSettings.soundGainDb.collectAsStateWithLifecycle()
@@ -668,21 +670,114 @@ fun SettingsScreen(
                                     Text("BarrMusic Surround-Sound is tuned for clean, Apple-like 3D depth and instrument layering (no direction gimmicks).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                 }
                                 if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.BARRX_PRO) {
-                                    Text("BARRX: PRO", style = MaterialTheme.typography.titleMedium, color = Color(0xFF34C759), fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp))
-                                    Text("Drag the ball to place audio around your head in real time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                                    BarrxDirectionPad(
-                                        x = spatialX,
-                                        y = spatialY,
-                                        onChange = { nx, ny ->
-                                            AppSettings.setSpatialX(nx)
-                                            AppSettings.setSpatialY(ny)
-                                        },
+                                    val bxAccent = Color(0xFF34C759)
+                                    val distLabel = when {
+                                        barrxDistance < 0.20f -> "At your ear"
+                                        barrxDistance < 0.45f -> "Close"
+                                        barrxDistance < 0.72f -> "Mid room"
+                                        else -> "Far dome"
+                                    }
+                                    val dirLabel = when {
+                                        spatialY > 0.45f && spatialX < -0.45f -> "Front left"
+                                        spatialY > 0.45f && spatialX > 0.45f -> "Front right"
+                                        spatialY > 0.45f -> "Front"
+                                        spatialY < -0.45f && spatialX < -0.45f -> "Rear left"
+                                        spatialY < -0.45f && spatialX > 0.45f -> "Rear right"
+                                        spatialY < -0.45f -> "Rear"
+                                        spatialX < -0.25f -> "Left"
+                                        spatialX > 0.25f -> "Right"
+                                        else -> "Center"
+                                    }
+                                    Column(
                                         modifier = Modifier
-                                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                                            .size(180.dp)
-                                            .align(Alignment.CenterHorizontally),
-                                    )
-                                    Text("Far / dome / tactile 3D. Quieter in the farther ear for realism.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                            .border(1.dp, bxAccent.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                                            .padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text("BARRX: PRO", style = MaterialTheme.typography.titleMedium, color = bxAccent, fontWeight = FontWeight.Bold)
+                                                Text("Flagship 3D dome engine", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(bxAccent.copy(alpha = 0.16f))
+                                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                                            ) {
+                                                Text(
+                                                    text = if (barrxAutoMotion) "AUTO ORBIT" else "MANUAL",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = bxAccent,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                            }
+                                        }
+                                        BarrxDirectionPad(
+                                            x = spatialX,
+                                            y = spatialY,
+                                            autoMotion = barrxAutoMotion,
+                                            onChange = { nx, ny ->
+                                                AppSettings.setSpatialX(nx)
+                                                AppSettings.setSpatialY(ny)
+                                            },
+                                            modifier = Modifier
+                                                .size(228.dp)
+                                                .align(Alignment.CenterHorizontally),
+                                        )
+                                        Text(
+                                            text = if (barrxAutoMotion) {
+                                                "Auto-orbiting the dome — drag to bias the centre"
+                                            } else {
+                                                "$dirLabel · drag the ball to place audio around your head"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text("Distance", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                            Spacer(Modifier.weight(1f))
+                                            Text("$distLabel · ${(barrxDistance * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = bxAccent, fontWeight = FontWeight.SemiBold)
+                                        }
+                                        androidx.compose.material3.Slider(
+                                            value = barrxDistance,
+                                            onValueChange = { AppSettings.setBarrxDistance(it) },
+                                            valueRange = 0f..1f,
+                                            colors = androidx.compose.material3.SliderDefaults.colors(
+                                                thumbColor = bxAccent,
+                                                activeTrackColor = bxAccent,
+                                                inactiveTrackColor = MaterialTheme.colorScheme.outline,
+                                            ),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                        Row(Modifier.fillMaxWidth()) {
+                                            Text("Close · tactile", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Spacer(Modifier.weight(1f))
+                                            Text("Far · roomy", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable { AppSettings.setBarrxAutoMotion(!barrxAutoMotion) }
+                                                .padding(vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text("Auto orbit & wander", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                                Text("Slowly circle the dome and drift around your head", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            IosSwitch(
+                                                checked = barrxAutoMotion,
+                                                onCheckedChange = AppSettings::setBarrxAutoMotion,
+                                            )
+                                        }
+                                    }
                                 }
                                 if (spatialAudioMode == com.music.bitchord.data.settings.SpatialAudioMode.DTSX) {
                                     Text("Width / Intensity: ${dtsxWidth}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
@@ -3628,11 +3723,41 @@ internal fun <T> ChoiceGroup(
 private fun BarrxDirectionPad(
     x: Float,
     y: Float,
+    autoMotion: Boolean,
     onChange: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val accent = Color(0xFF34C759)
     val surface = MaterialTheme.colorScheme.surfaceVariant
+    var autoT by remember { mutableStateOf(0f) }
+    LaunchedEffect(autoMotion) {
+        if (!autoMotion) {
+            autoT = 0f
+        } else {
+            var last = 0L
+            while (true) {
+                androidx.compose.runtime.withFrameNanos { now ->
+                    if (last != 0L) {
+                        autoT += (now - last) / 1_000_000_000f
+                    }
+                    last = now
+                }
+            }
+        }
+    }
+    val dispX: Float
+    val dispY: Float
+    if (autoMotion) {
+        val t = autoT
+        val orbit = t * 0.3927f
+        val wx = 0.20f * kotlin.math.sin(t * 0.73f + 0.4f) + 0.10f * kotlin.math.sin(t * 1.37f + 2.1f)
+        val wy = 0.20f * kotlin.math.cos(t * 0.61f + 1.2f) + 0.10f * kotlin.math.sin(t * 1.13f + 0.3f)
+        dispX = (0.50f * kotlin.math.cos(orbit) + wx + x.coerceIn(-1f, 1f) * 0.22f).coerceIn(-1f, 1f)
+        dispY = (0.50f * kotlin.math.sin(orbit) + wy + y.coerceIn(-1f, 1f) * 0.22f).coerceIn(-1f, 1f)
+    } else {
+        dispX = x.coerceIn(-1f, 1f)
+        dispY = y.coerceIn(-1f, 1f)
+    }
     Box(
         modifier = modifier
             .clip(CircleShape)
@@ -3663,18 +3788,61 @@ private fun BarrxDirectionPad(
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(size.width / 2f, size.height / 2f)
             val r = size.minDimension / 2f
-            drawCircle(color = accent.copy(alpha = 0.18f), radius = r, center = c)
-            drawCircle(color = accent.copy(alpha = 0.55f), radius = r, center = c, style = Stroke(width = 3f))
-            drawCircle(color = accent.copy(alpha = 0.20f), radius = r * 0.66f, center = c, style = Stroke(width = 2f))
-            drawCircle(color = accent.copy(alpha = 0.20f), radius = r * 0.33f, center = c, style = Stroke(width = 2f))
-            drawLine(accent.copy(alpha = 0.25f), Offset(c.x, 0f), Offset(c.x, size.height), strokeWidth = 2f)
-            drawLine(accent.copy(alpha = 0.25f), Offset(0f, c.y), Offset(size.width, c.y), strokeWidth = 2f)
-            val bx = c.x + x.coerceIn(-1f, 1f) * r * 0.82f
-            val by = c.y - y.coerceIn(-1f, 1f) * r * 0.82f
-            drawCircle(color = accent.copy(alpha = 0.28f), radius = 22f, center = Offset(bx, by))
-            drawCircle(color = accent, radius = 10f, center = Offset(bx, by))
+            // Dark glass bed with a soft green halo.
+            drawCircle(color = Color(0xFF0E1512).copy(alpha = 0.55f), radius = r * 0.98f, center = c)
+            drawCircle(color = accent.copy(alpha = 0.10f), radius = r * 0.98f, center = c)
+            // Ring stack.
+            drawCircle(color = accent.copy(alpha = 0.14f), radius = r * 0.92f, center = c, style = Stroke(width = 9f))
+            drawCircle(color = accent.copy(alpha = 0.85f), radius = r * 0.92f, center = c, style = Stroke(width = 3f))
+            drawCircle(color = accent.copy(alpha = 0.16f), radius = r * 0.64f, center = c, style = Stroke(width = 2f))
+            drawCircle(color = accent.copy(alpha = 0.16f), radius = r * 0.36f, center = c, style = Stroke(width = 2f))
+            drawLine(accent.copy(alpha = 0.18f), Offset(c.x, r * 0.08f), Offset(c.x, size.height - r * 0.08f), strokeWidth = 2f)
+            drawLine(accent.copy(alpha = 0.18f), Offset(r * 0.08f, c.y), Offset(size.width - r * 0.08f, c.y), strokeWidth = 2f)
+            // Listener head at the centre.
+            drawCircle(color = accent.copy(alpha = 0.32f), radius = r * 0.13f, center = c, style = Stroke(width = 3f))
+            drawCircle(color = accent.copy(alpha = 0.55f), radius = 3.5f, center = c)
+            if (autoMotion) {
+                // Rotating radar sweep + head showing the auto orbit.
+                val sweepStart = (autoT * 57.29578f * 0.9f) % 360f
+                drawArc(
+                    color = accent.copy(alpha = 0.35f),
+                    startAngle = sweepStart,
+                    sweepAngle = 80f,
+                    useCenter = false,
+                    topLeft = Offset(c.x - r * 0.64f, c.y - r * 0.64f),
+                    size = androidx.compose.ui.geometry.Size(r * 1.28f, r * 1.28f),
+                    style = Stroke(width = 3f),
+                )
+                val headAng = (sweepStart + 80f) * 0.0174533f
+                drawCircle(
+                    color = accent.copy(alpha = 0.9f),
+                    radius = 3.5f,
+                    center = Offset(c.x + kotlin.math.cos(headAng) * r * 0.64f, c.y + kotlin.math.sin(headAng) * r * 0.64f),
+                )
+            }
+            val bx = c.x + dispX * r * 0.78f
+            val by = c.y - dispY * r * 0.78f
+            val ball = Offset(bx, by)
+            if (autoMotion) {
+                for (k in 1..5) {
+                    val ang = (autoT * 57.29578f * 0.9f - k * 26f) * 0.0174533f
+                    val rad = r * (0.78f - 0.02f * k)
+                    drawCircle(
+                        color = accent.copy(alpha = 0.12f / k),
+                        radius = 11f - k,
+                        center = Offset(c.x + kotlin.math.cos(ang) * rad, c.y + kotlin.math.sin(ang) * rad),
+                    )
+                }
+            }
+            // Ball glow + body + highlight.
+            drawCircle(color = accent.copy(alpha = 0.10f), radius = 30f, center = ball)
+            drawCircle(color = accent.copy(alpha = 0.20f), radius = 21f, center = ball)
+            drawCircle(color = accent, radius = 12.5f, center = ball)
+            drawCircle(color = Color.White.copy(alpha = 0.75f), radius = 3.2f, center = Offset(bx - 3.5f, by - 3.5f))
         }
-        Text("FRONT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
-        Text("BACK", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+        Text("FRONT", style = MaterialTheme.typography.labelSmall, color = accent.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
+        Text("BACK", style = MaterialTheme.typography.labelSmall, color = accent.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp))
+        Text("L", style = MaterialTheme.typography.labelSmall, color = accent.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.CenterStart).padding(start = 15.dp))
+        Text("R", style = MaterialTheme.typography.labelSmall, color = accent.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.CenterEnd).padding(end = 15.dp))
     }
 }
