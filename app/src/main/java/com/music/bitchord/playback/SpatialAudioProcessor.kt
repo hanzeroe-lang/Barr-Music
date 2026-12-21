@@ -79,6 +79,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     private var bxMudL = 0f; private var bxMudR = 0f
     private var bxAirLpL = 0f; private var bxAirLpR = 0f
     private var bxRearLpL = 0f; private var bxRearLpR = 0f
+    private var bxLimGain = 1f
     private var itdL = FloatArray(0); private var itdR = FloatArray(0)
     private var itdW = 0
     private var motionSec = 0f
@@ -122,6 +123,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         bxShadowL = 0f; bxShadowR = 0f
         bxMudL = 0f; bxMudR = 0f; bxAirLpL = 0f; bxAirLpR = 0f
         bxRearLpL = 0f; bxRearLpR = 0f
+        bxLimGain = 1f
         motionSec = 0f
     }
 
@@ -276,73 +278,75 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             val rear = 1f - front
             val absX = abs(x)
 
-            // 1) Headroom + mono-anchored mid/side with a clean high-passed side.
-            val inL = left * 0.88f
-            val inR = right * 0.88f
+            // 1) High-passed mid/side with a clean high-passed side field.
+            //    Using mL/mR (bass already removed) keeps the bass from being
+            //    counted twice and keeps the low end clean and centred.
+            val inL = mL * 0.74f
+            val inR = mR * 0.74f
             val monoSig = (inL + inR) * 0.5f
             val sideSig = (inL - inR) * 0.5f
             bxSide1 += 0.040f * (sideSig - bxSide1)
             val sideHp = sideSig - bxSide1
             bxSide2 += 0.040f * (sideHp - bxSide2)
             val sideClean = sideHp - bxSide2
-            val width = 1.55f + 0.55f * dist + 0.35f * rear + 0.25f * absX
-            val midGain = 0.94f - 0.05f * dist
+            val width = 1.30f + 0.30f * dist + 0.20f * rear + 0.15f * absX
+            val midGain = 0.92f - 0.05f * dist
             val wL = monoSig * midGain + sideClean * width
             val wR = monoSig * midGain - sideClean * width
 
             // 2) All-pass diffusion layering the image into depth, no echo.
-            val c1 = 0.32f; val c2 = -0.24f; val c3 = 0.16f
+            val c1 = 0.30f; val c2 = -0.22f; val c3 = 0.14f
             val y1L = c1 * wL + ap1L; ap1L = wL - c1 * y1L
             val y1R = c1 * wR + ap1R; ap1R = wR - c1 * y1R
             val y2L = c2 * y1L + ap2L; ap2L = y1L - c2 * y2L
             val y2R = c2 * y1R + ap2R; ap2R = y1R - c2 * y2R
             val y3L = c3 * y2L + ap3L; ap3L = y2L - c3 * y3L
             val y3R = c3 * y2R + ap3R; ap3R = y2R - c3 * y3R
-            val diffMix = 0.45f
+            val diffMix = 0.34f
             val dffL = wL * (1f - diffMix) + y3L * diffMix
             val dffR = wR * (1f - diffMix) + y3R * diffMix
 
-            // 3) Dome early reflections: angle-spread, crossfed, damped.
+            // 3) Dome early reflections: angle-spread, crossfed, gently damped.
             dL[i0] = dffL; dR[i0] = dffR
             val dl1 = dL[i1]; val dr1 = dR[i1]
             val dl2 = dL[i2]; val dr2 = dR[i2]
             val dl3 = dL[i3]; val dr3 = dR[i3]
             val dl4 = dL[i4]; val dr4 = dR[i4]
             val nearAmt = 1f - dist
-            val spread = 1f + 0.45f * rear + 0.25f * absX
-            var reflL = dl1 * (0.15f + 0.05f * nearAmt) +
-                dr2 * (0.11f + 0.05f * front) +
-                dl3 * (0.10f + 0.10f * rear) +
-                dr4 * (0.15f + 0.13f * rear)
-            var reflR = dr1 * (0.15f + 0.05f * nearAmt) +
-                dl2 * (0.11f + 0.05f * front) +
-                dr3 * (0.10f + 0.10f * rear) +
-                dl4 * (0.15f + 0.13f * rear)
+            var reflL = dl1 * (0.09f + 0.03f * nearAmt) +
+                dr2 * (0.07f + 0.03f * front) +
+                dl3 * (0.06f + 0.05f * rear) +
+                dr4 * (0.08f + 0.06f * rear)
+            var reflR = dr1 * (0.09f + 0.03f * nearAmt) +
+                dl2 * (0.07f + 0.03f * front) +
+                dr3 * (0.06f + 0.05f * rear) +
+                dl4 * (0.08f + 0.06f * rear)
+            val spread = 0.94f + 0.16f * rear + 0.10f * absX
             reflL *= spread; reflR *= spread
-            val reflLpA = (0.34f - 0.14f * dist - 0.10f * rear).coerceAtLeast(0.08f)
+            val reflLpA = (0.30f - 0.10f * dist - 0.06f * rear).coerceAtLeast(0.08f)
             bxReflLpL += reflLpA * (reflL - bxReflLpL); bxReflLpR += reflLpA * (reflR - bxReflLpR)
             reflL = bxReflLpL; reflR = bxReflLpR
             bxReflHpL += 0.050f * (reflL - bxReflHpL); bxReflHpR += 0.050f * (reflR - bxReflHpR)
             reflL -= bxReflHpL; reflR -= bxReflHpR
 
             // 4) Lush diffuse dome tail (crossfed FDN), darker with distance.
-            eL[e1] = dffL * 0.34f + eL[e2] * 0.40f + eR[e3] * 0.18f
-            eR[e1] = dffR * 0.34f + eR[e2] * 0.40f + eL[e3] * 0.18f
-            val tailL = eL[e2] * 0.58f + eR[e3] * 0.34f + eL[e3] * 0.24f
-            val tailR = eR[e2] * 0.58f + eL[e3] * 0.34f + eR[e3] * 0.24f
-            val tailLpA = (0.20f - 0.07f * dist).coerceAtLeast(0.08f)
+            eL[e1] = dffL * 0.24f + eL[e2] * 0.36f + eR[e3] * 0.12f
+            eR[e1] = dffR * 0.24f + eR[e2] * 0.36f + eL[e3] * 0.12f
+            val tailL = eL[e2] * 0.52f + eR[e3] * 0.28f + eL[e3] * 0.20f
+            val tailR = eR[e2] * 0.52f + eL[e3] * 0.28f + eR[e3] * 0.20f
+            val tailLpA = (0.18f - 0.06f * dist).coerceAtLeast(0.07f)
             bxTailLpL += tailLpA * (tailL - bxTailLpL); bxTailLpR += tailLpA * (tailR - bxTailLpR)
 
             // 5) Mix dry + reflections + tail. Close = tactile and in-head;
             //    far = recessed, wetter, roomier.
-            val dryG = 1.04f - 0.34f * dist
-            val wetG = 0.22f + 0.68f * dist
-            val tailG = 0.30f + 0.85f * dist
+            val dryG = 0.86f - 0.16f * dist
+            val wetG = 0.14f + 0.40f * dist
+            val tailG = 0.16f + 0.44f * dist
             var outL = dffL * dryG + reflL * wetG + bxTailLpL * tailG
             var outR = dffR * dryG + reflR * wetG + bxTailLpR * tailG
 
-            // Tight centered bass, slightly lighter when far.
-            val bassG = 0.96f - 0.16f * dist
+            // Tight centered bass, added once at a controlled level.
+            val bassG = 0.78f
             outL += bass * bassG
             outR += bass * bassG
 
@@ -371,39 +375,47 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
                 bxShadowL += sCoefL * (earL - bxShadowL)
                 bxShadowR += sCoefR * (earR - bxShadowR)
                 earL = bxShadowL; earR = bxShadowR
-                val pan = x * 0.62f
-                val gainL = (1f - pan).coerceIn(0.30f, 1.70f)
-                val gainR = (1f + pan).coerceIn(0.30f, 1.70f)
+                val pan = x * 0.36f
+                val gainL = (1f - pan).coerceIn(0.45f, 1.45f)
+                val gainR = (1f + pan).coerceIn(0.45f, 1.45f)
                 outL = earL * gainL
                 outR = earR * gainR
                 itdW = (itdW + 1) % size
             }
 
             // 7) Front/back tone cue: the back of the dome is darker/warmer.
-            val rearLpA = (0.26f - 0.06f * dist).coerceAtLeast(0.08f)
+            val rearLpA = (0.22f - 0.05f * dist).coerceAtLeast(0.08f)
             bxRearLpL += rearLpA * (outL - bxRearLpL); bxRearLpR += rearLpA * (outR - bxRearLpR)
-            val rearMix = 0.42f * rear
+            val rearMix = 0.30f * rear
             outL = outL * (1f - rearMix) + bxRearLpL * rearMix
             outR = outR * (1f - rearMix) + bxRearLpR * rearMix
 
-            // 8) Clarity: crisp tactile air, clean low-mids, softer top when far.
+            // 8) Clarity: gentle crisp air, clean low-mids, softer top when far.
             bxMudL += 0.045f * (outL - bxMudL); bxMudR += 0.045f * (outR - bxMudR)
             bxAirLpL += 0.30f * (outL - bxAirLpL); bxAirLpR += 0.30f * (outR - bxAirLpR)
             val airL = outL - bxAirLpL
             val airR = outR - bxAirLpR
-            val airAmt = (0.14f - 0.06f * dist) * (0.75f + 0.35f * front)
-            val mudCut = 0.07f + 0.05f * dist
+            val airAmt = (0.10f - 0.04f * dist) * (0.80f + 0.25f * front)
+            val mudCut = 0.05f + 0.03f * dist
             outL = outL - bxMudL * mudCut + airL * airAmt
             outR = outR - bxMudR * mudCut + airR * airAmt
 
-            // 9) Soft peak limiter for a clean, consistent level.
-            val ceiling = 0.88f
-            fun softLimit(v: Float): Float {
-                val av = abs(v)
-                return if (av <= ceiling) v else (ceiling + (1f - ceiling) * kotlin.math.tanh((av - ceiling) / (1f - ceiling))) * kotlin.math.sign(v)
+            // 9) RTS: 3D runs 3 dB under the other modes for a softer, cleaner
+            //    balance, then a smooth stereo-linked limiter catches any rare
+            //    peaks with gain reduction instead of waveshaper crunch.
+            val master = 0.708f // -3 dB
+            outL *= master
+            outR *= master
+            val ceiling = 0.90f
+            val peak = max(abs(outL), abs(outR))
+            val targetGain = if (peak > ceiling) ceiling / peak else 1f
+            if (targetGain < bxLimGain) {
+                bxLimGain = targetGain
+            } else {
+                bxLimGain += 0.0008f * (targetGain - bxLimGain)
             }
-            outL = softLimit(outL)
-            outR = softLimit(outR)
+            outL *= bxLimGain
+            outR *= bxLimGain
 
             i0 = (i0 + 1) % dL.size; i1 = (i1 + 1) % dL.size; i2 = (i2 + 1) % dL.size; i3 = (i3 + 1) % dL.size; i4 = (i4 + 1) % dL.size
             e1 = (e1 + 1) % eL.size; e2 = (e2 + 1) % eL.size; e3 = (e3 + 1) % eL.size

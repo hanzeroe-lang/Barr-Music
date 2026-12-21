@@ -2435,15 +2435,40 @@ private fun LosslessLabel(
         val tint = if (dodged) brightRowInk() else chromeWhite(if (animated) 0.7f else 0.45f)
         // At the drawable's own size ÃƒÆ’Â¢ÃƒÂ¢Ã¢â‚¬Å¡Â¬ÃƒÂ¢Ã¢â€šÂ¬Â the wave is wide, the double-D
         // nearly square, and one box squashed one of them.
-        Icon(
-            painter = iconPainter,
-            contentDescription = null,
-            tint = tint,
-            modifier = if (iconSize.isSpecified) Modifier.size(iconSize) else Modifier,
-        )
+        val shimmerProgress: Float = if (animated) {
+            val transition = rememberInfiniteTransition(label = "lossless-shimmer")
+            val progress by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 3_000, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart,
+                ),
+                label = "lossless-shimmer-progress",
+            )
+            progress
+        } else {
+            0f
+        }
+        val iconModifier = if (iconSize.isSpecified) Modifier.size(iconSize) else Modifier
+        if (animated) {
+            ShimmerIcon(
+                painter = iconPainter,
+                tint = tint,
+                progress = shimmerProgress,
+                modifier = iconModifier,
+            )
+        } else {
+            Icon(
+                painter = iconPainter,
+                contentDescription = null,
+                tint = tint,
+                modifier = iconModifier,
+            )
+        }
         Spacer(Modifier.width(4.dp))
         if (animated) {
-            ShimmerText(text = text)
+            ShimmerText(text = text, progress = shimmerProgress)
         } else {
             Text(
                 text = text,
@@ -2480,17 +2505,25 @@ private fun ShimmerText(
         fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
     ),
     baseAlpha: Float = 0.55f,
+    /** Shared sweep progress, when a companion icon should shine in step. */
+    progress: Float? = null,
 ) {
-    val transition = rememberInfiniteTransition(label = "lossless-shimmer")
-    val progress = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "lossless-shimmer-progress",
-    )
+    val sweep: Float
+    if (progress != null) {
+        sweep = progress
+    } else {
+        val transition = rememberInfiniteTransition(label = "lossless-shimmer")
+        val animatedProgress by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "lossless-shimmer-progress",
+        )
+        sweep = animatedProgress
+    }
     val tint = Color.White.copy(alpha = if (LocalPlayerChrome.current) CHROME_FULL_ALPHA else 1f)
     val baseColor = chromeWhite(baseAlpha)
     // The glyphs are laid out and drawn once, in the plain tint, and the moving
@@ -2511,7 +2544,39 @@ private fun ShimmerText(
                 drawContent()
                 val width = size.width
                 val band = width * 0.6f
-                val center = -band + progress.value * (width + 2 * band)
+                val center = -band + sweep * (width + 2 * band)
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colorStops = arrayOf(0f to baseColor, 0.5f to tint, 1f to baseColor),
+                        start = Offset(center - band, 0f),
+                        end = Offset(center + band, 0f),
+                    ),
+                    blendMode = BlendMode.SrcIn,
+                )
+            },
+    )
+}
+
+/** The badge mark under the same sweeping highlight as [ShimmerText]. */
+@Composable
+private fun ShimmerIcon(
+    painter: Painter,
+    tint: Color,
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
+    val baseColor = chromeWhite(0.55f)
+    Icon(
+        painter = painter,
+        contentDescription = null,
+        tint = tint,
+        modifier = modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val width = size.width
+                val band = width * 0.6f
+                val center = -band + progress * (width + 2 * band)
                 drawRect(
                     brush = Brush.linearGradient(
                         colorStops = arrayOf(0f to baseColor, 0.5f to tint, 1f to baseColor),
