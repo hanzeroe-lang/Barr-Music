@@ -743,7 +743,11 @@ class PlaybackService : MediaLibraryService() {
             if (removedDevices.any { it.id == AudioRouting.selectedId.value }) {
                 AudioRouting.forget()
             }
+            val btDisconnected = removedDevices.any { isBluetoothAudioOutput(it) }
             removedDevices.forEach { connectedBluetoothSinks.remove(it.id) }
+            if (btDisconnected && AppSettings.pauseOnBluetoothDisconnect.value) {
+                pauseAfterBluetoothDisconnect()
+            }
             requestOutputReconfiguration()
         }
     }
@@ -772,6 +776,15 @@ class PlaybackService : MediaLibraryService() {
      * already paired would start the restored queue on its own.
      */
     private val connectedBluetoothSinks = HashSet<Int>()
+
+    /** Pauses when a Bluetooth audio sink goes away, if the user asked for that. */
+    private fun pauseAfterBluetoothDisconnect() {
+        val p = mediaSession?.player ?: return
+        if (!p.isPlaying) return
+        // Same path as the becoming-noisy / sleep pause so the session and
+        // notification update, and a later reconnect may resume it.
+        p.pause()
+    }
 
     private fun resumeAfterBluetoothAudioConnects(added: Array<out AudioDeviceInfo>) {
         val fresh = added.filter { isBluetoothAudioOutput(it) && connectedBluetoothSinks.add(it.id) }

@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -122,6 +123,7 @@ import kotlin.math.abs
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -160,6 +162,7 @@ import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.listentogether.ListenTogether
+import com.music.bitchord.data.settings.AppAccent
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.OutputPcmMode
 import com.music.bitchord.data.settings.BitPerfectMode
@@ -175,6 +178,7 @@ import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.data.settings.AppFont
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.stats.Backup
+import com.music.bitchord.data.stats.PlaylistM3u
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.ui.player.fullBleedArtworkAvailable
 import kotlinx.coroutines.launch
@@ -276,6 +280,10 @@ fun SettingsScreen(
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val lyricsFontScale by AppSettings.lyricsFontScale.collectAsStateWithLifecycle()
+    val accentColor by AppSettings.accentColor.collectAsStateWithLifecycle()
+    val autoBackupEnabled by AppSettings.autoBackupEnabled.collectAsStateWithLifecycle()
+    val pauseOnBluetoothDisconnect by AppSettings.pauseOnBluetoothDisconnect.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val disableArtistVideo by AppSettings.disableArtistVideo.collectAsStateWithLifecycle()
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
@@ -385,6 +393,7 @@ fun SettingsScreen(
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var downloadStatus by remember { mutableStateOf<String?>(null) }
+    var playlistsStatus by remember { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
     var confirmClearSongCache by remember { mutableStateOf(false) }
     var confirmDeleteAutomixModel by remember { mutableStateOf(false) }
@@ -1099,6 +1108,21 @@ fun SettingsScreen(
                     onClick = { AppSettings.setAutoPlayOnBluetoothConnection(!autoPlayOnBluetoothConnection) },
                 )
             }
+            val pauseOnBluetoothTitle = "Pause on Bluetooth disconnect"
+            row(pauseOnBluetoothTitle, "bluetooth", "pause", "disconnect", "headphones") {
+                SettingsRow(
+                    icon = BitChordIcons.BluetoothBroadcast,
+                    title = pauseOnBluetoothTitle,
+                    subtitle = "Pause playback when a connected Bluetooth audio device goes away",
+                    trailing = {
+                        IosSwitch(
+                            checked = pauseOnBluetoothDisconnect,
+                            onCheckedChange = AppSettings::setPauseOnBluetoothDisconnect,
+                        )
+                    },
+                    onClick = { AppSettings.setPauseOnBluetoothDisconnect(!pauseOnBluetoothDisconnect) },
+                )
+            }
 
             // The system panel is not listed here as well. A device with a
             // Dolby or Dirac panel has something BarrMusic cannot reproduce and
@@ -1300,6 +1324,52 @@ fun SettingsScreen(
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
+            }
+            val accentTitle = "Accent colour"
+            row(accentTitle, "accent", "colour", "color", "theme", "green", "tint") {
+                SettingsRow(
+                    icon = SfIcons.Gradient,
+                    title = accentTitle,
+                    subtitle = "Accent used across the app",
+                    value = accentColor.label,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AppAccent.entries.forEach { option ->
+                        val swatch = accentSwatch(option)
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(swatch)
+                                .border(
+                                    width = if (option == accentColor) 2.dp else 1.dp,
+                                    color = if (option == accentColor) {
+                                        MaterialTheme.colorScheme.onBackground
+                                    } else {
+                                        MaterialTheme.colorScheme.outline
+                                    },
+                                    shape = CircleShape,
+                                )
+                                .clickable { AppSettings.setAccentColor(option) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (option == accentColor) {
+                                Icon(
+                                    imageVector = SfIcons.Check,
+                                    contentDescription = option.label,
+                                    tint = if (swatch.luminance() > 0.5f) Color.Black else Color.White,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
             val fontTitle = stringResource(R.string.font)
             row(fontTitle, "typeface", "sf pro", "legacy") {
@@ -1640,6 +1710,18 @@ fun SettingsScreen(
                         onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
                     )
                 }
+                row("Lyrics text size", "lyrics", "font", "size", "text") {
+                    SliderRow(
+                        icon = SfIcons.Font,
+                        title = "Lyrics text size",
+                        value = "${(lyricsFontScale * 100).roundToInt()}%",
+                        sliderValue = lyricsFontScale,
+                        onSliderValue = { AppSettings.setLyricsFontScale(it) },
+                        valueRange = AppSettings.MIN_LYRICS_FONT_SCALE..AppSettings.MAX_LYRICS_FONT_SCALE,
+                        steps = 12,
+                        subtitle = "Scale the synced lyric lines",
+                    )
+                }
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
                 row(lyricsSourcesTitle, "lyrics", "lrclib") {
                     SettingsRow(
@@ -1924,6 +2006,39 @@ fun SettingsScreen(
                             downloadStatus = "Saving backup..."
                             val result = Backup.downloadToPhone(context)
                             downloadStatus = result.fold(
+                                onSuccess = { name -> "Saved to Downloads/$name" },
+                                onFailure = { context.getString(R.string.export_failed, it.message ?: context.getString(R.string.unknown_error)) },
+                            )
+                        }
+                    },
+                )
+            }
+            val autoBackupTitle = "Weekly automatic backup"
+            row(autoBackupTitle, "backup", "automatic", "weekly", "downloads", "barstoolrev") {
+                SettingsRow(
+                    icon = SfIcons.YourData,
+                    title = autoBackupTitle,
+                    subtitle = "Save the full barstoolrev backup to Downloads every week",
+                    trailing = {
+                        IosSwitch(
+                            checked = autoBackupEnabled,
+                            onCheckedChange = AppSettings::setAutoBackupEnabled,
+                        )
+                    },
+                    onClick = { AppSettings.setAutoBackupEnabled(!autoBackupEnabled) },
+                )
+            }
+            val exportPlaylistsTitle = "Export playlists (.m3u)"
+            row(exportPlaylistsTitle, "playlist", "m3u", "backup", "download", "barstoolrev") {
+                SettingsRow(
+                    icon = SfIcons.PlaylistPlay,
+                    title = exportPlaylistsTitle,
+                    subtitle = playlistsStatus ?: "Save your local playlists to Downloads as an M3U file",
+                    onClick = {
+                        backupScope.launch {
+                            playlistsStatus = "Saving playlists..."
+                            val result = PlaylistM3u.downloadToPhone(context)
+                            playlistsStatus = result.fold(
                                 onSuccess = { name -> "Saved to Downloads/$name" },
                                 onFailure = { context.getString(R.string.export_failed, it.message ?: context.getString(R.string.unknown_error)) },
                             )
@@ -2491,6 +2606,18 @@ private const val CACHE_WARNING_MB = 2048
  * [AppSettings.MAX_CACHE_LIMIT_BYTES], so the fixed sizes keep their positions.
  */
 private const val CACHE_UNLIMITED_STOP_MB = 10 * 1024 + 512
+
+/** Swatch colour shown beside each accent preset in Settings. */
+private fun accentSwatch(accent: AppAccent): Color = when (accent) {
+    AppAccent.DEFAULT -> Color(0xFF8E8E93)
+    AppAccent.GREEN -> Color(0xFF34C759)
+    AppAccent.BLUE -> Color(0xFF0A84FF)
+    AppAccent.PINK -> Color(0xFFFF375F)
+    AppAccent.PURPLE -> Color(0xFFBF5AF2)
+    AppAccent.ORANGE -> Color(0xFFFF9F0A)
+    AppAccent.RED -> Color(0xFFFF453A)
+    AppAccent.TEAL -> Color(0xFF64D2FF)
+}
 
 /** "512 MB", "2 GB", "2.5 GB" — whichever reads more naturally at that size. */
 private fun formatCacheSize(mb: Int): String {

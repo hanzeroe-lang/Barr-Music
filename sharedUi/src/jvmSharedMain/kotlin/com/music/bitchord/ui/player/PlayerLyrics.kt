@@ -110,6 +110,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
@@ -1893,6 +1894,8 @@ internal fun LyricsPanel(
 
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val lyricsBlur by PlayerSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val lyricsFontScale by PlayerSettings.lyricsFontScale.collectAsStateWithLifecycle()
+    val lyricsDensity = LocalDensity.current
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur &&
@@ -2071,6 +2074,12 @@ internal fun LyricsPanel(
         return
     }
 
+    CompositionLocalProvider(
+        LocalDensity provides Density(
+            density = lyricsDensity.density,
+            fontScale = lyricsDensity.fontScale * lyricsFontScale.coerceIn(0.75f, 1.4f),
+        ),
+    ) {
     LazyColumn(
         state = listState,
         modifier = modifier
@@ -2567,6 +2576,7 @@ internal fun LyricsPanel(
                 }
             }
         }
+    }
     }
 }
 

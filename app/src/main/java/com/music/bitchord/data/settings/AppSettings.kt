@@ -218,6 +218,7 @@ enum class SongSort {
 object AppSettings {
 
     private lateinit var prefs: SharedPreferences
+    private var appContext: Context? = null
 
     /** Home's layout is a list of rows, so it is stored as JSON rather than prefs of its own. */
     private val homeLayoutJson = Json { ignoreUnknownKeys = true }
@@ -670,6 +671,18 @@ object AppSettings {
 
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(false)
+
+    /** Lyrics text size multiplier: 1.0 is the designed size. */
+    val lyricsFontScale = MutableStateFlow(1.0f)
+
+    /** Accent colour applied to the app's Material theme. */
+    val accentColor = MutableStateFlow(AppAccent.DEFAULT)
+
+    /** Saves a full backup to Downloads once a week while enabled. */
+    val autoBackupEnabled = MutableStateFlow(false)
+
+    /** Pauses playback when a Bluetooth audio output disconnects. */
+    val pauseOnBluetoothDisconnect = MutableStateFlow(true)
 
     /** Positive values delay synced lyrics; negative values bring them forward. */
     val lyricsOffsetMs = MutableStateFlow(0)
@@ -1136,6 +1149,7 @@ object AppSettings {
      */
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
+        appContext = context.applicationContext
         this.authStore = authStore
         moveSecretsOutOfSettings()
         com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
@@ -1145,6 +1159,9 @@ object AppSettings {
         )
         readAll()
         watchConnection(context)
+        if (autoBackupEnabled.value) {
+            com.music.bitchord.data.stats.BackupAuto.sync(context.applicationContext, true)
+        }
     }
 
     /**
@@ -1360,6 +1377,13 @@ object AppSettings {
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, false)
+        lyricsFontScale.value = prefs.getFloat(KEY_LYRICS_FONT_SCALE, 1f)
+            .coerceIn(MIN_LYRICS_FONT_SCALE, MAX_LYRICS_FONT_SCALE)
+        accentColor.value = runCatching {
+            AppAccent.valueOf(prefs.getString(KEY_ACCENT_COLOR, AppAccent.DEFAULT.name).orEmpty())
+        }.getOrDefault(AppAccent.DEFAULT)
+        autoBackupEnabled.value = prefs.getBoolean(KEY_AUTO_BACKUP_ENABLED, false)
+        pauseOnBluetoothDisconnect.value = prefs.getBoolean(KEY_PAUSE_ON_BLUETOOTH_DISCONNECT, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
@@ -2031,6 +2055,28 @@ object AppSettings {
     fun setLyricsBlur(value: Boolean) {
         lyricsBlur.value = value
         prefs.edit().putBoolean(KEY_LYRICS_BLUR, value).apply()
+    }
+
+    fun setLyricsFontScale(value: Float) {
+        val clamped = value.coerceIn(MIN_LYRICS_FONT_SCALE, MAX_LYRICS_FONT_SCALE)
+        lyricsFontScale.value = clamped
+        prefs.edit().putFloat(KEY_LYRICS_FONT_SCALE, clamped).apply()
+    }
+
+    fun setAccentColor(value: AppAccent) {
+        accentColor.value = value
+        prefs.edit().putString(KEY_ACCENT_COLOR, value.name).apply()
+    }
+
+    fun setAutoBackupEnabled(value: Boolean) {
+        autoBackupEnabled.value = value
+        prefs.edit().putBoolean(KEY_AUTO_BACKUP_ENABLED, value).apply()
+        appContext?.let { com.music.bitchord.data.stats.BackupAuto.sync(it, value) }
+    }
+
+    fun setPauseOnBluetoothDisconnect(value: Boolean) {
+        pauseOnBluetoothDisconnect.value = value
+        prefs.edit().putBoolean(KEY_PAUSE_ON_BLUETOOTH_DISCONNECT, value).apply()
     }
 
     fun setLyricsOffsetMs(value: Int) {
@@ -2805,6 +2851,8 @@ object AppSettings {
     const val UNLIMITED_CACHE_LIMIT_BYTES = Long.MAX_VALUE
 
     const val MIN_LYRICS_OFFSET_MS = -5_000
+    const val MIN_LYRICS_FONT_SCALE = 0.75f
+    const val MAX_LYRICS_FONT_SCALE = 1.40f
     const val MAX_LYRICS_OFFSET_MS = 5_000
 
     const val DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS = 5
@@ -2913,6 +2961,10 @@ object AppSettings {
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
+    private const val KEY_LYRICS_FONT_SCALE = "lyrics_font_scale"
+    private const val KEY_ACCENT_COLOR = "accent_color"
+    private const val KEY_AUTO_BACKUP_ENABLED = "auto_backup_enabled"
+    private const val KEY_PAUSE_ON_BLUETOOTH_DISCONNECT = "pause_on_bluetooth_disconnect"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_ANIMATED_CANVAS = "animated_canvas"
@@ -3000,6 +3052,18 @@ object AppSettings {
     private const val KEY_DISCORD_BUTTON_2_VISIBLE = "discord_button_2_visible"
     private const val KEY_DISCORD_INFO_DISMISSED = "discord_info_dismissed"
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
+}
+
+/** Named accent presets for the app's Material theme. */
+enum class AppAccent(val label: String) {
+    DEFAULT("Classic"),
+    GREEN("Green"),
+    BLUE("Blue"),
+    PINK("Pink"),
+    PURPLE("Purple"),
+    ORANGE("Orange"),
+    RED("Red"),
+    TEAL("Teal"),
 }
 
 

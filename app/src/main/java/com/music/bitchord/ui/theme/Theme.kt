@@ -8,6 +8,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
@@ -19,7 +21,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
+import com.music.bitchord.data.settings.AppAccent
 import com.music.bitchord.data.settings.AppFont
+import com.music.bitchord.data.settings.AppSettings
 
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
@@ -193,6 +197,18 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 @Composable
 fun localAccent(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF1C1C1E)
 
+/** Primary/onPrimary pair for one accent preset, tuned separately for dark and light pages. */
+private fun accentPair(accent: AppAccent, dark: Boolean): Pair<Color, Color> = when (accent) {
+    AppAccent.DEFAULT -> if (dark) Color.White to Color.Black else Color(0xFF1C1C1E) to Color.White
+    AppAccent.GREEN -> if (dark) Color(0xFF30D158) to Color.Black else Color(0xFF248A3D) to Color.White
+    AppAccent.BLUE -> if (dark) Color(0xFF0A84FF) to Color.Black else Color(0xFF0066CC) to Color.White
+    AppAccent.PINK -> if (dark) Color(0xFFFF375F) to Color.Black else Color(0xFFD70036) to Color.White
+    AppAccent.PURPLE -> if (dark) Color(0xFFBF5AF2) to Color.Black else Color(0xFF8944AB) to Color.White
+    AppAccent.ORANGE -> if (dark) Color(0xFFFF9F0A) to Color.Black else Color(0xFFB85C00) to Color.White
+    AppAccent.RED -> if (dark) Color(0xFFFF453A) to Color.Black else Color(0xFFD70015) to Color.White
+    AppAccent.TEAL -> if (dark) Color(0xFF64D2FF) to Color.Black else Color(0xFF0071A4) to Color.White
+}
+
 @Composable
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -200,8 +216,17 @@ fun BitChordTheme(
     content: @Composable () -> Unit,
 ) {
     val isPersian = LocalConfiguration.current.locales.get(0)?.language == "fa"
+    val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
+    val base = if (darkTheme) DarkColors else LightColors
+    val (accentPrimary, accentOnPrimary) = accentPair(accent, darkTheme)
+    val scheme = base.copy(
+        primary = accentPrimary,
+        onPrimary = accentOnPrimary,
+        secondary = accentPrimary,
+        onSecondary = accentOnPrimary,
+    )
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = scheme,
         typography = when {
             isPersian -> VazirmatnTypography
             font == AppFont.LEGACY -> LegacyTypography
