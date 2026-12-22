@@ -156,6 +156,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     }
 
     private fun processSample(left: Float, right: Float): Pair<Float, Float> {
+        if (!left.isFinite() || !right.isFinite()) return 0f to 0f
         val atmos = mode == 1
         val surround = mode == 2
         val cinema = mode == 3
@@ -629,11 +630,20 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         repeat(frameCount) {
             val left = inputBuffer.short.toFloat() * invScale
             val right = inputBuffer.short.toFloat() * invScale
-            val (outL, outR) = processSample(left, right)
+            var (outL, outR) = processSample(left, right)
+            if (!outL.isFinite() || !outR.isFinite()) {
+                // A poisoned state must never stall playback; reset and pass this
+                // frame through cleanly.
+                resetState()
+                limiter.reset()
+                outL = left
+                outR = right
+            }
             val peak = max(abs(outL), abs(outR))
             val limiterGain = limiter.gainFor(peak)
-            outputBuffer.putShort(PcmBoundary.clamp16FromFloat(outL * limiterGain))
-            outputBuffer.putShort(PcmBoundary.clamp16FromFloat(outR * limiterGain))
+            val g = if (limiterGain.isFinite()) limiterGain else 1f
+            outputBuffer.putShort(PcmBoundary.clamp16FromFloat(outL * g))
+            outputBuffer.putShort(PcmBoundary.clamp16FromFloat(outR * g))
         }
         outputBuffer.flip()
     }

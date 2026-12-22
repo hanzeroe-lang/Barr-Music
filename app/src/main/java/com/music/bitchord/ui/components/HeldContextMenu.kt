@@ -145,12 +145,8 @@ fun <T : Any> HeldContextMenu(
     }
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
-    // Plain white or black at half strength, so the blur shows through as
-    // frost rather than the surface greys reading as a flat slab over it. With
-    // no blur behind there is nothing for that to frost, so the plate firms up
-    // to stay legible over the bare scrim.
-    val plate = (if (dark) Color.Black else Color.White).copy(alpha = if (reduceDynamicBlur) 0.85f else 0.5f)
+    // Solid panel: translucent plate showed as a light/grey box on device.
+    val plate = if (dark) Color(0xFF1C1C1E) else Color(0xFFF6F6F7)
     val hairline = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
     // The scrim does less work when the blur is there to push the page back,
     // and more when it is the only thing doing it.

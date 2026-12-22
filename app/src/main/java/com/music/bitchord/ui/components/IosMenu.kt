@@ -172,17 +172,12 @@ fun Modifier.iosMenuPanel(
     castsShadow: Boolean = true,
 ): Modifier {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val blurs = translucent && !reduceDynamicBlur
     val backdropFrost = blurs && backdrop != null && isGlassSupported()
     val hazeFrost = blurs && !backdropFrost && hazeState != null
-    val fill = fillOverride ?: if (backdropFrost || hazeFrost) {
-        // Thinner on a dark panel while its rows are blended, which takes them
-        // further into the colour behind; plain rows want the denser slab back.
-        colors.fill.copy(alpha = if (!colors.dark) 0.72f else if (plain) 0.80f else 0.60f)
-    } else {
-        colors.fill
-    }
+    // Keep the menu solid: a translucent frosted slab rendered as visible boxes
+    // around menu content on some devices.
+    val fill = fillOverride ?: colors.fill
     val shadowed = if (castsShadow) iosMenuShadow() else this
     val surface = if (hazeFrost) {
         val style = remember(colors, fill) { menuFrost(colors.fill, alpha = fill.alpha) }

@@ -278,7 +278,7 @@ fun BrowseActionsMenu(
                     ActionRow(
                         icon = SfIcons.Trash,
                         label = stringResource(R.string.delete_playlist_confirmation, target.title),
-                        tint = MaterialTheme.colorScheme.error,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = onDelete,
                     )
                 } else {
@@ -290,7 +290,7 @@ fun BrowseActionsMenu(
                     ActionRow(
                         icon = SfIcons.Trash,
                         label = stringResource(R.string.delete_download_confirmation, target.title),
-                        tint = MaterialTheme.colorScheme.error,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = onDeleteDownload,
                     )
                 } else {
