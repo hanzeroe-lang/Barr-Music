@@ -2597,7 +2597,7 @@ fun SettingsScreen(
                     append("GitHub")
                 }
                 append("  ")
-                withLink(LinkAnnotation.Url("https://discord.gg/9VGjvSuxR", linkStyles)) {
+                withLink(LinkAnnotation.Url("https://discord.gg/6NcETDQrD", linkStyles)) {
                     append("Discord")
                 }
                 append("\n~YouTube Music & Listen Together Backend")
