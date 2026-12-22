@@ -2,7 +2,6 @@ package com.music.bitchord.ui.components
 
 import android.provider.Settings
 import com.music.bitchord.ui.player.PlayerBackHandler
-import com.music.bitchord.ui.player.additiveChrome
 import com.music.bitchord.ui.utils.containSheetGestures
 import com.music.bitchord.ui.components.backdrop.Backdrop
 import com.music.bitchord.ui.components.backdrop.drawBackdrop
@@ -52,11 +51,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -104,8 +104,6 @@ private val DarkMenu = IosMenuColors(
     dark = true,
     fill = Color(0xFF1C1C1E),
     rim = Color.White.copy(alpha = 0.10f),
-    // Below full strength for [additiveChrome], which both panels draw their
-    // rows through here: solid white would stay solid white under it.
     label = Color.White.copy(alpha = 0.75f),
     secondaryLabel = Color.White.copy(alpha = 0.60f),
     separator = Color.White.copy(alpha = 0.10f),
@@ -284,8 +282,17 @@ fun RowScope.IosMenuQuickAction(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (pressed) colors.pressed else Color.Transparent)
+            // Drawn into the panel's own layer rather than a clipped/background
+            // child layer: on some GPUs each such layer composites as a visible
+            // rectangle behind the tile on a translucent panel.
+            .drawBehind {
+                if (pressed) {
+                    drawRoundRect(
+                        color = colors.pressed,
+                        cornerRadius = CornerRadius(16.dp.toPx()),
+                    )
+                }
+            }
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -341,8 +348,16 @@ fun IosMenuRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (pressed) colors.pressed else Color.Transparent)
+            // No per-row clip/background layer: only the pressed pill is drawn,
+            // directly into the panel, so no box can show around every row.
+            .drawBehind {
+                if (pressed) {
+                    drawRoundRect(
+                        color = colors.pressed,
+                        cornerRadius = CornerRadius(14.dp.toPx()),
+                    )
+                }
+            }
             .then(
                 if (onClick != null) {
                     Modifier.clickable(
@@ -493,7 +508,6 @@ fun <T : Any> IosMenuPopover(
     PlayerBackHandler(enabled = open, onBack = onDismiss)
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val scrim = Color.Black.copy(alpha = if (dark) 0.30f else 0.14f)
     val insets = WindowInsets.safeDrawing
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
@@ -549,17 +563,10 @@ fun <T : Any> IosMenuPopover(
                 // and only scaled. On a dark panel that layer is the blend's
                 // own, added onto the frost; on a light one it would wash the
                 // dark labels out, so it stays plain.
-                Column(
-                    Modifier
-                        .then(
-                            if (dark && !plain) {
-                                Modifier.additiveChrome(true)
-                            } else {
-                                Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            },
-                        )
-                        .padding(vertical = 8.dp),
-                ) {
+                // No additive/offscreen layer around the rows: that blend was
+                // what showed a box around the menu's controls on device, and
+                // with the per-row layers gone the rows need none of it.
+                Column(Modifier.padding(vertical = 8.dp)) {
                     content(menuItem)
                 }
             }
@@ -600,13 +607,6 @@ fun <T : Any> IosMenuPopover(
             shadowPlate.placeWithLayer(panelX, panelY, layerBlock = growth)
             panel.placeWithLayer(panelX, panelY) {
                 growth()
-                // Drawn full size into a layer of its own, and only that
-                // picture scaled. Scaled as it was drawn, the panel's
-                // continuous corners — a path, not a rounded rect — were
-                // rasterized again on the CPU for its clips and rim at every
-                // new scale, and uploaded again, frame after frame of the
-                // growth. At one size the masks are made once and kept.
-                compositingStrategy = CompositingStrategy.Offscreen
             }
         }
     }
