@@ -359,7 +359,7 @@ object ArtistFacts {
     private const val FILE_NAME = "artist_facts.json"
     /** MusicBrainz asks for an application name, version and a way to reach its author. */
     private const val USER_AGENT =
-        "BitChord/${BuildConfig.VERSION_NAME} ( https://github.com/kushagrasinghx/BitChord )"
+        "BarrMusic/${BuildConfig.VERSION_NAME} ( https://github.com/hanzeroe-lang/Barr-Music )"
     private const val SEARCH_LIMIT = 5
     private const val MAX_NAME_LENGTH = 120
     private const val MAX_GENRES_PER_ARTIST = 2
