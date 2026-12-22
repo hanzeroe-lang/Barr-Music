@@ -149,17 +149,32 @@ fun Modifier.longPressMenuClickable(
             capture.handled = request
             val item = capture.pending ?: return@drawWithContent
             capture.pending = null
-            val layer = graphicsContext.createGraphicsLayer()
-            val trimLeft = capture.trimLeft
-            val width = (size.width - trimLeft - capture.trimRight).roundToInt().coerceAtLeast(1)
-            layer.record(size = IntSize(width, size.height.roundToInt())) {
-                translate(left = -trimLeft) { this@drawWithContent.drawContent() }
+            val layer = runCatching { graphicsContext.createGraphicsLayer() }.getOrNull()
+            if (layer == null) {
+                if (LongPressOrigin.capturing == item.bounds) LongPressOrigin.capturing = null
+                return@drawWithContent
+            }
+            try {
+                val trimLeft = capture.trimLeft
+                val width = (size.width - trimLeft - capture.trimRight).roundToInt().coerceAtLeast(1)
+                val height = size.height.roundToInt().coerceAtLeast(1)
+                layer.record(size = IntSize(width, height)) {
+                    translate(left = -trimLeft) { this@drawWithContent.drawContent() }
+                }
+            } catch (_: Throwable) {
+                runCatching { graphicsContext.releaseGraphicsLayer(layer) }
+                if (LongPressOrigin.capturing == item.bounds) LongPressOrigin.capturing = null
+                return@drawWithContent
             }
             scope.launch {
                 try {
-                    item.image = layer.toImageBitmap()
+                    // A failed capture must never take the app down with it; the
+                    // menu simply opens without the lifted picture.
+                    item.image = runCatching { layer.toImageBitmap() }.getOrNull()
+                } catch (_: Throwable) {
+                    // Cancellation: the layer is still released below.
                 } finally {
-                    graphicsContext.releaseGraphicsLayer(layer)
+                    runCatching { graphicsContext.releaseGraphicsLayer(layer) }
                     // Only once rendered: the row goes back to the layout
                     // with its ⋮ the frame after this.
                     if (LongPressOrigin.capturing == item.bounds) LongPressOrigin.capturing = null

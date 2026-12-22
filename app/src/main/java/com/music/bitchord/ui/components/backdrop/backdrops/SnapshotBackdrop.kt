@@ -135,21 +135,30 @@ fun Modifier.snapshotBackdropSource(backdrop: SnapshotBackdrop, floor: Color = C
             if (request == backdrop.handled) return@drawWithContent
             backdrop.handled = request
             if (size.width < 1f || size.height < 1f) return@drawWithContent
-            val layer = graphicsContext.createGraphicsLayer()
-            val width = (size.width * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
-            val height = (size.height * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
-            layer.record(size = IntSize(width, height)) {
-                drawRect(floor)
-                scale(SNAPSHOT_SCALE, pivot = Offset.Zero) { this@drawWithContent.drawContent() }
+            val layer = runCatching { graphicsContext.createGraphicsLayer() }.getOrNull()
+                ?: return@drawWithContent
+            try {
+                val width = (size.width * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
+                val height = (size.height * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
+                layer.record(size = IntSize(width, height)) {
+                    drawRect(floor)
+                    scale(SNAPSHOT_SCALE, pivot = Offset.Zero) { this@drawWithContent.drawContent() }
+                }
+            } catch (_: Throwable) {
+                runCatching { graphicsContext.releaseGraphicsLayer(layer) }
+                return@drawWithContent
             }
             val generation = backdrop.generation
             scope.launch {
                 try {
                     // Only if nothing asked again, or let go, in the meantime.
-                    val still = layer.toImageBitmap()
+                    // A failed readback just leaves the panel without its still.
+                    val still = runCatching { layer.toImageBitmap() }.getOrNull() ?: return@launch
                     if (backdrop.handled == request && backdrop.generation == generation) backdrop.image = still
+                } catch (_: Throwable) {
+                    // Cancellation: the layer is still released below.
                 } finally {
-                    graphicsContext.releaseGraphicsLayer(layer)
+                    runCatching { graphicsContext.releaseGraphicsLayer(layer) }
                 }
             }
         }

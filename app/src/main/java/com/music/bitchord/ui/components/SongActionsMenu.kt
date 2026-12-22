@@ -465,8 +465,10 @@ internal val LocalActionRowStyle = staticCompositionLocalOf { ActionRowStyle.She
  */
 @Composable
 private fun neutralMenuPalette(): ArtworkPalette {
-    val accent = MaterialTheme.colorScheme.primary
     val colors = iosMenuColors()
+    // The panel's own label ink, never the user's accent: a red (or any loud)
+    // accent bled into the held menu's quick actions and row values.
+    val accent = colors.label
     return remember(accent, colors) {
         ArtworkPalette(
             background = colors.fill,
@@ -544,10 +546,10 @@ private fun DownloadRow(song: Song, palette: ArtworkPalette, isOffline: Boolean,
             icon = SfIcons.ErrorOutline,
             label = state.reason,
             value = stringResource(R.string.retry),
-            // Not the artwork's colour: a failure has to stay legible as a
-            // failure whatever the sleeve happens to be tinted.
-            tint = MaterialTheme.colorScheme.error,
-            accent = MaterialTheme.colorScheme.error,
+            // Kept neutral on the menu panel: the error glyph and "Retry" carry
+            // the state without painting a red block into the held menu.
+            tint = palette.onBackgroundVariant,
+            accent = palette.onBackgroundVariant,
             onClick = onDownload,
         )
 
@@ -603,8 +605,8 @@ private fun WebDavUploadRow(
             icon = SfIcons.Upload,
             label = state.reason,
             value = stringResource(R.string.try_again),
-            tint = MaterialTheme.colorScheme.error,
-            accent = MaterialTheme.colorScheme.error,
+            tint = palette.onBackgroundVariant,
+            accent = palette.onBackgroundVariant,
             onClick = onUpload,
         )
         else -> ActionRow(
