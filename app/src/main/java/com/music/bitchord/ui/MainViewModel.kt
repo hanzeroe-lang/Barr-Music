@@ -2093,19 +2093,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun isCurrentHomeLoad(identity: String?, generation: Long) =
         identity == listenerKey() && generation == homeLoadGeneration.get()
 
+    private fun filterHomeShelves(shelves: List<HomeShelf>): List<HomeShelf> {
+        if (!com.music.bitchord.data.AiMusicFilter.isEnabled()) return shelves
+        return shelves.mapNotNull { shelf ->
+            val items = shelf.items.filter { item ->
+                !com.music.bitchord.data.AiMusicFilter.isLikelyAiText(item.title, item.subtitle)
+            }
+            if (items.isEmpty()) null else shelf.copy(items = items)
+        }
+    }
+
     private fun publishHomeShelves(shelves: List<HomeShelf>, prepend: Boolean = false) {
+        val filteredShelves = filterHomeShelves(shelves)
         val existing = (_home.value as? UiState.Success)?.data.orEmpty()
         if (prepend) {
             // YouTube's core home can also contain a stale "Recently played"
             // shelf. The dedicated history endpoint wins and replaces it.
-            val replacing = shelves.map { it.title.lowercase(Locale.ROOT) }.toSet()
+            val replacing = filteredShelves.map { it.title.lowercase(Locale.ROOT) }.toSet()
             homeSeenTitles.addAll(replacing)
-            _home.value = UiState.Success(shelves + existing.filterNot {
+            _home.value = UiState.Success(filteredShelves + existing.filterNot {
                 it.title.lowercase(Locale.ROOT) in replacing
             })
             return
         }
-        val added = shelves.withoutRepeatsOf(existing)
+        val added = filteredShelves.withoutRepeatsOf(existing)
             .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
         if (added.isNotEmpty()) _home.value = UiState.Success(existing + added)
     }
@@ -2121,7 +2132,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             homeContinuation = feed.continuation
             if (feed.chips.isNotEmpty()) _homeChips.value = feed.chips
             homeSeenTitles.clear()
-            val shelves = feed.shelves.withoutRepeatsOf(emptyList())
+            val shelves = filterHomeShelves(feed.shelves.withoutRepeatsOf(emptyList()))
                 .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
             if (shelves.isNotEmpty()) _home.value = UiState.Success(shelves)
         }
@@ -2144,7 +2155,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             YtMusicRepository.moreHome(token).onSuccess { feed ->
                 if (identity == listenerKey()) {
                     val existing = (_home.value as? UiState.Success)?.data ?: emptyList()
-                    val added = feed.shelves.withoutRepeatsOf(existing)
+                    val added = filterHomeShelves(feed.shelves.withoutRepeatsOf(existing))
                         .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
                     // A page with nothing new signals the feed has looped back on
                     // itself rather than run dry with a token still attached —
@@ -2197,7 +2208,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         result
             .onSuccess { feed ->
                 homeChipSeenTitles.clear()
-                val shelves = feed.shelves.withoutRepeatsOf(emptyList())
+                val shelves = filterHomeShelves(feed.shelves.withoutRepeatsOf(emptyList()))
                     .filter { homeChipSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
                 homeChipContinuation = feed.continuation.takeIf { shelves.isNotEmpty() }
                 _homeChipFeed.value = if (shelves.isNotEmpty() || !keepShown) {
@@ -2225,7 +2236,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 YtMusicRepository.moreHome(token).onSuccess { feed ->
                     if (identity != listenerKey() || _selectedHomeChip.value != chip) return@onSuccess
                     val existing = (_homeChipFeed.value as? UiState.Success)?.data.orEmpty()
-                    val added = feed.shelves.withoutRepeatsOf(existing)
+                    val added = filterHomeShelves(feed.shelves.withoutRepeatsOf(existing))
                         .filter { homeChipSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
                     homeChipContinuation = feed.continuation.takeIf { added.isNotEmpty() }
                     if (added.isNotEmpty()) _homeChipFeed.value = UiState.Success(existing + added)

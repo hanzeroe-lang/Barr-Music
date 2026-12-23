@@ -2865,18 +2865,20 @@ class PlaybackService : MediaLibraryService() {
         stationActionJob?.cancel()
         stationActionJob = scope.launch {
             val radioSeed = seed.copy(radioName = seed.title)
-            val related = loadAutoplayTracks(
-                existing = listOf(radioSeed),
-                seedSong = radioSeed,
-                limit = INITIAL_STATION_TRACKS,
-            ).getOrElse {
-                TrackLog.w(
-                    "BitChord",
-                    "Android Auto station failed: ${it.message}",
-                    about = seed.videoId,
-                )
-                return@launch
-            }
+            val related = com.music.bitchord.data.AiMusicFilter.filter(
+                loadAutoplayTracks(
+                    existing = listOf(radioSeed),
+                    seedSong = radioSeed,
+                    limit = INITIAL_STATION_TRACKS,
+                ).getOrElse {
+                    TrackLog.w(
+                        "BitChord",
+                        "Android Auto station failed: ${it.message}",
+                        about = seed.videoId,
+                    )
+                    return@launch
+                },
+            )
             if (related.isEmpty()) return@launch
 
             val activePlayer = player ?: return@launch

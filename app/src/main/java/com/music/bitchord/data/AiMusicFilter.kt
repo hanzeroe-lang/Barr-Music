@@ -14,30 +14,41 @@ import com.music.bitchord.data.settings.AppSettings
 object AiMusicFilter {
 
     private val strongPatterns = listOf(
-        Regex("""(?i)\bai[\s\-_]*(cover|version|remix|song|music|generated|made)\b"""),
-        Regex("""(?i)\b(a\.i\.?)[\s\-_]*(cover|version|remix|song|music|generated|made)\b"""),
-        Regex("""(?i)\b(made|created|generated)\s+(with|by)\s+(ai|a\.i\.?|suno|udio)\b"""),
-        Regex("""(?i)\b(suno|udio)\s*(ai|music|song|cover|version)?\b"""),
-        Regex("""(?i)#\s*(ai\s*music|ai\s*cover|aimusic|aicover|aigenerated)\b"""),
+        Regex("""(?i)\bai[\s\-_]*(cover|version|remix|song|music|generated|made|remake|sings?|singing|vocals?)\b"""),
+        Regex("""(?i)\b(a\.i\.?)[\s\-_]*(cover|version|remix|song|music|generated|made|remake|sings?|singing|vocals?)\b"""),
+        Regex("""(?i)\b(made|created|generated|produced)\s+(with|by|using)\s+(ai|a\.i\.?|suno|udio|artificial intelligence)\b"""),
+        Regex("""(?i)\b(suno|udio|suno\.ai|udio\.com)\b"""),
+        Regex("""(?i)#\s*(ai\s*music|ai\s*cover|aimusic|aicover|aigenerated|aisong|suno|udio)\b"""),
         Regex("""(?i)\b(ai\s*music\s*video)\b"""),
+        Regex("""(?i)(\(|\[|\{)\s*(ai|a\.i\.?|ai generated|ai cover|ai version|suno|udio)\s*(\)|\]|\})"""),
+        Regex("""(?i)\b(artificial intelligence)\s*(cover|version|remix|song|music|generated|made)\b"""),
+        Regex("""(?i)\bai[- ]generated\b"""),
+        Regex("""(?i)\b(ai\s*artist|ai\s*rapper|ai\s*singer)\b"""),
     )
 
     private val artistPatterns = listOf(
         Regex("""(?i)^(suno|udio)\b"""),
-        Regex("""(?i)\b(ai\s*music|ai\s*songs?)\b"""),
+        Regex("""(?i)\b(ai\s*music|ai\s*songs?|ai\s*covers?)\b"""),
+        Regex("""(?i)\b(suno ai|udio ai)\b"""),
     )
 
     fun isEnabled(): Boolean = AppSettings.hideAiMusic.value
 
     fun isLikelyAi(song: Song): Boolean {
-        val title = song.title
-        val artist = song.artist
-        val album = song.albumName.orEmpty()
-        val haystack = "$title $artist $album"
+        return isLikelyAiText(song.title, song.artist, song.albumName.orEmpty())
+    }
+
+    fun isLikelyAiText(title: String?, artist: String?, album: String? = null): Boolean {
+        val t = title.orEmpty()
+        val a = artist.orEmpty()
+        val al = album.orEmpty()
+        val haystack = "$t $a $al"
         if (strongPatterns.any { it.containsMatchIn(haystack) }) return true
-        if (artistPatterns.any { it.containsMatchIn(artist) }) return true
+        if (artistPatterns.any { it.containsMatchIn(a) }) return true
         // Common pattern: "Artist AI" / "X (AI Cover)" in title.
-        if (Regex("""(?i)(^|[\[(\s])ai\s*cover([\])\s]|$)""").containsMatchIn(title)) return true
+        if (Regex("""(?i)(^|[\[(\s])ai\s*cover([\])\s]|$)""").containsMatchIn(t)) return true
+        // Parenthesized/plain AI marker in title.
+        if (Regex("""(?i)(\(|\[|\{)\s*ai\s*(\)|\]|\})""").containsMatchIn(t)) return true
         return false
     }
 
