@@ -710,10 +710,35 @@ fun SettingsScreen(
                             trailing = {
                                 IosSwitch(
                                     checked = spatialAudio,
-                                    onCheckedChange = AppSettings::setSpatialAudio,
+                                    onCheckedChange = { enabled ->
+                                        if (enabled && spatialAudioMode == SpatialAudioMode.BARRX_PRO &&
+                                            com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context) == null
+                                        ) {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                "RTS 3D requires AirPods. Connect AirPods and scan to enable.",
+                                                android.widget.Toast.LENGTH_SHORT,
+                                            ).show()
+                                        } else {
+                                            AppSettings.setSpatialAudio(enabled)
+                                        }
+                                    },
                                 )
                             },
-                            onClick = { AppSettings.setSpatialAudio(!spatialAudio) },
+                            onClick = {
+                                val next = !spatialAudio
+                                if (next && spatialAudioMode == SpatialAudioMode.BARRX_PRO &&
+                                    com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context) == null
+                                ) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "RTS 3D requires AirPods. Connect AirPods and scan to enable.",
+                                        android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
+                                } else {
+                                    AppSettings.setSpatialAudio(next)
+                                }
+                            },
                         )
                         AnimatedVisibility(
                             visible = spatialAudio,
@@ -744,6 +769,17 @@ fun SettingsScreen(
                                                     .fillMaxWidth()
                                                     .clip(RoundedCornerShape(12.dp))
                                                     .clickable {
+                                                        if (mode == SpatialAudioMode.BARRX_PRO) {
+                                                            val airPods = com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context)
+                                                            if (airPods == null) {
+                                                                android.widget.Toast.makeText(
+                                                                    context,
+                                                                    "AirPods not detected. Connect your AirPods, then scan again.",
+                                                                    android.widget.Toast.LENGTH_SHORT,
+                                                                ).show()
+                                                                return@clickable
+                                                            }
+                                                        }
                                                         AppSettings.setSpatialAudioMode(mode)
                                                         spatialModeListOpen = false
                                                         settingsScope.launch {
@@ -828,6 +864,19 @@ fun SettingsScreen(
                                             val bxAccent = Color(0xFF34C759)
                                             val bxBg = Color(0xFF1B1B1D)
                                             val bxLabel = Color(0xFF8E8E93)
+                                            var airPodsName by remember { mutableStateOf(com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context)) }
+                                            LaunchedEffect(Unit) {
+                                                val found = com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context)
+                                                airPodsName = found
+                                                if (found == null && spatialAudio) {
+                                                    AppSettings.setSpatialAudio(false)
+                                                    android.widget.Toast.makeText(
+                                                        context,
+                                                        "RTS 3D disabled: AirPods not detected.",
+                                                        android.widget.Toast.LENGTH_SHORT,
+                                                    ).show()
+                                                }
+                                            }
                                             Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -836,6 +885,34 @@ fun SettingsScreen(
                                                     .padding(horizontal = 16.dp, vertical = 20.dp),
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                             ) {
+                                                Text(
+                                                    text = if (airPodsName != null) "AirPods connected: $airPodsName" else "AirPods required for RTS 3D",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = if (airPodsName != null) Color(0xFF8FE3A1) else Color(0xFFFFB4AB),
+                                                    textAlign = TextAlign.Center,
+                                                )
+                                                Spacer(Modifier.height(8.dp))
+                                                Text(
+                                                    text = if (airPodsName != null) "Scan again" else "Scan AirPods",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = bxAccent,
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .clickable {
+                                                            val found = com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context)
+                                                            airPodsName = found
+                                                            if (found != null) {
+                                                                AppSettings.setSpatialAudio(true)
+                                                            }
+                                                            android.widget.Toast.makeText(
+                                                                context,
+                                                                if (found != null) "AirPods detected: $found. RTS 3D is ready." else "No AirPods detected. Connect AirPods and try again.",
+                                                                android.widget.Toast.LENGTH_SHORT,
+                                                            ).show()
+                                                        }
+                                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                                )
+                                                Spacer(Modifier.height(16.dp))
                                                 Text(
                                                     text = "Auto Rotate",
                                                     style = MaterialTheme.typography.labelLarge,
