@@ -158,6 +158,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        com.music.bitchord.playback.RtsAirPodsGuard.start(this)
         com.music.bitchord.data.local.LocalUploadStore.init(this)
         // One-time migration: let uploads that never got lyrics retry.
         if (AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)) {

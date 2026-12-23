@@ -762,8 +762,10 @@ fun SettingsScreen(
                                         fadeOut(tween(120)),
                                 ) {
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        val airPodsAvailable = com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context) != null
                                         SpatialAudioMode.entries.forEach { mode ->
                                             val selected = mode == spatialAudioMode
+                                            val rtsLocked = mode == SpatialAudioMode.BARRX_PRO && !airPodsAvailable
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -779,6 +781,9 @@ fun SettingsScreen(
                                                                 ).show()
                                                                 return@clickable
                                                             }
+                                                            com.music.bitchord.playback.RtsAirPodsGuard.markManualRtsSelection()
+                                                        } else {
+                                                            com.music.bitchord.playback.RtsAirPodsGuard.markManualRtsSelection()
                                                         }
                                                         AppSettings.setSpatialAudioMode(mode)
                                                         spatialModeListOpen = false
@@ -802,9 +807,21 @@ fun SettingsScreen(
                                                                     .padding(end = 5.dp),
                                                             )
                                                         }
-                                                        Text(mode.label, style = MaterialTheme.typography.bodyMedium, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                                        Text(
+                                                            mode.label,
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            color = when {
+                                                                rtsLocked -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                                                selected -> MaterialTheme.colorScheme.primary
+                                                                else -> MaterialTheme.colorScheme.onSurface
+                                                            },
+                                                        )
                                                     }
-                                                    Text(mode.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text(
+                                                        if (rtsLocked) "Connect AirPods to use RTS 3D" else mode.detail,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = if (rtsLocked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
                                                 }
                                                 if (selected) {
                                                     Icon(SfIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
