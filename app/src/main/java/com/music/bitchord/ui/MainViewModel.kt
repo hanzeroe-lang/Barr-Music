@@ -2716,7 +2716,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (stillCurrent) {
                 next.onSuccess { page ->
                     val current = (_results.value as? UiState.Success)?.data.orEmpty()
-                    val merged = (current + page.rows).distinctBy(::searchResultKey)
+                    val merged = (current + com.music.bitchord.data.AiMusicFilter.filterSearchResults(page.rows))
+                        .distinctBy(::searchResultKey)
                     searchCache.put(session.key, SearchCacheEntry(merged, page.continuation))
                     searchSession = session.copy(continuation = page.continuation)
                     _results.value = UiState.Success(merged)
@@ -2805,7 +2806,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         key: String,
         requestId: Long,
     ): UiState<List<SearchResult>> {
-        val rows = page.rows
+        val rows = com.music.bitchord.data.AiMusicFilter.filterSearchResults(page.rows)
         if (rows.isEmpty()) return UiState.Error(text(R.string.no_results))
         searchCache.put(key, SearchCacheEntry(rows, page.continuation))
         searchSession = SearchSession(key, requestId, _filter.value, page.continuation)
@@ -2816,9 +2817,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun localUploadSearchResults(query: String): List<SearchResult> {
         val q = query.trim().lowercase()
         if (q.isBlank()) return emptyList()
-        return com.music.bitchord.data.local.LocalUploadStore.songs().filter {
-            it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) || (it.albumName ?: "").lowercase().contains(q)
-        }.map { SearchResult.Track(it) }
+        return com.music.bitchord.data.AiMusicFilter.filterSearchResults(
+            com.music.bitchord.data.local.LocalUploadStore.songs().filter {
+                it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) || (it.albumName ?: "").lowercase().contains(q)
+            }.map { SearchResult.Track(it) }
+        )
     }
     private fun searchResultKey(row: SearchResult): String = when (row) {
         is SearchResult.TopTrack -> "v:${row.song.videoId}"
@@ -2868,7 +2871,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val above = mutableListOf<SearchResult>()
         val below = mutableListOf<SearchResult>()
         answers.forEach { (source, job) ->
-            val rows = job.await().map { SearchResult.Track(it) }
+            val rows = com.music.bitchord.data.AiMusicFilter.filterSearchResults(
+                job.await().map { SearchResult.Track(it) }
+            )
             val rank = active.indexOfFirst { it.configId == source.configId }
             if (rank in 0 until youtubeRank) above += rows else below += rows
         }

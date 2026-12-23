@@ -362,6 +362,7 @@ fun SettingsScreen(
     val hidePlayerHandle by AppSettings.hidePlayerHandle.collectAsStateWithLifecycle()
     val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
+    val hideAiMusic by AppSettings.hideAiMusic.collectAsStateWithLifecycle()
     val autoPlayOnBluetoothConnection by AppSettings.autoPlayOnBluetoothConnection.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
@@ -2512,6 +2513,21 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setHideSongStatus(!hideSongStatus) },
+                )
+            }
+            val hideAiMusicTitle = stringResource(R.string.hide_ai_music)
+            row(hideAiMusicTitle, "ai", "artificial intelligence", "suno", "udio", "generated music") {
+                SettingsRow(
+                    icon = SfIcons.FilterAlt,
+                    title = hideAiMusicTitle,
+                    subtitle = stringResource(R.string.hide_ai_music_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = hideAiMusic,
+                            onCheckedChange = AppSettings::setHideAiMusic,
+                        )
+                    },
+                    onClick = { AppSettings.setHideAiMusic(!hideAiMusic) },
                 )
             }
             val smartAlignmentTitle = stringResource(R.string.smart_version_alignment)

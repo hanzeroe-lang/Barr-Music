@@ -1390,6 +1390,7 @@ class PlaybackService : MediaLibraryService() {
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 invalidateQueueUndo()
                 lastSeekAt = SystemClock.elapsedRealtime()
+                savePlaybackState(exoPlayer)
                 if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
                 updateLyricSubtitle()
                 // The watch extrapolates its progress ring from the last
@@ -1591,6 +1592,9 @@ class PlaybackService : MediaLibraryService() {
                 speakers.onLocalQueueChanged()
                 saveQueueSnapshot(exoPlayer)
                 refreshCustomLayouts()
+                // Queue edits can change next/previous availability and, in
+                // some replace/remove flows, the current item's metadata.
+                publishWidgetState()
                 // Queue edits can remove AutoPlay's whole tail while leaving
                 // its old seed memoized. Detect that state at its source and
                 // make the current track eligible for a fresh load.
@@ -4398,14 +4402,16 @@ class PlaybackService : MediaLibraryService() {
                     if (at >= 0) activePlayer.getMediaItemAt(at).toSong() else current
                 }
                 val result = loadAutoplayTracks(existing, seedSong, remaining)
-                val resolved = result.getOrElse {
-                    TrackLog.w(
-                        "BitChord",
-                        "notification autoplay failed: ${it.message}",
-                        about = current.videoId,
-                    )
-                    emptyList()
-                }
+                val resolved = com.music.bitchord.data.AiMusicFilter.filter(
+                    result.getOrElse {
+                        TrackLog.w(
+                            "BitChord",
+                            "notification autoplay failed: ${it.message}",
+                            about = current.videoId,
+                        )
+                        emptyList()
+                    },
+                )
                 val latestPlayer = player ?: return@launch
                 val latestParty = ListenTogether.state.value
                 if (!autoplayEnabled(latestParty) ||
@@ -7361,6 +7367,7 @@ class PlaybackService : MediaLibraryService() {
             persistedQueueStart = 0
             LastPlayed.clearImmediately()
             BoundedContextPersistence.clearImmediately()
+            publishWidgetState(playing = false)
             return
         }
         val range = LastPlayed.window(player.mediaItemCount, player.currentMediaItemIndex)
@@ -7371,6 +7378,7 @@ class PlaybackService : MediaLibraryService() {
             positionMs = player.currentPosition,
         )
         saveBoundedContextSnapshot(player, immediately = true)
+        publishWidgetState()
     }
 
     /** Capture logical state and only the materialized bounded projection. */
@@ -7555,6 +7563,11 @@ class PlaybackService : MediaLibraryService() {
             // Clearing the queue is a real state: do not leave the launcher
             // and the watch showing the last track's controls forever.
             MediaWidgetSnapshot.save(this, MediaWidgetSnapshot.EMPTY)
+            MediaWidget.refresh(this)
+            val reportedPlayer = mediaSession?.player ?: exoPlayer
+            if (reportedPlayer != null) {
+                WearBridge.publish(this, MediaWidgetSnapshot.EMPTY, reportedPlayer, playing ?: false)
+            }
             return
         }
         // LikeState only knows ratings this process has seen: a fresh service
