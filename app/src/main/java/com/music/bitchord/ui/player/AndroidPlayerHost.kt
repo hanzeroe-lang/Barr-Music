@@ -95,6 +95,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val hideLyricsActions get() = AppSettings.hideLyricsActions
         override val spatialAudioEnabled get() = AppSettings.spatialAudio
         override val spatialAudioMode get() = AppSettings.spatialAudioModeInt
+        override val autoSpatialEnabled get() = AppSettings.autoSpatial
+        override val autoSpatialMode get() = AppSettings.autoSpatialResolvedModeInt
         override val lastPlayerScreen get() = AppSettings.lastPlayerScreen
         override val playerTheme get() = AppSettings.playerTheme
         override val lyricsBlur get() = AppSettings.lyricsBlur

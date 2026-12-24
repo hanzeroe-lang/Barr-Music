@@ -7,9 +7,30 @@ import androidx.media3.common.util.UnstableApi
 import com.music.bitchord.playback.audio.AudioBlock
 import com.music.bitchord.playback.audio.PcmBoundary
 import java.nio.ByteOrder
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/**
+ * The mode Auto-Spatial most recently settled on, published from the audio
+ * thread as a plain volatile int so PlaybackService can mirror it into
+ * AppSettings without the processor touching Android state.
+ */
+object AutoSpatialStatus {
+    @Volatile var resolvedMode: Int = 0
+        private set
+
+    fun publish(mode: Int) {
+        if (resolvedMode != mode) resolvedMode = mode
+    }
+
+    fun clear() {
+        resolvedMode = 0
+    }
+}
 
 /**
  * Real-time spatial audio (beta).
@@ -19,12 +40,22 @@ import kotlin.math.roundToInt
  * 5 = DTS:X
  * 6 = RTS: 3D (flagship 3D dome engine)
  * 7 = PDS: HD (RTS: 3D engine, always auto-rotating, louder + bass/richness)
+ * 8 = Auto-Spatial (analyses the song and output, crossfades between 1/2/3/5/6/7)
  */
 @UnstableApi
 class SpatialAudioProcessor : BaseAudioProcessor() {
 
     @Volatile var enabled: Boolean = false
     @Volatile var mode: Int = 0
+        set(value) {
+            val previous = field
+            field = value
+            // Entering Auto-Spatial starts a fresh analysis session so an
+            // earlier manual listen, or a previous Auto session, cannot leave
+            // stale renderer state behind.
+            if (value == 8 && previous != 8) autoRestart = true
+        }
+    @Volatile private var autoRestart: Boolean = false
     @Volatile var direction: Int = 0
     @Volatile var motion: Boolean = true
     @Volatile var dtsxWidth: Int = 65
@@ -37,6 +68,39 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     @Volatile var autoMotion: Boolean = false
     /** RTS: 3D auto-orbit radius: 0.20 = near centre (more bleed), 1 = outer rim. */
     @Volatile var orbitRadius: Float = 0.95f
+    /** Auto-Spatial: whether AirPods (for Spatial Audio) and any RTS output are connected. */
+    @Volatile var autoAirPodsConnected: Boolean = false
+    @Volatile var autoRtsOutputAvailable: Boolean = false
+
+    // Auto-Spatial runs a current and an incoming child renderer and
+    // crossfades between them on a mode change, so switching never clicks.
+    private var autoActive: SpatialAudioProcessor? = null
+    private var autoIncoming: SpatialAudioProcessor? = null
+    private var autoStandby: SpatialAudioProcessor? = null
+    private var autoCurrentMode: Int = 0
+    private var autoPendingMode: Int = 0
+    private var autoFadePos: Int = 0
+    private var autoFadeLen: Int = 1
+    // Lightweight real-time feature window: stereo width, bass weight, air.
+    private var autoLowA: Float = 0.02f
+    private var autoHighA: Float = 0.4f
+    private var autoLowL: Float = 0f
+    private var autoLowR: Float = 0f
+    private var autoHighLpL: Float = 0f
+    private var autoHighLpR: Float = 0f
+    private var autoMidE: Double = 0.0
+    private var autoSideE: Double = 0.0
+    private var autoLowE: Double = 0.0
+    private var autoHighE: Double = 0.0
+    private var autoTotalE: Double = 0.0
+    private var autoWindowFrames: Int = 0
+    private var autoWindowTarget: Int = 1
+    private var autoFrames: Long = 0L
+    private var autoStableTarget: Int = 0
+    private var autoStableCount: Int = 0
+    private var autoHasEvaluated: Boolean = false
+    private var autoLastSwitchFrame: Long = Long.MIN_VALUE / 4
+
 
     private var sampleRate: Int = 0
     private var channelCount: Int = 0
@@ -91,6 +155,13 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         this.sampleRate = sampleRate
         this.channelCount = channelCount
         limiter.configure(sampleRate)
+        autoLowA = if (sampleRate > 0) {
+            1f - exp((-2.0 * PI * 180.0 / sampleRate).toFloat())
+        } else 0.02f
+        autoHighA = if (sampleRate > 0) {
+            1f - exp((-2.0 * PI * 3500.0 / sampleRate).toFloat())
+        } else 0.4f
+        resetAuto()
         if (channelCount != 2 || sampleRate <= 0) {
             dL = FloatArray(0); dR = FloatArray(0); eL = FloatArray(0); eR = FloatArray(0)
             itdL = FloatArray(0); itdR = FloatArray(0)
@@ -141,9 +212,229 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         } else { e1 = 0; e2 = 0; e3 = 0 }
     }
 
+    private fun resetAutoAnalysis() {
+        autoLowL = 0f; autoLowR = 0f
+        autoHighLpL = 0f; autoHighLpR = 0f
+        autoMidE = 0.0; autoSideE = 0.0; autoLowE = 0.0; autoHighE = 0.0; autoTotalE = 0.0
+        autoWindowFrames = 0
+        autoWindowTarget = (sampleRate * 0.75f).toInt().coerceAtLeast(1)
+        autoFrames = 0L
+        autoStableTarget = 0
+        autoStableCount = 0
+        autoHasEvaluated = false
+        autoLastSwitchFrame = Long.MIN_VALUE / 4
+    }
+
+    private fun resetAuto() {
+        autoActive = null
+        autoIncoming = null
+        autoStandby = null
+        autoCurrentMode = 0
+        autoPendingMode = 0
+        autoFadePos = 0
+        resetAutoAnalysis()
+    }
+
+    private fun resetAutoChild(child: SpatialAudioProcessor) {
+        child.dL.fill(0f); child.dR.fill(0f); child.eL.fill(0f); child.eR.fill(0f)
+        child.itdL.fill(0f); child.itdR.fill(0f)
+        child.resetState(); child.resetIndices(); child.limiter.reset()
+    }
+
+    private fun copyAutoParams(child: SpatialAudioProcessor) {
+        child.enabled = true
+        child.direction = direction
+        child.motion = motion
+        child.dtsxWidth = dtsxWidth
+        child.dtsxBassPunch = dtsxBassPunch
+        child.spatialX = spatialX
+        child.spatialY = spatialY
+        child.spatialDistance = spatialDistance
+        child.autoMotion = autoMotion
+        child.orbitRadius = orbitRadius
+    }
+
+    private fun newAutoChild(autoMode: Int): SpatialAudioProcessor {
+        val child = SpatialAudioProcessor()
+        child.configure(sampleRate, channelCount)
+        child.mode = autoMode
+        copyAutoParams(child)
+        return child
+    }
+
+    private fun defaultAutoMode(): Int = when {
+        autoAirPodsConnected -> 2 // Spatial Audio: AirPods' own model
+        autoRtsOutputAvailable -> 6 // RTS: 3D: any headphones or earbuds
+        else -> 7 // PDS: HD works on any device
+    }
+
+    private fun prepareAutoBlock() {
+        if (mode != 8) return
+        if (autoRestart) {
+            autoRestart = false
+            resetAuto()
+        }
+        // Re-publish the active pick if the status was cleared while the
+        // audio thread kept the same mode (for example after a UI toggle).
+        if (autoCurrentMode != 0 && AutoSpatialStatus.resolvedMode == 0) {
+            AutoSpatialStatus.publish(autoCurrentMode)
+        }
+        autoActive?.let(::copyAutoParams)
+        autoIncoming?.let(::copyAutoParams)
+    }
+
+    private fun analyzeAutoInput(left: Float, right: Float) {
+        val mid = (left + right) * 0.5f
+        val side = (left - right) * 0.5f
+        autoLowL += autoLowA * (left - autoLowL)
+        autoLowR += autoLowA * (right - autoLowR)
+        val low = (autoLowL + autoLowR) * 0.5f
+        autoHighLpL += autoHighA * (left - autoHighLpL)
+        autoHighLpR += autoHighA * (right - autoHighLpR)
+        val hiL = left - autoHighLpL
+        val hiR = right - autoHighLpR
+        autoMidE += (mid * mid).toDouble()
+        autoSideE += (side * side).toDouble()
+        autoLowE += (low * low).toDouble()
+        autoHighE += ((hiL * hiL + hiR * hiR) * 0.5f).toDouble()
+        autoTotalE += ((left * left + right * right) * 0.5f).toDouble()
+        autoWindowFrames++
+    }
+
+    private fun maybeEvaluateAuto() {
+        if (autoWindowFrames < autoWindowTarget) return
+        val frames = autoWindowFrames
+        val total = autoTotalE / frames
+        val mid = autoMidE / frames
+        val side = autoSideE / frames
+        val low = autoLowE / frames
+        val high = autoHighE / frames
+        autoMidE = 0.0; autoSideE = 0.0; autoLowE = 0.0; autoHighE = 0.0; autoTotalE = 0.0
+        autoWindowFrames = 0
+        // Silence or near-silence says nothing about the song; leave the
+        // current choice alone and wait for the next musical window.
+        if (total < 1e-7) return
+        val rms = sqrt(total).toFloat()
+        val sideRatio = sqrt(side / max(mid, 1e-9)).toFloat()
+        val lowRatio = sqrt(low / max(total, 1e-9)).toFloat()
+        val highRatio = sqrt(high / max(total, 1e-9)).toFloat()
+        val target = pickAutoMode(sideRatio, lowRatio, highRatio, rms)
+
+        if (!autoHasEvaluated) {
+            autoHasEvaluated = true
+            autoStableTarget = target
+            autoStableCount = 1
+            if (target != autoCurrentMode && autoIncoming == null) {
+                beginAutoSwitch(target)
+                autoLastSwitchFrame = autoFrames
+            }
+            return
+        }
+        if (target == autoStableTarget) {
+            autoStableCount++
+        } else {
+            autoStableTarget = target
+            autoStableCount = 1
+        }
+        val minFramesBetweenSwitches = sampleRate.toLong() * 3L
+        if (autoStableCount >= 2 && target != autoCurrentMode &&
+            autoIncoming == null && autoFrames - autoLastSwitchFrame >= minFramesBetweenSwitches
+        ) {
+            beginAutoSwitch(target)
+            autoLastSwitchFrame = autoFrames
+        }
+    }
+
+    /**
+     * Chooses a mode from the measured musical character and the connected
+     * output: dense bassy tracks go to PDS: HD's soft low end, wide/cinematic
+     * tracks to RTS: 3D or Cinema 4DX, bright very wide tracks to DTS:X, and
+     * centred/vocal recordings to Spatial Audio on AirPods or Atmos elsewhere.
+     */
+    private fun pickAutoMode(
+        sideRatio: Float,
+        lowRatio: Float,
+        highRatio: Float,
+        rms: Float,
+    ): Int {
+        val wide = sideRatio >= 0.48f
+        val veryWide = sideRatio >= 0.78f
+        val bassHeavy = lowRatio >= 0.46f || (rms >= 0.30f && lowRatio >= 0.36f)
+        val vocalCentered = sideRatio <= 0.30f
+        return when {
+            vocalCentered -> when {
+                autoAirPodsConnected -> 2
+                bassHeavy -> 7
+                else -> 1
+            }
+            veryWide -> when {
+                autoAirPodsConnected || autoRtsOutputAvailable -> 6
+                highRatio >= 0.28f -> 5
+                else -> 3
+            }
+            bassHeavy -> 7
+            wide -> when {
+                autoAirPodsConnected || autoRtsOutputAvailable -> 6
+                highRatio >= 0.30f -> 5
+                else -> 3
+            }
+            autoAirPodsConnected -> 2
+            autoRtsOutputAvailable -> 6
+            else -> 7
+        }
+    }
+
+    private fun beginAutoSwitch(targetMode: Int) {
+        if (autoIncoming != null || targetMode == autoCurrentMode) return
+        val recycled = autoStandby
+        autoStandby = null
+        val child = recycled ?: newAutoChild(targetMode)
+        child.mode = targetMode
+        resetAutoChild(child)
+        copyAutoParams(child)
+        autoIncoming = child
+        autoPendingMode = targetMode
+        autoFadePos = 0
+        autoFadeLen = (sampleRate * 0.60f).toInt().coerceAtLeast(1)
+    }
+
+    private fun processAutoSample(left: Float, right: Float): Pair<Float, Float> {
+        analyzeAutoInput(left, right)
+        autoFrames++
+        if (autoActive == null) {
+            val initial = defaultAutoMode()
+            autoActive = newAutoChild(initial)
+            autoCurrentMode = initial
+            autoPendingMode = initial
+            AutoSpatialStatus.publish(initial)
+        }
+        maybeEvaluateAuto()
+        val active = autoActive ?: return left to right
+        val incoming = autoIncoming
+        if (incoming != null) {
+            val a = active.processSample(left, right)
+            val b = incoming.processSample(left, right)
+            autoFadePos++
+            val t = (autoFadePos.toFloat() / autoFadeLen).coerceIn(0f, 1f)
+            val s = t * t * (3f - 2f * t)
+            val outL = a.first + (b.first - a.first) * s
+            val outR = a.second + (b.second - a.second) * s
+            if (autoFadePos >= autoFadeLen) {
+                autoActive = incoming
+                autoIncoming = null
+                autoStandby = active
+                autoCurrentMode = autoPendingMode
+                AutoSpatialStatus.publish(autoCurrentMode)
+            }
+            return outL to outR
+        }
+        return active.processSample(left, right)
+    }
+
     fun process(block: AudioBlock) {
         if (!enabled || block.frameCount == 0 || block.channelCount != 2) return
         if (dL.isEmpty() || eL.isEmpty()) return
+        if (mode == 8) prepareAutoBlock()
         val n = block.frameCount * 2
         var i = 0
         while (i < n) {
@@ -158,6 +449,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
     private fun processSample(left: Float, right: Float): Pair<Float, Float> {
         if (!left.isFinite() || !right.isFinite()) return 0f to 0f
+        if (mode == 8) return processAutoSample(left, right)
         val atmos = mode == 1
         val surround = mode == 2
         val cinema = mode == 3
@@ -635,6 +927,12 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         dL.fill(0f); dR.fill(0f); eL.fill(0f); eR.fill(0f)
         itdL.fill(0f); itdR.fill(0f)
         resetState(); resetIndices(); limiter.reset()
+        autoActive?.let(::resetAutoChild)
+        autoIncoming?.let(::resetAutoChild)
+        autoStandby?.let(::resetAutoChild)
+        autoIncoming = null
+        autoPendingMode = autoCurrentMode
+        resetAutoAnalysis()
     }
 
     override fun onReset() {
@@ -642,6 +940,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         itdL = FloatArray(0); itdR = FloatArray(0)
         resetState(); i0=0;i1=0;i2=0;i3=0;i4=0;e1=0;e2=0;e3=0; itdW = 0
         channelCount = 0; sampleRate = 0; limiter.reset()
+        resetAuto()
     }
 
     override fun queueInput(inputBuffer: java.nio.ByteBuffer) {
@@ -651,6 +950,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         if (!enabled) { outputBuffer.put(inputBuffer); outputBuffer.flip(); return }
         inputBuffer.order(ByteOrder.nativeOrder()); outputBuffer.order(ByteOrder.nativeOrder())
         if (dL.isEmpty() || eL.isEmpty()) { outputBuffer.put(inputBuffer); outputBuffer.flip(); return }
+        if (mode == 8) prepareAutoBlock()
         val invScale = 1.0f / 32768.0f
         repeat(frameCount) {
             val left = inputBuffer.short.toFloat() * invScale

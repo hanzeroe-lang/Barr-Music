@@ -376,9 +376,14 @@ internal fun PlaybackQualityLabel(
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
     val spatialEnabled by PlayerSettings.spatialAudioEnabled.collectAsStateWithLifecycle()
     val spatialMode by PlayerSettings.spatialAudioMode.collectAsStateWithLifecycle()
+    val autoSpatial by PlayerSettings.autoSpatialEnabled.collectAsStateWithLifecycle()
+    val autoSpatialMode by PlayerSettings.autoSpatialMode.collectAsStateWithLifecycle()
     // Spatial names only replace the normal quality badge while spatial audio
     // is actually switched on; with it off the player shows Lossless/Hi-Res.
     val spatialActive = spatialEnabled
+    val autoActive = spatialActive && autoSpatial && autoSpatialMode != 0
+    val effectiveSpatialMode = if (autoActive) autoSpatialMode else spatialMode
+    val spatialAuto = autoActive
     // Whether this playback session is even asking for a lossless stream ÃƒÆ’Â¢ÃƒÂ¢Ã¢â‚¬Å¡Â¬ÃƒÂ¢Ã¢â€šÂ¬Â the
     // same computation SourceResolver.requestForNow() makes, mirrored here so
     // "Loading lossless" only appears when a lossless fetch is actually in
@@ -399,10 +404,13 @@ internal fun PlaybackQualityLabel(
         stillRacing = song.videoId in racingLossless,
         losslessRequested = effectiveQuality == AudioQuality.LOSSLESS,
         nerdStats = nerdStats,
-        spatialAtmosSelected = spatialActive && spatialMode == 1,
-        spatialDtsxSelected = spatialActive && spatialMode == 5,
-        spatialBarrxSelected = spatialActive && spatialMode == 6,
-        spatialPdsSelected = spatialActive && spatialMode == 7,
+        spatialAtmosSelected = spatialActive && effectiveSpatialMode == 1,
+        spatialSurroundSelected = spatialActive && effectiveSpatialMode == 2,
+        spatialCinemaSelected = spatialActive && effectiveSpatialMode == 3,
+        spatialDtsxSelected = spatialActive && effectiveSpatialMode == 5,
+        spatialBarrxSelected = spatialActive && effectiveSpatialMode == 6,
+        spatialPdsSelected = spatialActive && effectiveSpatialMode == 7,
+        spatialAuto = spatialAuto,
         modifier = modifier,
     )
 }
@@ -2311,11 +2319,15 @@ private fun LosslessOrStats(
     losslessRequested: Boolean,
     nerdStats: NerdStats.Snapshot?,
     spatialAtmosSelected: Boolean = false,
+    spatialSurroundSelected: Boolean = false,
+    spatialCinemaSelected: Boolean = false,
     spatialDtsxSelected: Boolean = false,
     spatialBarrxSelected: Boolean = false,
     spatialPdsSelected: Boolean = false,
+    spatialAuto: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    fun spatialLabel(mode: String): String = if (spatialAuto) "AUTO · $mode" else mode
     when {
         // Still resolving ÃƒÆ’Â¢ÃƒÂ¢Ã¢â‚¬Å¡Â¬ÃƒÂ¢Ã¢â€šÂ¬Â either the player itself is buffering, or a
         // module is still racing YouTube for this track in the background
@@ -2349,25 +2361,37 @@ private fun LosslessOrStats(
             modifier = modifier,
         )
         nerdStats?.isDolbyAtmos == true || (spatialAtmosSelected && nerdStats?.isLossless == true) -> LosslessLabel(
-            text = "Dolby Atmos",
+            text = if (spatialAtmosSelected && nerdStats?.isDolbyAtmos != true) spatialLabel("Dolby Atmos") else "Dolby Atmos",
             animated = true,
             iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
             modifier = modifier,
         )
+        spatialSurroundSelected && nerdStats?.isLossless == true -> LosslessLabel(
+            text = spatialLabel("Spatial Audio"),
+            animated = true,
+            iconPainter = painterResource(Res.drawable.ic_lossless),
+            modifier = modifier,
+        )
+        spatialCinemaSelected && nerdStats?.isLossless == true -> LosslessLabel(
+            text = spatialLabel("Cinema 4DX"),
+            animated = true,
+            iconPainter = painterResource(Res.drawable.ic_lossless),
+            modifier = modifier,
+        )
         spatialDtsxSelected && nerdStats?.isLossless == true -> LosslessLabel(
-            text = "DTS:X",
+            text = spatialLabel("DTS:X"),
             animated = true,
             iconPainter = painterResource(Res.drawable.ic_lossless),
             modifier = modifier,
         )
         spatialBarrxSelected && nerdStats?.isLossless == true -> LosslessLabel(
-            text = "RTS: 3D",
+            text = spatialLabel("RTS: 3D"),
             animated = true,
             iconPainter = painterResource(Res.drawable.ic_rts3d),
             modifier = modifier,
         )
         spatialPdsSelected && nerdStats?.isLossless == true -> LosslessLabel(
-            text = "PDS: HD",
+            text = spatialLabel("PDS: HD"),
             animated = true,
             iconPainter = painterResource(Res.drawable.ic_logo_badge),
             modifier = modifier,

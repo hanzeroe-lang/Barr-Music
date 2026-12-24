@@ -279,6 +279,8 @@ fun SettingsScreen(
     // which caches the codec-list walk for the life of the process.
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
+    val autoSpatial by AppSettings.autoSpatial.collectAsStateWithLifecycle()
+    val autoSpatialActiveMode by AppSettings.autoSpatialResolvedMode.collectAsStateWithLifecycle()
     val spatialAudioMode by AppSettings.spatialAudioMode.collectAsStateWithLifecycle()
     val spatialAudioModeChosen by AppSettings.spatialAudioModeChosen.collectAsStateWithLifecycle()
     var spatialModeListOpen by remember { mutableStateOf(false) }
@@ -701,7 +703,7 @@ fun SettingsScreen(
                 // has no Atmos" and "this phone has no Dolby decoder", and only the
                 // second is true. The stored preference is left untouched either
                 // way â€” see [AppSettings.dolbyAtmos].
-                row("Spatial Audio [Beta]", "spatial", "3d", "surround", "atmos") {
+                row("3D Audio", "3d audio", "spatial", "3d", "surround", "atmos", "auto-spatial") {
                     fun lockedMessage(mode: SpatialAudioMode): String? = when (mode) {
                         SpatialAudioMode.BARRX_PRO -> if (!com.music.bitchord.playback.AirPodsGate.isRtsOutputAvailable(context)) {
                             "RTS: 3D requires AirPods or wired headphones. Connect one and scan to enable."
@@ -718,13 +720,20 @@ fun SettingsScreen(
                     BypassedByBitPerfect(bitPerfectReady) {
                         SettingsRow(
                             icon = SfIcons.SurroundSound,
-                            title = "Spatial Audio [Beta]",
-                            subtitle = if (spatialAudio) "${spatialAudioMode.label}: ${spatialAudioMode.detail}" else "Immersive 3D soundstage for headphones. Off by default.",
+                            title = "3D Audio",
+                            subtitle = when {
+                                spatialAudio && autoSpatial -> autoSpatialActiveMode
+                                    ?.let { "Auto-Spatial: ${it.label}: ${it.detail}" }
+                                    ?: "Auto-Spatial is on. Analysing this song and your headphones..."
+                                spatialAudio -> "${spatialAudioMode.label}: ${spatialAudioMode.detail}"
+                                autoSpatial -> "Auto-Spatial is on. Turn on 3D Audio to hear it."
+                                else -> "Immersive 3D soundstage for headphones. Off by default."
+                            },
                             trailing = {
                                 IosSwitch(
                                     checked = spatialAudio,
                                     onCheckedChange = { enabled ->
-                                        val blocked = if (enabled) lockedMessage(spatialAudioMode) else null
+                                        val blocked = if (enabled && !autoSpatial) lockedMessage(spatialAudioMode) else null
                                         if (blocked != null) {
                                             Toast.makeText(context, blocked, Toast.LENGTH_SHORT).show()
                                         } else {
@@ -735,11 +744,29 @@ fun SettingsScreen(
                             },
                             onClick = {
                                 val next = !spatialAudio
-                                val blocked = if (next) lockedMessage(spatialAudioMode) else null
+                                val blocked = if (next && !autoSpatial) lockedMessage(spatialAudioMode) else null
                                 if (blocked != null) {
                                     Toast.makeText(context, blocked, Toast.LENGTH_SHORT).show()
                                 } else {
                                     AppSettings.setSpatialAudio(next)
+                                }
+                            },
+                        )
+                        SettingsSubRow(
+                            title = "Auto-Spatial",
+                            subtitle = when {
+                                !autoSpatial -> "Automatically picks and tunes the best 3D mode for each song and connected headphones. Off by default."
+                                spatialAudio -> autoSpatialActiveMode
+                                    ?.let { "On · Picks ${it.label} for the current song and headphones" }
+                                    ?: "On · Listening to the current song and checking your headphones..."
+                                else -> "On · Turn on 3D Audio to hear it."
+                            },
+                            checked = autoSpatial,
+                            onCheckedChange = { enabled ->
+                                AppSettings.setAutoSpatial(enabled)
+                                if (enabled) {
+                                    AppSettings.setSpatialAudio(true)
+                                    spatialModeListOpen = false
                                 }
                             },
                         )
@@ -756,6 +783,54 @@ fun SettingsScreen(
                                     .bringIntoViewRequester(spatialReveal),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                if (autoSpatial) {
+                                    val resolved = autoSpatialActiveMode
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .padding(vertical = 8.dp, horizontal = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            if (resolved == SpatialAudioMode.BARRX_PRO) {
+                                                Image(
+                                                    painter = painterResource(R.drawable.ic_rts3d),
+                                                    contentDescription = null,
+                                                    modifier = Modifier
+                                                        .width(21.dp)
+                                                        .height(11.dp)
+                                                        .padding(end = 5.dp),
+                                                )
+                                            }
+                                            if (resolved == SpatialAudioMode.PDS_HD) {
+                                                Image(
+                                                    painter = painterResource(R.drawable.ic_logo),
+                                                    contentDescription = null,
+                                                    modifier = Modifier
+                                                        .width(20.dp)
+                                                        .height(13.dp)
+                                                        .padding(end = 5.dp),
+                                                )
+                                            }
+                                            Text(
+                                                text = if (resolved != null) "Auto-Spatial · ${resolved.label}" else "Auto-Spatial · Analysing this song...",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                        Text(
+                                            text = resolved?.detail ?: "Listening to the playing track and the connected headphones to choose the best 3D mode.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = "It switches smoothly when the song or your headphones change. Turn Auto-Spatial off to pick a mode manually.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                } else {
                                 val showModeList = spatialModeListOpen || !spatialAudioModeChosen
                                 AnimatedVisibility(
                                     visible = showModeList,
@@ -1042,6 +1117,7 @@ fun SettingsScreen(
                                             )
                                         }
                                     }
+                                }
                                 }
                             }
                         }

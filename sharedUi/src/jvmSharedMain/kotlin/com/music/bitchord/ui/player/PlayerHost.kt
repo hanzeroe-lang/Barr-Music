@@ -311,6 +311,10 @@ interface PlayerSettingsSource {
     val spatialAudioEnabled: StateFlow<Boolean>
     /** Spatial audio mode: 1=Atmos, 2=Spatial Audio, 3=Cinema 4DX, 5=DTS:X, 6=RTS: 3D, 7=PDS: HD. */
     val spatialAudioMode: StateFlow<Int>
+    /** Whether Auto-Spatial is choosing and tuning the mode automatically. */
+    val autoSpatialEnabled: StateFlow<Boolean>
+    /** Mode Auto-Spatial currently picked, 0 until it has chosen one. Same encoding as [spatialAudioMode]. */
+    val autoSpatialMode: StateFlow<Int>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     val playerTheme: StateFlow<PlayerTheme>
     val lyricsBlur: StateFlow<Boolean>

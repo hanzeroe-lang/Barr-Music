@@ -476,9 +476,18 @@ object AppSettings {
      * us a stereo stream, so there's no Atmos-style source to render.
      */
     val spatialAudio = MutableStateFlow(false)
+    /**
+     * Auto-Spatial: while on, the 3D Audio engine analyses each song and the
+     * connected output and picks the best spatial mode automatically. Off by
+     * default; manual mode selection below is only used while this is off.
+     */
+    val autoSpatial = MutableStateFlow(false)
     /** Spatial processing mode. */
     val spatialAudioMode = MutableStateFlow(SpatialAudioMode.BARRX_PRO)
     val spatialAudioModeInt = MutableStateFlow(0)
+    /** Mode Auto-Spatial has currently picked for the playing track, if any. */
+    val autoSpatialResolvedMode = MutableStateFlow<SpatialAudioMode?>(null)
+    val autoSpatialResolvedModeInt = MutableStateFlow(0)
     /** Whether the listener has picked a Spatial Audio mode at least once. */
     val spatialAudioModeChosen = MutableStateFlow(false)
     val spatialDirection = MutableStateFlow(SpatialDirection.FRONT)
@@ -1348,6 +1357,7 @@ object AppSettings {
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
+        autoSpatial.value = prefs.getBoolean(KEY_AUTO_SPATIAL, false)
         spatialAudioMode.value = runCatching {
             SpatialAudioMode.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_MODE, null) ?: SpatialAudioMode.BARRX_PRO.name)
         }.getOrDefault(SpatialAudioMode.BARRX_PRO)
@@ -1871,6 +1881,32 @@ object AppSettings {
     fun setSpatialAudio(value: Boolean) {
         spatialAudio.value = value
         prefs.edit().putBoolean(KEY_SPATIAL_AUDIO, value).apply()
+        if (!value) setAutoSpatialResolvedMode(0)
+    }
+
+    fun setAutoSpatial(value: Boolean) {
+        autoSpatial.value = value
+        prefs.edit().putBoolean(KEY_AUTO_SPATIAL, value).apply()
+        if (value) {
+            com.music.bitchord.playback.AutoSpatialStatus.clear()
+        } else {
+            setAutoSpatialResolvedMode(0)
+        }
+    }
+
+    /** Publishes the mode the Auto-Spatial engine has chosen; not persisted. */
+    fun setAutoSpatialResolvedMode(modeInt: Int) {
+        if (autoSpatialResolvedModeInt.value == modeInt) return
+        autoSpatialResolvedModeInt.value = modeInt
+        autoSpatialResolvedMode.value = when (modeInt) {
+            1 -> SpatialAudioMode.ATMOS
+            2 -> SpatialAudioMode.SURROUND
+            3 -> SpatialAudioMode.CINEMA
+            5 -> SpatialAudioMode.DTSX
+            6 -> SpatialAudioMode.BARRX_PRO
+            7 -> SpatialAudioMode.PDS_HD
+            else -> null
+        }
     }
 
     fun setSpatialAudioMode(value: SpatialAudioMode) {
@@ -3096,6 +3132,7 @@ object AppSettings {
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
+    private const val KEY_AUTO_SPATIAL = "auto_spatial"
     private const val KEY_SPATIAL_AUDIO_MODE = "spatial_audio_mode"
     private const val KEY_SPATIAL_AUDIO_MODE_CHOSEN = "spatial_audio_mode_chosen"
     private const val KEY_SPATIAL_AUDIO_DIRECTION = "spatial_audio_direction"

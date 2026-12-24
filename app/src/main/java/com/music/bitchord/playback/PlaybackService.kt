@@ -732,6 +732,7 @@ class PlaybackService : MediaLibraryService() {
             AudioRouting.forget()
             resumeAfterBluetoothAudioConnects(addedDevices)
             requestOutputReconfiguration()
+            applySpatialAudioEnabled()
         }
         override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
             queueUndoRouteRevision++
@@ -749,6 +750,7 @@ class PlaybackService : MediaLibraryService() {
                 pauseAfterBluetoothDisconnect()
             }
             requestOutputReconfiguration()
+            applySpatialAudioEnabled()
         }
     }
 
@@ -1633,7 +1635,7 @@ class PlaybackService : MediaLibraryService() {
             )
             activeTrackIsDolbyAtmos = NerdStats.isDolbyAtmosMime(format.sampleMimeType)
             applySpatialAudioEnabled()
-        applySoundShaping()
+            applySoundShaping()
             publishNerdStats()
             currentAudioInputFormat = format
             applyOutputRoute()
@@ -8770,6 +8772,22 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
+            AppSettings.autoSpatial.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            // Auto-Spatial lives in the audio engine on the audio thread, so
+            // mirror its latest pick here at a calm UI rate for Settings and
+            // the player badge.
+            while (true) {
+                delay(250)
+                val autoActive = AppSettings.autoSpatial.value &&
+                    AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
+                AppSettings.setAutoSpatialResolvedMode(
+                    if (autoActive) AutoSpatialStatus.resolvedMode else 0,
+                )
+            }
+        }
+        scope.launch {
             AppSettings.soundShapingEnabled.collect { applySoundShaping() }
         }
         scope.launch {
@@ -8898,7 +8916,10 @@ class PlaybackService : MediaLibraryService() {
 
     private fun applySpatialAudioEnabled() {
         val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
-        val mode = when (AppSettings.spatialAudioMode.value) {
+        val autoSpatial = AppSettings.autoSpatial.value
+        val mode = if (autoSpatial) {
+            8 // Auto-Spatial: the processor analyses the song and picks a mode
+        } else when (AppSettings.spatialAudioMode.value) {
             com.music.bitchord.data.settings.SpatialAudioMode.ATMOS -> 1
             com.music.bitchord.data.settings.SpatialAudioMode.SURROUND -> 2
             com.music.bitchord.data.settings.SpatialAudioMode.CINEMA -> 3
@@ -8906,6 +8927,8 @@ class PlaybackService : MediaLibraryService() {
             com.music.bitchord.data.settings.SpatialAudioMode.BARRX_PRO -> 6
             com.music.bitchord.data.settings.SpatialAudioMode.PDS_HD -> 7
         }
+        val airPodsConnected = AirPodsGate.isAirPodsConnected(this)
+        val rtsOutputAvailable = AirPodsGate.isRtsOutputAvailable(this)
         val direction = when (AppSettings.spatialDirection.value) {
             com.music.bitchord.data.settings.SpatialDirection.BACK -> 1
             com.music.bitchord.data.settings.SpatialDirection.ABOVE -> 2
@@ -8923,6 +8946,10 @@ class PlaybackService : MediaLibraryService() {
         spatialAudioProcessorB.enabled = enabled
         spatialAudioProcessorA.mode = mode
         spatialAudioProcessorB.mode = mode
+        spatialAudioProcessorA.autoAirPodsConnected = airPodsConnected
+        spatialAudioProcessorB.autoAirPodsConnected = airPodsConnected
+        spatialAudioProcessorA.autoRtsOutputAvailable = rtsOutputAvailable
+        spatialAudioProcessorB.autoRtsOutputAvailable = rtsOutputAvailable
         spatialAudioProcessorA.direction = direction
         spatialAudioProcessorB.direction = direction
         spatialAudioProcessorA.motion = motion
