@@ -714,47 +714,11 @@ fun SettingsScreen(
                 // second is true. The stored preference is left untouched either
                 // way â€” see [AppSettings.dolbyAtmos].
                 row("3D Audio", "3d audio", "spatial", "3d", "surround", "atmos", "auto-spatial") {
-                    fun lockedMessage(mode: SpatialAudioMode): String? = when (mode) {
-                        SpatialAudioMode.BARRX_PRO -> if (!com.music.bitchord.playback.AirPodsGate.isRtsOutputAvailable(context)) {
-                            "RTS: 3D requires AirPods or wired headphones. Connect one and scan to enable."
-                        } else {
-                            null
-                        }
-                        SpatialAudioMode.SURROUND -> if (!com.music.bitchord.playback.AirPodsGate.isAirPodsConnected(context)) {
-                            "Spatial Audio requires AirPods. Connect AirPods to enable."
-                        } else {
-                            null
-                        }
-                        else -> null
-                    }
-                    BypassedByBitPerfect(bitPerfectReady) {
-                        SettingsRow(
-                            icon = SfIcons.SurroundSound,
-                            title = "3D Audio",
-                            subtitle = when {
-                                spatialAudio && autoSpatial -> autoSpatialActiveMode
-                                    ?.let { "Auto-Spatial: ${it.label}: ${it.detail} · open the 3D Audio folder" }
-                                    ?: "Auto-Spatial is on. Analysing this song and your headphones… · open folder"
-                                spatialAudio -> "${spatialAudioMode.label}: ${spatialAudioMode.detail} · open 3D Audio folder"
-                                autoSpatial -> "Auto-Spatial is on. Turn on 3D Audio to hear it. · open folder"
-                                else -> "Immersion, models, rooms, Custom 3D, Earprint and more — open the 3D Audio folder."
-                            },
-                            trailing = {
-                                IosSwitch(
-                                    checked = spatialAudio,
-                                    onCheckedChange = { enabled ->
-                                        val blocked = if (enabled && !autoSpatial) lockedMessage(spatialAudioMode) else null
-                                        if (blocked != null) {
-                                            Toast.makeText(context, blocked, Toast.LENGTH_SHORT).show()
-                                        } else {
-                                            AppSettings.setSpatialAudio(enabled)
-                                        }
-                                    },
-                                )
-                            },
-                            onClick = { show3DAudioFolder = true },
-                        )
-                    }
+                    SettingsRow(
+                        icon = SfIcons.SurroundSound,
+                        title = "3D Audio",
+                        onClick = { show3DAudioFolder = true },
+                    )
                 }
             }
             // The categories, each a page of its own â€” until there is a query,
