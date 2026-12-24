@@ -22,13 +22,39 @@ import kotlin.math.sqrt
 object AutoSpatialStatus {
     @Volatile var resolvedMode: Int = 0
         private set
+    @Volatile var reasonCode: Int = 0
+        private set
+    @Volatile var width: Float = 0f
+        private set
+    @Volatile var low: Float = 0f
+        private set
+    @Volatile var high: Float = 0f
+        private set
+    @Volatile var rms: Float = 0f
+        private set
 
     fun publish(mode: Int) {
         if (resolvedMode != mode) resolvedMode = mode
     }
 
+    fun publishReason(reason: Int) {
+        if (reasonCode != reason) reasonCode = reason
+    }
+
+    fun publishAnalysis(sideRatio: Float, lowRatio: Float, highRatio: Float, level: Float) {
+        width = sideRatio
+        low = lowRatio
+        high = highRatio
+        rms = level
+    }
+
     fun clear() {
         resolvedMode = 0
+        reasonCode = 0
+        width = 0f
+        low = 0f
+        high = 0f
+        rms = 0f
     }
 }
 
@@ -71,6 +97,26 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     /** Auto-Spatial: whether AirPods (for Spatial Audio) and any RTS output are connected. */
     @Volatile var autoAirPodsConnected: Boolean = false
     @Volatile var autoRtsOutputAvailable: Boolean = false
+    /** 3D Mode Mix: 0 = dry/original, 1 = full 3D processing. */
+    @Volatile var mix: Float = 1f
+    /** Room preset blended into the dome/early reflections. */
+    @Volatile var roomDistanceShift: Float = 0f
+    @Volatile var roomReflectScale: Float = 1f
+    @Volatile var roomTailScale: Float = 1f
+    @Volatile var roomDamping: Float = 1f
+    /** Crossfeed/comfort mode: softens hard pans and harsh highs. */
+    @Volatile var comfortMode: Boolean = false
+    /** Earprint per-band trims in dB (applied at the output stage). */
+    @Volatile var earprintBassDb: Float = 0f
+    @Volatile var earprintMidDb: Float = 0f
+    @Volatile var earprintTrebleDb: Float = 0f
+    /** Custom 3D mode parameters, 0..1 each. */
+    @Volatile var customWidth: Float = 0.65f
+    @Volatile var customDepth: Float = 0.50f
+    @Volatile var customBass: Float = 0.50f
+    @Volatile var customAir: Float = 0.50f
+    @Volatile var customVocal: Float = 0.35f
+    @Volatile var customMotion: Boolean = true
 
     // Auto-Spatial runs a current and an incoming child renderer and
     // crossfades between them on a mode change, so switching never clicks.
@@ -100,6 +146,17 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     private var autoStableCount: Int = 0
     private var autoHasEvaluated: Boolean = false
     private var autoLastSwitchFrame: Long = Long.MIN_VALUE / 4
+    private var autoCurrentReason: Int = 0
+    private var autoPendingReason: Int = 0
+
+    // Output-stage post FX state: mix, comfort crossfeed and Earprint filters.
+    private var mixSm: Float = 1f
+    private var comfortCfL: Float = 0f; private var comfortCfR: Float = 0f
+    private var comfortLpL: Float = 0f; private var comfortLpR: Float = 0f
+    private var earLowL: Float = 0f; private var earLowR: Float = 0f
+    private var earHighLpL: Float = 0f; private var earHighLpR: Float = 0f
+    private var earHighL: Float = 0f; private var earHighR: Float = 0f
+    private var mixDryL: Float = 0f; private var mixDryR: Float = 0f
 
 
     private var sampleRate: Int = 0
@@ -162,6 +219,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             1f - exp((-2.0 * PI * 3500.0 / sampleRate).toFloat())
         } else 0.4f
         resetAuto()
+        resetPostFx()
         if (channelCount != 2 || sampleRate <= 0) {
             dL = FloatArray(0); dR = FloatArray(0); eL = FloatArray(0); eR = FloatArray(0)
             itdL = FloatArray(0); itdR = FloatArray(0)
@@ -231,8 +289,20 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         autoStandby = null
         autoCurrentMode = 0
         autoPendingMode = 0
+        autoCurrentReason = 0
+        autoPendingReason = 0
         autoFadePos = 0
         resetAutoAnalysis()
+    }
+
+    private fun resetPostFx() {
+        mixSm = mix.coerceIn(0f, 1f)
+        comfortCfL = 0f; comfortCfR = 0f
+        comfortLpL = 0f; comfortLpR = 0f
+        earLowL = 0f; earLowR = 0f
+        earHighLpL = 0f; earHighLpR = 0f
+        earHighL = 0f; earHighR = 0f
+        mixDryL = 0f; mixDryR = 0f
     }
 
     private fun resetAutoChild(child: SpatialAudioProcessor) {
@@ -252,6 +322,17 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         child.spatialDistance = spatialDistance
         child.autoMotion = autoMotion
         child.orbitRadius = orbitRadius
+        child.mix = 1f
+        child.roomDistanceShift = roomDistanceShift
+        child.roomReflectScale = roomReflectScale
+        child.roomTailScale = roomTailScale
+        child.roomDamping = roomDamping
+        child.customWidth = customWidth
+        child.customDepth = customDepth
+        child.customBass = customBass
+        child.customAir = customAir
+        child.customVocal = customVocal
+        child.customMotion = customMotion
     }
 
     private fun newAutoChild(autoMode: Int): SpatialAudioProcessor {
@@ -301,8 +382,14 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         autoWindowFrames++
     }
 
-    private fun maybeEvaluateAuto() {
-        if (autoWindowFrames < autoWindowTarget) return
+    private data class AutoMetrics(
+        val rms: Float,
+        val sideRatio: Float,
+        val lowRatio: Float,
+        val highRatio: Float,
+    )
+
+    private fun consumeAutoMetrics(): AutoMetrics? {
         val frames = autoWindowFrames
         val total = autoTotalE / frames
         val mid = autoMidE / frames
@@ -313,19 +400,41 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         autoWindowFrames = 0
         // Silence or near-silence says nothing about the song; leave the
         // current choice alone and wait for the next musical window.
-        if (total < 1e-7) return
-        val rms = sqrt(total).toFloat()
-        val sideRatio = sqrt(side / max(mid, 1e-9)).toFloat()
-        val lowRatio = sqrt(low / max(total, 1e-9)).toFloat()
-        val highRatio = sqrt(high / max(total, 1e-9)).toFloat()
-        val target = pickAutoMode(sideRatio, lowRatio, highRatio, rms)
+        if (total < 1e-7) return null
+        return AutoMetrics(
+            rms = sqrt(total).toFloat(),
+            sideRatio = sqrt(side / max(mid, 1e-9)).toFloat(),
+            lowRatio = sqrt(low / max(total, 1e-9)).toFloat(),
+            highRatio = sqrt(high / max(total, 1e-9)).toFloat(),
+        )
+    }
+
+    /** Lightweight feature publish for the soundstage orb when not in Auto-Spatial. */
+    private fun updateVisualAnalysis() {
+        if (mode == 8) return
+        if (autoWindowFrames < autoWindowTarget) return
+        val m = consumeAutoMetrics() ?: return
+        AutoSpatialStatus.publishAnalysis(m.sideRatio, m.lowRatio, m.highRatio, m.rms)
+    }
+
+    private fun maybeEvaluateAuto() {
+        if (autoWindowFrames < autoWindowTarget) return
+        val m = consumeAutoMetrics() ?: return
+        val rms = m.rms
+        val sideRatio = m.sideRatio
+        val lowRatio = m.lowRatio
+        val highRatio = m.highRatio
+        AutoSpatialStatus.publishAnalysis(sideRatio, lowRatio, highRatio, rms)
+        val decision = pickAutoDecision(sideRatio, lowRatio, highRatio, rms)
+        val target = decision.first
+        val reason = decision.second
 
         if (!autoHasEvaluated) {
             autoHasEvaluated = true
             autoStableTarget = target
             autoStableCount = 1
             if (target != autoCurrentMode && autoIncoming == null) {
-                beginAutoSwitch(target)
+                beginAutoSwitch(target, reason)
                 autoLastSwitchFrame = autoFrames
             }
             return
@@ -340,7 +449,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         if (autoStableCount >= 2 && target != autoCurrentMode &&
             autoIncoming == null && autoFrames - autoLastSwitchFrame >= minFramesBetweenSwitches
         ) {
-            beginAutoSwitch(target)
+            beginAutoSwitch(target, reason)
             autoLastSwitchFrame = autoFrames
         }
     }
@@ -350,41 +459,42 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
      * output: dense bassy tracks go to PDS: HD's soft low end, wide/cinematic
      * tracks to RTS: 3D or Cinema 4DX, bright very wide tracks to DTS:X, and
      * centred/vocal recordings to Spatial Audio on AirPods or Atmos elsewhere.
+     * Returns the mode plus a human-readable reason code for the history card.
      */
-    private fun pickAutoMode(
+    private fun pickAutoDecision(
         sideRatio: Float,
         lowRatio: Float,
         highRatio: Float,
         rms: Float,
-    ): Int {
+    ): Pair<Int, Int> {
         val wide = sideRatio >= 0.48f
         val veryWide = sideRatio >= 0.78f
         val bassHeavy = lowRatio >= 0.46f || (rms >= 0.30f && lowRatio >= 0.36f)
         val vocalCentered = sideRatio <= 0.30f
         return when {
             vocalCentered -> when {
-                autoAirPodsConnected -> 2
-                bassHeavy -> 7
-                else -> 1
+                autoAirPodsConnected -> 2 to 1
+                bassHeavy -> 7 to 3
+                else -> 1 to 2
             }
             veryWide -> when {
-                autoAirPodsConnected || autoRtsOutputAvailable -> 6
-                highRatio >= 0.28f -> 5
-                else -> 3
+                autoAirPodsConnected || autoRtsOutputAvailable -> 6 to 4
+                highRatio >= 0.28f -> 5 to 9
+                else -> 3 to 4
             }
-            bassHeavy -> 7
+            bassHeavy -> 7 to 5
             wide -> when {
-                autoAirPodsConnected || autoRtsOutputAvailable -> 6
-                highRatio >= 0.30f -> 5
-                else -> 3
+                autoAirPodsConnected || autoRtsOutputAvailable -> 6 to 6
+                highRatio >= 0.30f -> 5 to 9
+                else -> 3 to 6
             }
-            autoAirPodsConnected -> 2
-            autoRtsOutputAvailable -> 6
-            else -> 7
+            autoAirPodsConnected -> 2 to 7
+            autoRtsOutputAvailable -> 6 to 8
+            else -> 7 to 0
         }
     }
 
-    private fun beginAutoSwitch(targetMode: Int) {
+    private fun beginAutoSwitch(targetMode: Int, reason: Int = 0) {
         if (autoIncoming != null || targetMode == autoCurrentMode) return
         val recycled = autoStandby
         autoStandby = null
@@ -394,8 +504,15 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         copyAutoParams(child)
         autoIncoming = child
         autoPendingMode = targetMode
+        autoPendingReason = reason
         autoFadePos = 0
         autoFadeLen = (sampleRate * 0.60f).toInt().coerceAtLeast(1)
+    }
+
+    private fun defaultAutoReason(mode: Int): Int = when (mode) {
+        2 -> 7
+        6 -> 8
+        else -> 0
     }
 
     private fun processAutoSample(left: Float, right: Float): Pair<Float, Float> {
@@ -405,8 +522,11 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             val initial = defaultAutoMode()
             autoActive = newAutoChild(initial)
             autoCurrentMode = initial
+            autoCurrentReason = defaultAutoReason(initial)
             autoPendingMode = initial
+            autoPendingReason = autoCurrentReason
             AutoSpatialStatus.publish(initial)
+            AutoSpatialStatus.publishReason(autoCurrentReason)
         }
         maybeEvaluateAuto()
         val active = autoActive ?: return left to right
@@ -424,11 +544,67 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
                 autoIncoming = null
                 autoStandby = active
                 autoCurrentMode = autoPendingMode
+                autoCurrentReason = autoPendingReason
                 AutoSpatialStatus.publish(autoCurrentMode)
+                AutoSpatialStatus.publishReason(autoCurrentReason)
             }
             return outL to outR
         }
         return active.processSample(left, right)
+    }
+
+    private fun dbToLin(db: Float): Float =
+        Math.pow(10.0, db / 20.0).toFloat()
+
+    /**
+     * Output stage shared by every mode: 3D Mode Mix (dry/wet), Comfort
+     * crossfeed, and Earprint per-band trims. Runs once at the parent
+     * processor, never inside Auto-Spatial children, so effects cannot stack.
+     */
+    private fun postProcess(dryL: Float, dryR: Float, wetL: Float, wetR: Float): Pair<Float, Float> {
+        val targetMix = mix.coerceIn(0f, 1f)
+        mixSm += 0.004f * (targetMix - mixSm)
+        if (mixSm < 0.0005f) mixSm = 0f
+        var l = dryL + (wetL - dryL) * mixSm
+        var r = dryR + (wetR - dryR) * mixSm
+        if (comfortMode) {
+            // Gentle crossfeed + softened top + narrower hard pans so older or
+            // harshly panned recordings stay comfortable over long sessions.
+            comfortCfL += 0.16f * (r - comfortCfL)
+            comfortCfR += 0.16f * (l - comfortCfR)
+            var cl = l * 0.80f + comfortCfL * 0.20f
+            var cr = r * 0.80f + comfortCfR * 0.20f
+            comfortLpL += 0.30f * (cl - comfortLpL)
+            comfortLpR += 0.30f * (cr - comfortLpR)
+            cl = comfortLpL + (cl - comfortLpL) * 0.74f
+            cr = comfortLpR + (cr - comfortLpR) * 0.74f
+            val m = (cl + cr) * 0.5f
+            val s = (cl - cr) * 0.5f * 0.84f
+            l = m + s
+            r = m - s
+        }
+        val bassDb = earprintBassDb
+        val midDb = earprintMidDb
+        val trebleDb = earprintTrebleDb
+        if (bassDb != 0f || midDb != 0f || trebleDb != 0f) {
+            earLowL += 0.025f * (l - earLowL); earLowR += 0.025f * (r - earLowR)
+            earHighLpL += 0.25f * (l - earHighLpL); earHighLpR += 0.25f * (r - earHighLpR)
+            earHighL = l - earHighLpL; earHighR = r - earHighLpR
+            val lowL = earLowL; val lowR = earLowR
+            val midL = l - lowL - earHighL; val midR = r - lowR - earHighR
+            val gB = dbToLin(bassDb) - 1f
+            val gM = dbToLin(midDb) - 1f
+            val gT = dbToLin(trebleDb) - 1f
+            l += lowL * gB + midL * gM + earHighL * gT
+            r += lowR * gB + midR * gM + earHighR * gT
+        }
+        if (!l.isFinite() || !r.isFinite()) return dryL to dryR
+        val peak = max(abs(l), abs(r))
+        if (peak > 0.98f) {
+            val g = 0.98f / peak
+            return (l * g) to (r * g)
+        }
+        return l to r
     }
 
     fun process(block: AudioBlock) {
@@ -441,8 +617,13 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             val l = block.samples[i]
             val r = block.samples[i + 1]
             val out = processSample(l, r)
-            block.samples[i] = out.first
-            block.samples[i + 1] = out.second
+            if (mode != 8) {
+                analyzeAutoInput(l, r)
+                updateVisualAnalysis()
+            }
+            val post = postProcess(l, r, out.first, out.second)
+            block.samples[i] = post.first
+            block.samples[i + 1] = post.second
             i += 2
         }
     }
@@ -457,6 +638,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val dtsx = mode == 5
         val barrx = mode == 6
         val pds = mode == 7
+        val custom = mode == 9
 
         // Keep bass tight/centered.
         val bassA = 0.06f
@@ -546,15 +728,27 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             return outL to outR
         }
 
-        if (barrx || pds) {
+        if (barrx || pds || custom) {
             // PDS: HD runs the same dome engine with a fixed always-on orbit
             // and its own loudness/bass/warmth tuning, so it needs no controls.
-            val dist = if (pds) 0.50f else spatialDistance.coerceIn(0f, 1f)
-            val userX = if (pds) 0f else spatialX.coerceIn(-1f, 1f)
-            val userY = if (pds) 0f else spatialY.coerceIn(-1f, 1f)
+            // Custom 3D reuses the dome engine with listener-tuned width, depth,
+            // bass, air, vocal focus and motion.
+            val cw = customWidth.coerceIn(0f, 1f)
+            val cd = customDepth.coerceIn(0f, 1f)
+            val cb = customBass.coerceIn(0f, 1f)
+            val ca = customAir.coerceIn(0f, 1f)
+            val cv = customVocal.coerceIn(0f, 1f)
+            val baseDist = when {
+                custom -> 0.55f + 0.30f * cd
+                pds -> 0.50f
+                else -> spatialDistance.coerceIn(0f, 1f)
+            }
+            val dist = (baseDist + roomDistanceShift).coerceIn(0f, 1f)
+            val userX = if (pds || custom) 0f else spatialX.coerceIn(-1f, 1f)
+            val userY = if (pds || custom) 0f else spatialY.coerceIn(-1f, 1f)
             var x = userX
             var y = userY
-            if (pds || autoMotion) {
+            if (pds || autoMotion || (custom && customMotion)) {
                 // Slow circular orbit around the dome (~16 s per lap). The
                 // radius follows the listener's drag: near the rim for a tight
                 // peripheral spin, or toward the centre for more bleed in both
@@ -564,7 +758,11 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
                 val t = motionSec
                 val angle = t * 0.3927f + 0.10f * kotlin.math.sin(t * 0.37f + 0.8f) +
                     userX * 0.70f + userY * 0.35f
-                val base = if (pds) 0.92f else orbitRadius.coerceIn(0.20f, 1f)
+                val base = when {
+                    pds -> 0.92f
+                    custom -> 0.55f + 0.35f * cd
+                    else -> orbitRadius.coerceIn(0.20f, 1f)
+                }
                 val radius = (base * (1f + 0.04f * kotlin.math.sin(t * 0.61f + 0.3f) +
                     0.015f * kotlin.math.sin(t * 1.43f))).coerceIn(0.15f, 1f)
                 x = (radius * kotlin.math.cos(angle)).coerceIn(-1f, 1f)
@@ -587,8 +785,12 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             val sideHp = sideSig - bxSide1
             bxSide2 += 0.040f * (sideHp - bxSide2)
             val sideClean = sideHp - bxSide2
-            val width = 1.30f + 0.30f * dist + 0.20f * rear + 0.15f * absX
-            val midGain = 0.92f - 0.05f * dist
+            val width = if (custom) {
+                (0.85f + 1.75f * cw + 0.25f * rear) * (1f - 0.35f * cv)
+            } else {
+                1.30f + 0.30f * dist + 0.20f * rear + 0.15f * absX
+            }
+            val midGain = if (custom) 0.94f + 0.06f * cv else 0.92f - 0.05f * dist
             val wL = monoSig * midGain + sideClean * width
             val wR = monoSig * midGain - sideClean * width
 
@@ -621,7 +823,8 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
                 dl4 * (0.08f + 0.06f * rear)
             val spread = 0.94f + 0.16f * rear + 0.10f * absX
             reflL *= spread; reflR *= spread
-            val reflLpA = (0.30f - 0.10f * dist - 0.06f * rear).coerceAtLeast(0.08f)
+            val reflLpA = ((0.30f - 0.10f * dist - 0.06f * rear) * roomDamping)
+                .coerceIn(0.05f, 0.50f)
             bxReflLpL += reflLpA * (reflL - bxReflLpL); bxReflLpR += reflLpA * (reflR - bxReflLpR)
             reflL = bxReflLpL; reflR = bxReflLpR
             bxReflHpL += 0.050f * (reflL - bxReflHpL); bxReflHpR += 0.050f * (reflR - bxReflHpR)
@@ -630,23 +833,27 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             // 4) Lush diffuse dome tail (crossfed FDN), darker with distance.
             eL[e1] = dffL * 0.24f + eL[e2] * 0.36f + eR[e3] * 0.12f
             eR[e1] = dffR * 0.24f + eR[e2] * 0.36f + eL[e3] * 0.12f
-            val tailL = eL[e2] * 0.52f + eR[e3] * 0.28f + eL[e3] * 0.20f
-            val tailR = eR[e2] * 0.52f + eL[e3] * 0.28f + eR[e3] * 0.20f
-            val tailLpA = (0.18f - 0.06f * dist).coerceAtLeast(0.07f)
+            val tailL = (eL[e2] * 0.52f + eR[e3] * 0.28f + eL[e3] * 0.20f) * roomTailScale
+            val tailR = (eR[e2] * 0.52f + eL[e3] * 0.28f + eR[e3] * 0.20f) * roomTailScale
+            val tailLpA = ((0.18f - 0.06f * dist) * roomDamping).coerceAtLeast(0.05f)
             bxTailLpL += tailLpA * (tailL - bxTailLpL); bxTailLpR += tailLpA * (tailR - bxTailLpR)
 
             // 5) Mix dry + reflections + tail. Close = tactile and in-head;
             //    far = recessed, wetter, roomier.
             val dryG = (if (pds) 0.80f else 0.86f) - 0.16f * dist
-            val wetG = (if (pds) 0.20f else 0.14f) + 0.40f * dist
-            val tailG = (if (pds) 0.22f else 0.16f) + 0.44f * dist
+            val wetG = ((if (pds) 0.20f else 0.14f) + 0.40f * dist) * roomReflectScale
+            val tailG = ((if (pds) 0.22f else 0.16f) + 0.44f * dist) * roomTailScale
             var outL = dffL * dryG + reflL * wetG + bxTailLpL * tailG
             var outR = dffR * dryG + reflR * wetG + bxTailLpR * tailG
 
             // Tight centered bass, added once at a controlled level. PDS: HD
             // carries a noticeably fuller, softer low end without driving the
             // mix into saturation.
-            val bassG = if (pds) 0.95f else 0.78f
+            val bassG = when {
+                custom -> 0.45f + 0.85f * cb
+                pds -> 0.95f
+                else -> 0.78f
+            }
             outL += bass * bassG
             outR += bass * bassG
 
@@ -695,7 +902,11 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             bxAirLpL += 0.30f * (outL - bxAirLpL); bxAirLpR += 0.30f * (outR - bxAirLpR)
             val airL = outL - bxAirLpL
             val airR = outR - bxAirLpR
-            val airAmt = (0.10f - 0.04f * dist) * (0.80f + 0.25f * front)
+            val airAmt = if (custom) {
+                0.03f + 0.16f * ca
+            } else {
+                (0.10f - 0.04f * dist) * (0.80f + 0.25f * front)
+            }
             val mudCut = 0.05f + 0.03f * dist
             outL = outL - bxMudL * mudCut + airL * airAmt
             outR = outR - bxMudR * mudCut + airR * airAmt
@@ -707,7 +918,11 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             //    linear until a high knee; only rare peaks get gently rounded
             //    toward its ceiling. No waveshaping of the whole mix, so it
             //    stays smooth and soft instead of crackling at the ceiling.
-            val master = if (pds) 0.80f else 0.708f
+            val master = when {
+                pds -> 0.80f
+                custom -> 0.74f
+                else -> 0.708f
+            }
             outL *= master
             outR *= master
             if (pds) {
@@ -882,13 +1097,15 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             earlyL = frontL + sideL + rearL + heightL
             earlyR = frontR + sideR + rearR + heightR
         }
+        earlyL *= roomReflectScale
+        earlyR *= roomReflectScale
 
         // Soft ambience tail (diffuse, low) for  - in the song -  depth.
         eL[e1] = dffL * (if (cinema) 0.14f else 0.08f) + eR[e3] * 0.04f
         eR[e1] = dffR * (if (cinema) 0.14f else 0.08f) + eL[e3] * 0.04f
         val tail = when { sony360 -> 0.12f; cinema -> 0.34f; surround -> 0.12f; atmos -> 0.06f; else -> 0.05f }
-        val tailL = eL[e2] * tail + eR[e3] * (tail * 0.45f)
-        val tailR = eR[e2] * tail + eL[e3] * (tail * 0.45f)
+        val tailL = (eL[e2] * tail + eR[e3] * (tail * 0.45f)) * roomTailScale
+        val tailR = (eR[e2] * tail + eL[e3] * (tail * 0.45f)) * roomTailScale
 
         i0 = (i0 + 1) % dL.size; i1 = (i1 + 1) % dL.size; i2 = (i2 + 1) % dL.size; i3 = (i3 + 1) % dL.size; i4 = (i4 + 1) % dL.size
         e1 = (e1 + 1) % eL.size; e2 = (e2 + 1) % eL.size; e3 = (e3 + 1) % eL.size
@@ -933,6 +1150,8 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         autoIncoming = null
         autoPendingMode = autoCurrentMode
         resetAutoAnalysis()
+        resetPostFx()
+        AutoSpatialStatus.publishAnalysis(0f, 0f, 0f, 0f)
     }
 
     override fun onReset() {
@@ -941,6 +1160,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         resetState(); i0=0;i1=0;i2=0;i3=0;i4=0;e1=0;e2=0;e3=0; itdW = 0
         channelCount = 0; sampleRate = 0; limiter.reset()
         resetAuto()
+        resetPostFx()
     }
 
     override fun queueInput(inputBuffer: java.nio.ByteBuffer) {
@@ -953,9 +1173,16 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         if (mode == 8) prepareAutoBlock()
         val invScale = 1.0f / 32768.0f
         repeat(frameCount) {
-            val left = inputBuffer.short.toFloat() * invScale
-            val right = inputBuffer.short.toFloat() * invScale
+            var left = inputBuffer.short.toFloat() * invScale
+            var right = inputBuffer.short.toFloat() * invScale
             var (outL, outR) = processSample(left, right)
+            if (mode != 8) {
+                analyzeAutoInput(left, right)
+                updateVisualAnalysis()
+            }
+            val post = postProcess(left, right, outL, outR)
+            outL = post.first
+            outR = post.second
             if (!outL.isFinite() || !outR.isFinite()) {
                 // A poisoned state must never stall playback; reset and pass this
                 // frame through cleanly.

@@ -121,6 +121,39 @@ enum class SpatialAudioMode(val label: String, val detail: String) {
     SURROUND("Spatial Audio", "Apple's own AirPods-only model"),
     CINEMA("Cinema 4DX", "Odeon's cinema stem separation model for richer, more layered 3D sound"),
     DTSX("DTS:X", "DTS:X is a true 3D soundstage"),
+    CUSTOM("Custom 3D", "Your own saved 3D tuning: width, depth, bass, air, vocal focus and motion"),
+}
+
+/** Acoustic spaces the player can blend into the 3D engine. */
+enum class SpatialRoom(
+    val label: String,
+    val detail: String,
+    val distanceShift: Float,
+    val reflectScale: Float,
+    val tailScale: Float,
+    val damping: Float,
+) {
+    STUDIO("Studio", "Tight, clean and close", 0f, 1f, 1f, 1f),
+    SMALL_ROOM("Small Room", "Intimate, warm early reflections", 0.08f, 1.15f, 1.05f, 0.90f),
+    CLUB("Club", "Punchy low end and a lively floor", 0.16f, 1.35f, 1.25f, 0.80f),
+    CONCERT_HALL("Concert Hall", "Wide stage with a lush long tail", 0.28f, 1.55f, 1.65f, 0.68f),
+    ARENA("Arena", "Huge, enveloping stadium space", 0.42f, 1.85f, 2.10f, 0.55f),
+}
+
+/** One Auto-Spatial decision shown in the 3D Audio folder's history. */
+data class AutoSpatialPick(val mode: SpatialAudioMode, val reason: String)
+
+fun autoSpatialReasonText(reason: Int): String = when (reason) {
+    1 -> "Vocal-centred mix on AirPods"
+    2 -> "Vocal-centred mix"
+    3 -> "Vocal-centred, bass-heavy mix"
+    4 -> "Very wide cinematic stereo"
+    9 -> "Bright detailed stereo"
+    5 -> "Bass-heavy mix"
+    6 -> "Wide stereo"
+    7 -> "AirPods connected"
+    8 -> "Headphones or wired output"
+    else -> "Analysed song and output"
 }
 
 enum class SpatialDirection(val label: String) {
@@ -494,6 +527,29 @@ object AppSettings {
     /** BARRX: PRO 3D position, -1..1 (left/right, back/front). */
     val spatialX = MutableStateFlow(0f)
     val spatialY = MutableStateFlow(0f)
+    /** 3D Mode Mix: 0 = dry/original, 1 = full 3D processing. */
+    val spatialMix = MutableStateFlow(1f)
+    /** Room/space acoustic preset blended into the 3D engine. */
+    val spatialRoom = MutableStateFlow(SpatialRoom.STUDIO)
+    /** Crossfeed/comfort mode: softens hard pans and harsh highs. */
+    val spatialComfort = MutableStateFlow(false)
+    /** Transient A/B bypass while the compare button is held; never persisted. */
+    val spatialBypass = MutableStateFlow(false)
+    /** Auto-Spatial recent picks, newest first; in-memory only. */
+    val autoSpatialHistory = MutableStateFlow<List<AutoSpatialPick>>(emptyList())
+    /** Custom 3D mode tuning (0..1 each). */
+    val customSpatialWidth = MutableStateFlow(0.65f)
+    val customSpatialDepth = MutableStateFlow(0.50f)
+    val customSpatialBass = MutableStateFlow(0.50f)
+    val customSpatialAir = MutableStateFlow(0.50f)
+    val customSpatialVocal = MutableStateFlow(0.35f)
+    val customSpatialMotion = MutableStateFlow(true)
+    /** Earprint headphone calibration: per-band trims in dB and its switch. */
+    val earprintEnabled = MutableStateFlow(false)
+    val earprintCalibrated = MutableStateFlow(false)
+    val earprintBassDb = MutableStateFlow(0f)
+    val earprintMidDb = MutableStateFlow(0f)
+    val earprintTrebleDb = MutableStateFlow(0f)
     /** BARRX: PRO distance: 0 = close/in-head, 1 = far/room. */
     val barrxDistance = MutableStateFlow(0.45f)
     /** BARRX: PRO auto motion: slowly orbits the dome and wanders around the head. */
@@ -1369,10 +1425,29 @@ object AppSettings {
             SpatialAudioMode.SURROUND -> 2
             SpatialAudioMode.CINEMA -> 3
             SpatialAudioMode.DTSX -> 5
+            SpatialAudioMode.CUSTOM -> 9
         }
         spatialDirection.value = runCatching { SpatialDirection.valueOf(prefs.getString(KEY_SPATIAL_AUDIO_DIRECTION, null) ?: SpatialDirection.FRONT.name) }.getOrDefault(SpatialDirection.FRONT)
         spatialX.value = prefs.getFloat(KEY_SPATIAL_X, 0f).coerceIn(-1f, 1f)
         spatialY.value = prefs.getFloat(KEY_SPATIAL_Y, 0f).coerceIn(-1f, 1f)
+        spatialMix.value = prefs.getFloat(KEY_SPATIAL_MIX, 1f).coerceIn(0f, 1f)
+        spatialRoom.value = runCatching {
+            SpatialRoom.valueOf(prefs.getString(KEY_SPATIAL_ROOM, null) ?: SpatialRoom.STUDIO.name)
+        }.getOrDefault(SpatialRoom.STUDIO)
+        spatialComfort.value = prefs.getBoolean(KEY_SPATIAL_COMFORT, false)
+        spatialBypass.value = false
+        customSpatialWidth.value = prefs.getFloat(KEY_CUSTOM_SPATIAL_WIDTH, 0.65f).coerceIn(0f, 1f)
+        customSpatialDepth.value = prefs.getFloat(KEY_CUSTOM_SPATIAL_DEPTH, 0.50f).coerceIn(0f, 1f)
+        customSpatialBass.value = prefs.getFloat(KEY_CUSTOM_SPATIAL_BASS, 0.50f).coerceIn(0f, 1f)
+        customSpatialAir.value = prefs.getFloat(KEY_CUSTOM_SPATIAL_AIR, 0.50f).coerceIn(0f, 1f)
+        customSpatialVocal.value = prefs.getFloat(KEY_CUSTOM_SPATIAL_VOCAL, 0.35f).coerceIn(0f, 1f)
+        customSpatialMotion.value = prefs.getBoolean(KEY_CUSTOM_SPATIAL_MOTION, true)
+        earprintEnabled.value = prefs.getBoolean(KEY_EARPRINT_ENABLED, false)
+        earprintCalibrated.value = prefs.getBoolean(KEY_EARPRINT_CALIBRATED, false)
+        earprintBassDb.value = prefs.getFloat(KEY_EARPRINT_BASS_DB, 0f).coerceIn(-6f, 6f)
+        earprintMidDb.value = prefs.getFloat(KEY_EARPRINT_MID_DB, 0f).coerceIn(-6f, 6f)
+        earprintTrebleDb.value = prefs.getFloat(KEY_EARPRINT_TREBLE_DB, 0f).coerceIn(-6f, 6f)
+        autoSpatialHistory.value = emptyList()
         barrxDistance.value = prefs.getFloat(KEY_BARRX_DISTANCE, 0.45f).coerceIn(0f, 1f)
         barrxAutoMotion.value = prefs.getBoolean(KEY_BARRX_AUTO_MOTION, false)
         barrxOrbitRadius.value = prefs.getFloat(KEY_BARRX_ORBIT_RADIUS, 0.95f).coerceIn(0.20f, 1f)
@@ -1881,12 +1956,16 @@ object AppSettings {
     fun setSpatialAudio(value: Boolean) {
         spatialAudio.value = value
         prefs.edit().putBoolean(KEY_SPATIAL_AUDIO, value).apply()
-        if (!value) setAutoSpatialResolvedMode(0)
+        if (!value) {
+            setAutoSpatialResolvedMode(0)
+            spatialBypass.value = false
+        }
     }
 
     fun setAutoSpatial(value: Boolean) {
         autoSpatial.value = value
         prefs.edit().putBoolean(KEY_AUTO_SPATIAL, value).apply()
+        clearAutoSpatialHistory()
         if (value) {
             com.music.bitchord.playback.AutoSpatialStatus.clear()
         } else {
@@ -1905,6 +1984,7 @@ object AppSettings {
             5 -> SpatialAudioMode.DTSX
             6 -> SpatialAudioMode.BARRX_PRO
             7 -> SpatialAudioMode.PDS_HD
+            9 -> SpatialAudioMode.CUSTOM
             else -> null
         }
     }
@@ -1919,6 +1999,7 @@ object AppSettings {
             SpatialAudioMode.SURROUND -> 2
             SpatialAudioMode.CINEMA -> 3
             SpatialAudioMode.DTSX -> 5
+            SpatialAudioMode.CUSTOM -> 9
         }
         prefs.edit()
             .putString(KEY_SPATIAL_AUDIO_MODE, value.name)
@@ -1963,6 +2044,131 @@ object AppSettings {
     fun setSpatialMotion(value: Boolean) {
         spatialMotion.value = value
         prefs.edit().putBoolean(KEY_SPATIAL_AUDIO_MOTION, value).apply()
+    }
+
+    fun setSpatialMix(value: Float) {
+        val v = value.coerceIn(0f, 1f)
+        spatialMix.value = v
+        prefs.edit().putFloat(KEY_SPATIAL_MIX, v).apply()
+    }
+
+    fun setSpatialRoom(value: SpatialRoom) {
+        spatialRoom.value = value
+        prefs.edit().putString(KEY_SPATIAL_ROOM, value.name).apply()
+    }
+
+    fun setSpatialComfort(value: Boolean) {
+        spatialComfort.value = value
+        prefs.edit().putBoolean(KEY_SPATIAL_COMFORT, value).apply()
+    }
+
+    /** Transient A/B compare; deliberately not written to preferences. */
+    fun setSpatialBypass(value: Boolean) {
+        if (spatialBypass.value != value) spatialBypass.value = value
+    }
+
+    fun setCustomSpatialWidth(value: Float) {
+        val v = value.coerceIn(0f, 1f)
+        customSpatialWidth.value = v
+        prefs.edit().putFloat(KEY_CUSTOM_SPATIAL_WIDTH, v).apply()
+    }
+
+    fun setCustomSpatialDepth(value: Float) {
+        val v = value.coerceIn(0f, 1f)
+        customSpatialDepth.value = v
+        prefs.edit().putFloat(KEY_CUSTOM_SPATIAL_DEPTH, v).apply()
+    }
+
+    fun setCustomSpatialBass(value: Float) {
+        val v = value.coerceIn(0f, 1f)
+        customSpatialBass.value = v
+        prefs.edit().putFloat(KEY_CUSTOM_SPATIAL_BASS, v).apply()
+    }
+
+    fun setCustomSpatialAir(value: Float) {
+        val v = value.coerceIn(0f, 1f)
+        customSpatialAir.value = v
+        prefs.edit().putFloat(KEY_CUSTOM_SPATIAL_AIR, v).apply()
+    }
+
+    fun setCustomSpatialVocal(value: Float) {
+        val v = value.coerceIn(0f, 1f)
+        customSpatialVocal.value = v
+        prefs.edit().putFloat(KEY_CUSTOM_SPATIAL_VOCAL, v).apply()
+    }
+
+    fun setCustomSpatialMotion(value: Boolean) {
+        customSpatialMotion.value = value
+        prefs.edit().putBoolean(KEY_CUSTOM_SPATIAL_MOTION, value).apply()
+    }
+
+    fun setEarprintEnabled(value: Boolean) {
+        earprintEnabled.value = value
+        prefs.edit().putBoolean(KEY_EARPRINT_ENABLED, value).apply()
+    }
+
+    fun setEarprintCalibrated(value: Boolean) {
+        earprintCalibrated.value = value
+        prefs.edit().putBoolean(KEY_EARPRINT_CALIBRATED, value).apply()
+    }
+
+    fun setEarprintBassDb(value: Float) {
+        val v = value.coerceIn(-6f, 6f)
+        earprintBassDb.value = v
+        prefs.edit().putFloat(KEY_EARPRINT_BASS_DB, v).apply()
+    }
+
+    fun setEarprintMidDb(value: Float) {
+        val v = value.coerceIn(-6f, 6f)
+        earprintMidDb.value = v
+        prefs.edit().putFloat(KEY_EARPRINT_MID_DB, v).apply()
+    }
+
+    fun setEarprintTrebleDb(value: Float) {
+        val v = value.coerceIn(-6f, 6f)
+        earprintTrebleDb.value = v
+        prefs.edit().putFloat(KEY_EARPRINT_TREBLE_DB, v).apply()
+    }
+
+    /** Applies a finished Earprint 30-second listening test (dB trims per band). */
+    fun applyEarprintProfile(bassDb: Float, midDb: Float, trebleDb: Float) {
+        val b = bassDb.coerceIn(-6f, 6f)
+        val m = midDb.coerceIn(-6f, 6f)
+        val t = trebleDb.coerceIn(-6f, 6f)
+        earprintBassDb.value = b
+        earprintMidDb.value = m
+        earprintTrebleDb.value = t
+        earprintCalibrated.value = true
+        earprintEnabled.value = true
+        prefs.edit()
+            .putFloat(KEY_EARPRINT_BASS_DB, b)
+            .putFloat(KEY_EARPRINT_MID_DB, m)
+            .putFloat(KEY_EARPRINT_TREBLE_DB, t)
+            .putBoolean(KEY_EARPRINT_CALIBRATED, true)
+            .putBoolean(KEY_EARPRINT_ENABLED, true)
+            .apply()
+    }
+
+    /** Appends one Auto-Spatial decision (newest first, capped, de-duplicated). */
+    fun recordAutoSpatialPick(modeInt: Int, reasonCode: Int) {
+        val mode = when (modeInt) {
+            1 -> SpatialAudioMode.ATMOS
+            2 -> SpatialAudioMode.SURROUND
+            3 -> SpatialAudioMode.CINEMA
+            5 -> SpatialAudioMode.DTSX
+            6 -> SpatialAudioMode.BARRX_PRO
+            7 -> SpatialAudioMode.PDS_HD
+            9 -> SpatialAudioMode.CUSTOM
+            else -> return
+        }
+        val pick = AutoSpatialPick(mode, autoSpatialReasonText(reasonCode))
+        val current = autoSpatialHistory.value
+        if (current.firstOrNull() == pick) return
+        autoSpatialHistory.value = (listOf(pick) + current).take(6)
+    }
+
+    fun clearAutoSpatialHistory() {
+        autoSpatialHistory.value = emptyList()
     }
     fun setDtsxWidth(value: Int) {
         val v = value.coerceIn(0, 100)
@@ -3138,6 +3344,20 @@ object AppSettings {
     private const val KEY_SPATIAL_AUDIO_DIRECTION = "spatial_audio_direction"
     private const val KEY_SPATIAL_X = "spatial_x"
     private const val KEY_SPATIAL_Y = "spatial_y"
+    private const val KEY_SPATIAL_MIX = "spatial_mix"
+    private const val KEY_SPATIAL_ROOM = "spatial_room"
+    private const val KEY_SPATIAL_COMFORT = "spatial_comfort"
+    private const val KEY_CUSTOM_SPATIAL_WIDTH = "custom_spatial_width"
+    private const val KEY_CUSTOM_SPATIAL_DEPTH = "custom_spatial_depth"
+    private const val KEY_CUSTOM_SPATIAL_BASS = "custom_spatial_bass"
+    private const val KEY_CUSTOM_SPATIAL_AIR = "custom_spatial_air"
+    private const val KEY_CUSTOM_SPATIAL_VOCAL = "custom_spatial_vocal"
+    private const val KEY_CUSTOM_SPATIAL_MOTION = "custom_spatial_motion"
+    private const val KEY_EARPRINT_ENABLED = "earprint_enabled"
+    private const val KEY_EARPRINT_CALIBRATED = "earprint_calibrated"
+    private const val KEY_EARPRINT_BASS_DB = "earprint_bass_db"
+    private const val KEY_EARPRINT_MID_DB = "earprint_mid_db"
+    private const val KEY_EARPRINT_TREBLE_DB = "earprint_treble_db"
     private const val KEY_BARRX_DISTANCE = "barrx_distance"
     private const val KEY_BARRX_AUTO_MOTION = "barrx_auto_motion"
     private const val KEY_BARRX_ORBIT_RADIUS = "barrx_orbit_radius"

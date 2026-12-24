@@ -8777,14 +8777,25 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             // Auto-Spatial lives in the audio engine on the audio thread, so
             // mirror its latest pick here at a calm UI rate for Settings and
-            // the player badge.
+            // the player badge, and record changes in the history card.
+            var lastMode = 0
+            var lastReason = -1
             while (true) {
                 delay(250)
                 val autoActive = AppSettings.autoSpatial.value &&
                     AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
-                AppSettings.setAutoSpatialResolvedMode(
-                    if (autoActive) AutoSpatialStatus.resolvedMode else 0,
-                )
+                val mode = if (autoActive) AutoSpatialStatus.resolvedMode else 0
+                val reason = if (autoActive) AutoSpatialStatus.reasonCode else 0
+                AppSettings.setAutoSpatialResolvedMode(mode)
+                if (autoActive && mode != 0 && (mode != lastMode || reason != lastReason)) {
+                    lastMode = mode
+                    lastReason = reason
+                    AppSettings.recordAutoSpatialPick(mode, reason)
+                }
+                if (!autoActive) {
+                    lastMode = 0
+                    lastReason = -1
+                }
             }
         }
         scope.launch {
@@ -8828,6 +8839,48 @@ class PlaybackService : MediaLibraryService() {
         }
         scope.launch {
             AppSettings.dtsxWidth.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.spatialMix.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.spatialRoom.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.spatialComfort.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.spatialBypass.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.customSpatialWidth.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.customSpatialDepth.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.customSpatialBass.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.customSpatialAir.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.customSpatialVocal.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.customSpatialMotion.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.earprintEnabled.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.earprintBassDb.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.earprintMidDb.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.earprintTrebleDb.collect { applySpatialAudioEnabled() }
         }
 
         scope.launch {
@@ -8915,7 +8968,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun applySpatialAudioEnabled() {
-        val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
+        val bypassed = AppSettings.spatialBypass.value
+        val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos && !bypassed
         val autoSpatial = AppSettings.autoSpatial.value
         val mode = if (autoSpatial) {
             8 // Auto-Spatial: the processor analyses the song and picks a mode
@@ -8926,7 +8980,21 @@ class PlaybackService : MediaLibraryService() {
             com.music.bitchord.data.settings.SpatialAudioMode.DTSX -> 5
             com.music.bitchord.data.settings.SpatialAudioMode.BARRX_PRO -> 6
             com.music.bitchord.data.settings.SpatialAudioMode.PDS_HD -> 7
+            com.music.bitchord.data.settings.SpatialAudioMode.CUSTOM -> 9
         }
+        val mix = AppSettings.spatialMix.value
+        val room = AppSettings.spatialRoom.value
+        val comfort = AppSettings.spatialComfort.value
+        val earOn = AppSettings.earprintEnabled.value
+        val earBass = if (earOn) AppSettings.earprintBassDb.value else 0f
+        val earMid = if (earOn) AppSettings.earprintMidDb.value else 0f
+        val earTreble = if (earOn) AppSettings.earprintTrebleDb.value else 0f
+        val cWidth = AppSettings.customSpatialWidth.value
+        val cDepth = AppSettings.customSpatialDepth.value
+        val cBass = AppSettings.customSpatialBass.value
+        val cAir = AppSettings.customSpatialAir.value
+        val cVocal = AppSettings.customSpatialVocal.value
+        val cMotion = AppSettings.customSpatialMotion.value
         val airPodsConnected = AirPodsGate.isAirPodsConnected(this)
         val rtsOutputAvailable = AirPodsGate.isRtsOutputAvailable(this)
         val direction = when (AppSettings.spatialDirection.value) {
@@ -8966,6 +9034,36 @@ class PlaybackService : MediaLibraryService() {
         spatialAudioProcessorB.autoMotion = bxAuto
         spatialAudioProcessorA.orbitRadius = bxOrbit
         spatialAudioProcessorB.orbitRadius = bxOrbit
+        spatialAudioProcessorA.mix = mix
+        spatialAudioProcessorB.mix = mix
+        spatialAudioProcessorA.roomDistanceShift = room.distanceShift
+        spatialAudioProcessorB.roomDistanceShift = room.distanceShift
+        spatialAudioProcessorA.roomReflectScale = room.reflectScale
+        spatialAudioProcessorB.roomReflectScale = room.reflectScale
+        spatialAudioProcessorA.roomTailScale = room.tailScale
+        spatialAudioProcessorB.roomTailScale = room.tailScale
+        spatialAudioProcessorA.roomDamping = room.damping
+        spatialAudioProcessorB.roomDamping = room.damping
+        spatialAudioProcessorA.comfortMode = comfort
+        spatialAudioProcessorB.comfortMode = comfort
+        spatialAudioProcessorA.earprintBassDb = earBass
+        spatialAudioProcessorB.earprintBassDb = earBass
+        spatialAudioProcessorA.earprintMidDb = earMid
+        spatialAudioProcessorB.earprintMidDb = earMid
+        spatialAudioProcessorA.earprintTrebleDb = earTreble
+        spatialAudioProcessorB.earprintTrebleDb = earTreble
+        spatialAudioProcessorA.customWidth = cWidth
+        spatialAudioProcessorB.customWidth = cWidth
+        spatialAudioProcessorA.customDepth = cDepth
+        spatialAudioProcessorB.customDepth = cDepth
+        spatialAudioProcessorA.customBass = cBass
+        spatialAudioProcessorB.customBass = cBass
+        spatialAudioProcessorA.customAir = cAir
+        spatialAudioProcessorB.customAir = cAir
+        spatialAudioProcessorA.customVocal = cVocal
+        spatialAudioProcessorB.customVocal = cVocal
+        spatialAudioProcessorA.customMotion = cMotion
+        spatialAudioProcessorB.customMotion = cMotion
     }
 
     /**

@@ -526,6 +526,7 @@ fun SettingsScreen(
             scrollState.scrollTo(0)
         }
     }
+    var show3DAudioFolder by rememberSaveable { mutableStateOf(false) }
     var wasSpatialAudio by remember { mutableStateOf(spatialAudio) }
     LaunchedEffect(spatialAudio) {
         val turnedOn = spatialAudio && !wasSpatialAudio
@@ -534,6 +535,15 @@ fun SettingsScreen(
             delay(320)
             spatialReveal.bringIntoView()
         }
+    }
+
+    if (show3DAudioFolder) {
+        ThreeDAudioFolderScreen(
+            contentPadding = contentPadding,
+            bypassedByBitPerfect = bitPerfectReady,
+            onBack = { show3DAudioFolder = false },
+        )
+        return
     }
 
     Column(
@@ -723,11 +733,11 @@ fun SettingsScreen(
                             title = "3D Audio",
                             subtitle = when {
                                 spatialAudio && autoSpatial -> autoSpatialActiveMode
-                                    ?.let { "Auto-Spatial: ${it.label}: ${it.detail}" }
-                                    ?: "Auto-Spatial is on. Analysing this song and your headphones..."
-                                spatialAudio -> "${spatialAudioMode.label}: ${spatialAudioMode.detail}"
-                                autoSpatial -> "Auto-Spatial is on. Turn on 3D Audio to hear it."
-                                else -> "Immersive 3D soundstage for headphones. Off by default."
+                                    ?.let { "Auto-Spatial: ${it.label}: ${it.detail} · open the 3D Audio folder" }
+                                    ?: "Auto-Spatial is on. Analysing this song and your headphones… · open folder"
+                                spatialAudio -> "${spatialAudioMode.label}: ${spatialAudioMode.detail} · open 3D Audio folder"
+                                autoSpatial -> "Auto-Spatial is on. Turn on 3D Audio to hear it. · open folder"
+                                else -> "Immersion, models, rooms, Custom 3D, Earprint and more — open the 3D Audio folder."
                             },
                             trailing = {
                                 IosSwitch(
@@ -742,389 +752,11 @@ fun SettingsScreen(
                                     },
                                 )
                             },
-                            onClick = {
-                                val next = !spatialAudio
-                                val blocked = if (next && !autoSpatial) lockedMessage(spatialAudioMode) else null
-                                if (blocked != null) {
-                                    Toast.makeText(context, blocked, Toast.LENGTH_SHORT).show()
-                                } else {
-                                    AppSettings.setSpatialAudio(next)
-                                }
-                            },
+                            onClick = { show3DAudioFolder = true },
                         )
-                        SettingsSubRow(
-                            title = "Auto-Spatial",
-                            subtitle = when {
-                                !autoSpatial -> "Automatically picks and tunes the best 3D mode for each song and connected headphones. Off by default."
-                                spatialAudio -> autoSpatialActiveMode
-                                    ?.let { "On · Picks ${it.label} for the current song and headphones" }
-                                    ?: "On · Listening to the current song and checking your headphones..."
-                                else -> "On · Turn on 3D Audio to hear it."
-                            },
-                            checked = autoSpatial,
-                            onCheckedChange = { enabled ->
-                                AppSettings.setAutoSpatial(enabled)
-                                if (enabled) {
-                                    AppSettings.setSpatialAudio(true)
-                                    spatialModeListOpen = false
-                                }
-                            },
-                        )
-                        AnimatedVisibility(
-                            visible = spatialAudio,
-                            enter = expandVertically(tween(280), expandFrom = Alignment.Top) +
-                                fadeIn(tween(180)),
-                            exit = shrinkVertically(tween(220), shrinkTowards = Alignment.Top) +
-                                fadeOut(tween(140)),
-                        ) {
-                            Column(
-                                Modifier
-                                    .padding(start = 56.dp, end = 16.dp, bottom = 10.dp)
-                                    .bringIntoViewRequester(spatialReveal),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                if (autoSpatial) {
-                                    val resolved = autoSpatialActiveMode
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .padding(vertical = 8.dp, horizontal = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (resolved == SpatialAudioMode.BARRX_PRO) {
-                                                Image(
-                                                    painter = painterResource(R.drawable.ic_rts3d),
-                                                    contentDescription = null,
-                                                    modifier = Modifier
-                                                        .width(21.dp)
-                                                        .height(11.dp)
-                                                        .padding(end = 5.dp),
-                                                )
-                                            }
-                                            if (resolved == SpatialAudioMode.PDS_HD) {
-                                                Image(
-                                                    painter = painterResource(R.drawable.ic_logo),
-                                                    contentDescription = null,
-                                                    modifier = Modifier
-                                                        .width(20.dp)
-                                                        .height(13.dp)
-                                                        .padding(end = 5.dp),
-                                                )
-                                            }
-                                            Text(
-                                                text = if (resolved != null) "Auto-Spatial · ${resolved.label}" else "Auto-Spatial · Analysing this song...",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.primary,
-                                            )
-                                        }
-                                        Text(
-                                            text = resolved?.detail ?: "Listening to the playing track and the connected headphones to choose the best 3D mode.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            text = "It switches smoothly when the song or your headphones change. Turn Auto-Spatial off to pick a mode manually.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                } else {
-                                val showModeList = spatialModeListOpen || !spatialAudioModeChosen
-                                AnimatedVisibility(
-                                    visible = showModeList,
-                                    enter = expandVertically(tween(260), expandFrom = Alignment.Top) +
-                                        fadeIn(tween(200)),
-                                    exit = shrinkVertically(tween(220), shrinkTowards = Alignment.Top) +
-                                        fadeOut(tween(120)),
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        val airPodsAvailable = com.music.bitchord.playback.AirPodsGate.isAirPodsConnected(context)
-                                        val rtsAvailable = com.music.bitchord.playback.AirPodsGate.isRtsOutputAvailable(context)
-                                        SpatialAudioMode.entries.forEach { mode ->
-                                            val selected = mode == spatialAudioMode
-                                            val rtsLocked = mode == SpatialAudioMode.BARRX_PRO && !rtsAvailable
-                                            val spatialLocked = mode == SpatialAudioMode.SURROUND && !airPodsAvailable
-                                            val locked = rtsLocked || spatialLocked
-                                            val lockedDetail = when {
-                                                rtsLocked -> "Connect AirPods or wired headphones to use RTS: 3D"
-                                                spatialLocked -> "Connect AirPods to use Spatial Audio"
-                                                else -> null
-                                            }
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .clickable {
-                                                        val blocked = when (mode) {
-                                                            SpatialAudioMode.BARRX_PRO -> if (!com.music.bitchord.playback.AirPodsGate.isRtsOutputAvailable(context)) {
-                                                                "AirPods or wired headphones not detected. Connect one, then scan again."
-                                                            } else {
-                                                                null
-                                                            }
-                                                            SpatialAudioMode.SURROUND -> if (!com.music.bitchord.playback.AirPodsGate.isAirPodsConnected(context)) {
-                                                                "AirPods not detected. Connect your AirPods to use Spatial Audio."
-                                                            } else {
-                                                                null
-                                                            }
-                                                            else -> null
-                                                        }
-                                                        if (blocked != null) {
-                                                            Toast.makeText(context, blocked, Toast.LENGTH_SHORT).show()
-                                                            return@clickable
-                                                        }
-                                                        com.music.bitchord.playback.RtsAirPodsGuard.markManualRtsSelection()
-                                                        AppSettings.setSpatialAudioMode(mode)
-                                                        spatialModeListOpen = false
-                                                        settingsScope.launch {
-                                                            delay(300)
-                                                            spatialReveal.bringIntoView()
-                                                        }
-                                                    }
-                                                    .padding(vertical = 8.dp, horizontal = 8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Column(Modifier.weight(1f)) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        if (mode == SpatialAudioMode.BARRX_PRO) {
-                                                            Image(
-                                                                painter = painterResource(R.drawable.ic_rts3d),
-                                                                contentDescription = null,
-                                                                modifier = Modifier
-                                                                    .width(21.dp)
-                                                                    .height(11.dp)
-                                                                    .padding(end = 5.dp),
-                                                            )
-                                                        }
-                                                        if (mode == SpatialAudioMode.PDS_HD) {
-                                                            Image(
-                                                                painter = painterResource(R.drawable.ic_logo),
-                                                                contentDescription = null,
-                                                                modifier = Modifier
-                                                                    .width(20.dp)
-                                                                    .height(13.dp)
-                                                                    .padding(end = 5.dp),
-                                                            )
-                                                        }
-                                                        Text(
-                                                            mode.label,
-                                                            style = MaterialTheme.typography.bodyMedium,
-                                                            color = when {
-                                                                locked -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                                                selected -> MaterialTheme.colorScheme.primary
-                                                                else -> MaterialTheme.colorScheme.onSurface
-                                                            },
-                                                        )
-                                                    }
-                                                    Text(
-                                                        lockedDetail ?: mode.detail,
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = if (locked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                }
-                                                if (selected) {
-                                                    Icon(SfIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                AnimatedVisibility(
-                                    visible = !showModeList,
-                                    enter = expandVertically(tween(300), expandFrom = Alignment.Top) +
-                                        fadeIn(tween(220, delayMillis = 40)),
-                                    exit = shrinkVertically(tween(220), shrinkTowards = Alignment.Top) +
-                                        fadeOut(tween(120)),
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .clickable {
-                                                    spatialModeListOpen = true
-                                                    settingsScope.launch {
-                                                        delay(260)
-                                                        spatialReveal.bringIntoView()
-                                                    }
-                                                }
-                                                .padding(vertical = 8.dp, horizontal = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Column(Modifier.weight(1f)) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    if (spatialAudioMode == SpatialAudioMode.BARRX_PRO) {
-                                                        Image(
-                                                            painter = painterResource(R.drawable.ic_rts3d),
-                                                            contentDescription = null,
-                                                            modifier = Modifier
-                                                                .width(21.dp)
-                                                                .height(11.dp)
-                                                                .padding(end = 5.dp),
-                                                        )
-                                                    }
-                                                    if (spatialAudioMode == SpatialAudioMode.PDS_HD) {
-                                                        Image(
-                                                            painter = painterResource(R.drawable.ic_logo),
-                                                            contentDescription = null,
-                                                            modifier = Modifier
-                                                                .width(20.dp)
-                                                                .height(13.dp)
-                                                                .padding(end = 5.dp),
-                                                        )
-                                                    }
-                                                    Text(spatialAudioMode.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                                                }
-                                                Text(spatialAudioMode.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            }
-                                            Spacer(Modifier.width(8.dp))
-                                            Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                            Icon(SfIcons.ChevronRight, contentDescription = "Change mode", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                                        }
-
-                                        if (spatialAudioMode == SpatialAudioMode.SURROUND) {
-                                            Text("Spatial Audio is Apple's own AirPods-only model. Connect AirPods to use it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                                        }
-                                        if (spatialAudioMode == SpatialAudioMode.PDS_HD) {
-                                            Text("PDS: HD is a softer optimised version of RTS 3D, optimised to work on any device. It always rotates automatically and has no controls.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                                        }
-                                        if (spatialAudioMode == SpatialAudioMode.BARRX_PRO) {
-                                            val bxAccent = Color(0xFF34C759)
-                                            val bxBg = Color(0xFF1B1B1D)
-                                            val bxLabel = Color(0xFF8E8E93)
-                                            var rtsOutputName by remember { mutableStateOf(com.music.bitchord.playback.AirPodsGate.connectedRtsOutputName(context)) }
-                                            LaunchedEffect(Unit) {
-                                                val found = com.music.bitchord.playback.AirPodsGate.connectedRtsOutputName(context)
-                                                rtsOutputName = found
-                                                if (found == null && spatialAudio) {
-                                                    // Let the guard auto-switch to the any-device fallback.
-                                                    com.music.bitchord.playback.RtsAirPodsGuard.enforceNow(context)
-                                                }
-                                            }
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(20.dp))
-                                                    .background(bxBg)
-                                                    .padding(horizontal = 16.dp, vertical = 20.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                            ) {
-                                                Text(
-                                                    text = if (rtsOutputName != null) "RTS: 3D ready: $rtsOutputName" else "AirPods or wired headphones required for RTS: 3D",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = if (rtsOutputName != null) Color(0xFF8FE3A1) else Color(0xFFFFB4AB),
-                                                    textAlign = TextAlign.Center,
-                                                )
-                                                Spacer(Modifier.height(8.dp))
-                                                Text(
-                                                    text = if (rtsOutputName != null) "Scan again" else "Scan headphones",
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = bxAccent,
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .clickable {
-                                                            val found = com.music.bitchord.playback.AirPodsGate.connectedRtsOutputName(context)
-                                                            rtsOutputName = found
-                                                            if (found != null) {
-                                                                AppSettings.setSpatialAudio(true)
-                                                            }
-                                                            Toast.makeText(
-                                                                context,
-                                                                if (found != null) "RTS: 3D ready: $found." else "No AirPods or wired headphones detected. Connect one and try again.",
-                                                                Toast.LENGTH_SHORT,
-                                                            ).show()
-                                                        }
-                                                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                                                )
-                                                Spacer(Modifier.height(16.dp))
-                                                Text(
-                                                    text = "Auto Rotate",
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = bxLabel,
-                                                )
-                                                Spacer(Modifier.height(8.dp))
-                                                IosSwitch(
-                                                    checked = barrxAutoMotion,
-                                                    onCheckedChange = AppSettings::setBarrxAutoMotion,
-                                                )
-                                                Spacer(Modifier.height(22.dp))
-                                                BarrxDirectionPad(
-                                                    x = spatialX,
-                                                    y = spatialY,
-                                                    autoMotion = barrxAutoMotion,
-                                                    orbitRadius = barrxOrbitRadius,
-                                                    accent = bxAccent,
-                                                    onChange = { nx, ny ->
-                                                        AppSettings.setSpatialX(nx)
-                                                        AppSettings.setSpatialY(ny)
-                                                    },
-                                                    onOrbitRadiusChange = AppSettings::setBarrxOrbitRadius,
-                                                    modifier = Modifier.size(228.dp),
-                                                )
-                                                Spacer(Modifier.height(4.dp))
-                                                Text(
-                                                    text = "Direction",
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = bxLabel,
-                                                    textAlign = TextAlign.Center,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                )
-                                                Spacer(Modifier.height(26.dp))
-                                                androidx.compose.material3.Slider(
-                                                    value = barrxDistance,
-                                                    onValueChange = { AppSettings.setBarrxDistance(it) },
-                                                    valueRange = 0f..1f,
-                                                    colors = androidx.compose.material3.SliderDefaults.colors(
-                                                        thumbColor = bxAccent,
-                                                        activeTrackColor = Color(0xFFD1D1D6),
-                                                        inactiveTrackColor = Color(0xFF7C7C80),
-                                                        activeTickColor = Color.Transparent,
-                                                        inactiveTickColor = Color.Transparent,
-                                                    ),
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                )
-                                                Spacer(Modifier.height(2.dp))
-                                                Text(
-                                                    text = "Closeness",
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = bxLabel,
-                                                    textAlign = TextAlign.Center,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                )
-                                                Spacer(Modifier.height(10.dp))
-                                                Text(
-                                                    text = if (barrxAutoMotion) {
-                                                        "Drag the ball toward the middle for more bleed in both ears, or outward for a tighter orbit."
-                                                    } else {
-                                                        "Drag the ball to place the sound around you."
-                                                    },
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = Color(0xFF6E6E73),
-                                                    textAlign = TextAlign.Center,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                )
-                                            }
-                                        }
-                                        if (spatialAudioMode == SpatialAudioMode.DTSX) {
-                                            Text("Width / Intensity: ${dtsxWidth}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
-                                            androidx.compose.material3.Slider(
-                                                value = dtsxWidth.toFloat(),
-                                                onValueChange = { AppSettings.setDtsxWidth(it.toInt()) },
-                                                valueRange = 0f..100f,
-                                                modifier = Modifier.padding(horizontal = 4.dp),
-                                            )
-                                        }
-                                    }
-                                }
-                                }
-                            }
-                        }
                     }
                 }
             }
-
             // The categories, each a page of its own â€” until there is a query,
             // when their rows answer here instead (below).
             if (!searching) {
