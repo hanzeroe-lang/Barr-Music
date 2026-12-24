@@ -18,6 +18,7 @@ import kotlin.math.roundToInt
  * 3 = Cinema 4DX
  * 5 = DTS:X
  * 6 = RTS: 3D (flagship 3D dome engine)
+ * 7 = PDS: HD (RTS: 3D engine, always auto-rotating, louder + bass/richness)
  */
 @UnstableApi
 class SpatialAudioProcessor : BaseAudioProcessor() {
@@ -163,6 +164,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val sony360 = mode == 4
         val dtsx = mode == 5
         val barrx = mode == 6
+        val pds = mode == 7
 
         // Keep bass tight/centered.
         val bassA = 0.06f
@@ -252,22 +254,25 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             return outL to outR
         }
 
-        if (barrx) {
-            val dist = spatialDistance.coerceIn(0f, 1f)
-            val userX = spatialX.coerceIn(-1f, 1f)
-            val userY = spatialY.coerceIn(-1f, 1f)
+        if (barrx || pds) {
+            // PDS: HD runs the same dome engine with a fixed always-on orbit
+            // and its own loudness/bass/warmth tuning, so it needs no controls.
+            val dist = if (pds) 0.50f else spatialDistance.coerceIn(0f, 1f)
+            val userX = if (pds) 0f else spatialX.coerceIn(-1f, 1f)
+            val userY = if (pds) 0f else spatialY.coerceIn(-1f, 1f)
             var x = userX
             var y = userY
-            if (autoMotion) {
+            if (pds || autoMotion) {
                 // Slow circular orbit around the dome (~16 s per lap). The
                 // radius follows the listener's drag: near the rim for a tight
                 // peripheral spin, or toward the centre for more bleed in both
-                // ears. Never zero, so it keeps circling.
+                // ears. Never zero, so it keeps circling. PDS: HD always uses
+                // this fixed orbit and ignores the manual direction controls.
                 motionSec += 1f / sampleRate.coerceAtLeast(1)
                 val t = motionSec
                 val angle = t * 0.3927f + 0.10f * kotlin.math.sin(t * 0.37f + 0.8f) +
                     userX * 0.70f + userY * 0.35f
-                val base = orbitRadius.coerceIn(0.20f, 1f)
+                val base = if (pds) 0.92f else orbitRadius.coerceIn(0.20f, 1f)
                 val radius = (base * (1f + 0.04f * kotlin.math.sin(t * 0.61f + 0.3f) +
                     0.015f * kotlin.math.sin(t * 1.43f))).coerceIn(0.15f, 1f)
                 x = (radius * kotlin.math.cos(angle)).coerceIn(-1f, 1f)
@@ -340,14 +345,15 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
 
             // 5) Mix dry + reflections + tail. Close = tactile and in-head;
             //    far = recessed, wetter, roomier.
-            val dryG = 0.86f - 0.16f * dist
-            val wetG = 0.14f + 0.40f * dist
-            val tailG = 0.16f + 0.44f * dist
+            val dryG = (if (pds) 0.80f else 0.86f) - 0.16f * dist
+            val wetG = (if (pds) 0.22f else 0.14f) + 0.40f * dist
+            val tailG = (if (pds) 0.24f else 0.16f) + 0.44f * dist
             var outL = dffL * dryG + reflL * wetG + bxTailLpL * tailG
             var outR = dffR * dryG + reflR * wetG + bxTailLpR * tailG
 
-            // Tight centered bass, added once at a controlled level.
-            val bassG = 0.78f
+            // Tight centered bass, added once at a controlled level. PDS: HD
+            // carries a noticeably fuller low end.
+            val bassG = if (pds) 1.16f else 0.78f
             outL += bass * bassG
             outR += bass * bassG
 
@@ -401,19 +407,27 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             outL = outL - bxMudL * mudCut + airL * airAmt
             outR = outR - bxMudR * mudCut + airR * airAmt
 
+            if (pds) {
+                // Rich harmonic warmth: soft saturation thickens the body and
+                // rounds peaks instead of letting them clip.
+                outL = kotlin.math.tanh(outL * 1.22f) / 1.05f
+                outR = kotlin.math.tanh(outR * 1.22f) / 1.05f
+            }
+
             // 9) RTS: 3D runs 3 dB under the other modes for a softer, cleaner
             //    balance, then a smooth stereo-linked limiter catches any rare
             //    peaks with gain reduction instead of waveshaper crunch.
-            val master = 0.708f // -3 dB
+            //    PDS: HD is deliberately louder, with a slightly higher ceiling.
+            val master = if (pds) 0.96f else 0.708f
             outL *= master
             outR *= master
-            val ceiling = 0.90f
+            val ceiling = if (pds) 0.95f else 0.90f
             val peak = max(abs(outL), abs(outR))
             val targetGain = if (peak > ceiling) ceiling / peak else 1f
             if (targetGain < bxLimGain) {
                 bxLimGain = targetGain
             } else {
-                bxLimGain += 0.0008f * (targetGain - bxLimGain)
+                bxLimGain += (if (pds) 0.0012f else 0.0008f) * (targetGain - bxLimGain)
             }
             outL *= bxLimGain
             outR *= bxLimGain

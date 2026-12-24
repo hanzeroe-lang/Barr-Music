@@ -8904,6 +8904,7 @@ class PlaybackService : MediaLibraryService() {
             com.music.bitchord.data.settings.SpatialAudioMode.CINEMA -> 3
             com.music.bitchord.data.settings.SpatialAudioMode.DTSX -> 5
             com.music.bitchord.data.settings.SpatialAudioMode.BARRX_PRO -> 6
+            com.music.bitchord.data.settings.SpatialAudioMode.PDS_HD -> 7
         }
         val direction = when (AppSettings.spatialDirection.value) {
             com.music.bitchord.data.settings.SpatialDirection.BACK -> 1

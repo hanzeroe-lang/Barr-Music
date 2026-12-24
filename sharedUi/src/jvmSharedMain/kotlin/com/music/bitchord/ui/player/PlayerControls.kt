@@ -398,6 +398,7 @@ internal fun PlaybackQualityLabel(
         spatialAtmosSelected = spatialMode == 1,
         spatialDtsxSelected = spatialMode == 5,
         spatialBarrxSelected = spatialMode == 6,
+        spatialPdsSelected = spatialMode == 7,
         modifier = modifier,
     )
 }
@@ -2308,6 +2309,7 @@ private fun LosslessOrStats(
     spatialAtmosSelected: Boolean = false,
     spatialDtsxSelected: Boolean = false,
     spatialBarrxSelected: Boolean = false,
+    spatialPdsSelected: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     when {
@@ -2358,6 +2360,12 @@ private fun LosslessOrStats(
             text = "RTS: 3D",
             animated = true,
             iconPainter = painterResource(Res.drawable.ic_rts3d),
+            modifier = modifier,
+        )
+        spatialPdsSelected && nerdStats?.isLossless == true -> LosslessLabel(
+            text = "PDS: HD",
+            animated = true,
+            iconPainter = painterResource(Res.drawable.ic_lossless),
             modifier = modifier,
         )
         nerdStats?.isLossless == true -> LosslessLabel(

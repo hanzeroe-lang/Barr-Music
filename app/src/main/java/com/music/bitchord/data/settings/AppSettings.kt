@@ -116,6 +116,7 @@ enum class BitPerfectMode {
  */
 enum class SpatialAudioMode(val label: String, val detail: String) {
     BARRX_PRO("RTS: 3D", "Flagship 3D dome: far, crisp, tactile, with real-time direction"),
+    PDS_HD("PDS: HD", "RTS-style 3D that auto-rotates constantly: louder, deeper bass, richer warmth"),
     ATMOS("Dolby Atmos", "Deeper 3D wrap-around, more immersive"),
     SURROUND("Spatial Audio", "Apple-like 3D depth: layered, crisp, immersive"),
     CINEMA("Cinema 4DX", "Every instrument placed at a different 3D angle, cinema-like"),
@@ -1353,6 +1354,7 @@ object AppSettings {
         spatialAudioModeChosen.value = prefs.getBoolean(KEY_SPATIAL_AUDIO_MODE_CHOSEN, false)
         spatialAudioModeInt.value = when (spatialAudioMode.value) {
             SpatialAudioMode.BARRX_PRO -> 6
+            SpatialAudioMode.PDS_HD -> 7
             SpatialAudioMode.ATMOS -> 1
             SpatialAudioMode.SURROUND -> 2
             SpatialAudioMode.CINEMA -> 3
@@ -1876,6 +1878,7 @@ object AppSettings {
         spatialAudioModeChosen.value = true
         spatialAudioModeInt.value = when (value) {
             SpatialAudioMode.BARRX_PRO -> 6
+            SpatialAudioMode.PDS_HD -> 7
             SpatialAudioMode.ATMOS -> 1
             SpatialAudioMode.SURROUND -> 2
             SpatialAudioMode.CINEMA -> 3

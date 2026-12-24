@@ -877,6 +877,9 @@ fun SettingsScreen(
                                         if (spatialAudioMode == SpatialAudioMode.SURROUND) {
                                             Text("BarrMusic Surround-Sound is tuned for clean, Apple-like 3D depth and instrument layering (no direction gimmicks).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                         }
+                                        if (spatialAudioMode == SpatialAudioMode.PDS_HD) {
+                                            Text("PDS: HD uses the RTS: 3D engine with constant automatic rotation, extra loudness, deeper bass and richer warmth. No controls needed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                        }
                                         if (spatialAudioMode == SpatialAudioMode.BARRX_PRO) {
                                             val bxAccent = Color(0xFF34C759)
                                             val bxBg = Color(0xFF1B1B1D)
