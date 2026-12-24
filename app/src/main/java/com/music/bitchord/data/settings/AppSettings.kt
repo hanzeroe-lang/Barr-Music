@@ -550,6 +550,17 @@ object AppSettings {
     val earprintBassDb = MutableStateFlow(0f)
     val earprintMidDb = MutableStateFlow(0f)
     val earprintTrebleDb = MutableStateFlow(0f)
+    /** Safety/compare helpers. */
+    val spatialSafeGuard = MutableStateFlow(false)
+    val spatialLoudnessMatch = MutableStateFlow(true)
+    /** Per-track/per-album 3D memory (applies when enabled). */
+    val rememberSpatialPerTrack = MutableStateFlow(false)
+    /** Per-device audio profiles (up to 5), JSON string. */
+    val deviceAudioProfilesJson = MutableStateFlow("[]")
+    /** Per-track spatial memory map, JSON string. */
+    val trackSpatialMemoryJson = MutableStateFlow("{}")
+    @Volatile var currentPlayingMediaId: String? = null
+    @Volatile var currentPlayingAlbumId: String? = null
     /** BARRX: PRO distance: 0 = close/in-head, 1 = far/room. */
     val barrxDistance = MutableStateFlow(0.45f)
     /** BARRX: PRO auto motion: slowly orbits the dome and wanders around the head. */
@@ -1447,6 +1458,11 @@ object AppSettings {
         earprintBassDb.value = prefs.getFloat(KEY_EARPRINT_BASS_DB, 0f).coerceIn(-6f, 6f)
         earprintMidDb.value = prefs.getFloat(KEY_EARPRINT_MID_DB, 0f).coerceIn(-6f, 6f)
         earprintTrebleDb.value = prefs.getFloat(KEY_EARPRINT_TREBLE_DB, 0f).coerceIn(-6f, 6f)
+        spatialSafeGuard.value = prefs.getBoolean(KEY_SPATIAL_SAFE_GUARD, false)
+        spatialLoudnessMatch.value = prefs.getBoolean(KEY_SPATIAL_LOUDNESS_MATCH, true)
+        rememberSpatialPerTrack.value = prefs.getBoolean(KEY_REMEMBER_SPATIAL_PER_TRACK, false)
+        deviceAudioProfilesJson.value = prefs.getString(KEY_DEVICE_AUDIO_PROFILES, "[]") ?: "[]"
+        trackSpatialMemoryJson.value = prefs.getString(KEY_TRACK_SPATIAL_MEMORY, "{}") ?: "{}"
         autoSpatialHistory.value = emptyList()
         barrxDistance.value = prefs.getFloat(KEY_BARRX_DISTANCE, 0.45f).coerceIn(0f, 1f)
         barrxAutoMotion.value = prefs.getBoolean(KEY_BARRX_AUTO_MOTION, false)
@@ -2128,6 +2144,186 @@ object AppSettings {
         val v = value.coerceIn(-6f, 6f)
         earprintTrebleDb.value = v
         prefs.edit().putFloat(KEY_EARPRINT_TREBLE_DB, v).apply()
+    }
+
+    fun setSpatialSafeGuard(value: Boolean) {
+        spatialSafeGuard.value = value
+        prefs.edit().putBoolean(KEY_SPATIAL_SAFE_GUARD, value).apply()
+    }
+
+    fun setSpatialLoudnessMatch(value: Boolean) {
+        spatialLoudnessMatch.value = value
+        prefs.edit().putBoolean(KEY_SPATIAL_LOUDNESS_MATCH, value).apply()
+    }
+
+    fun setRememberSpatialPerTrack(value: Boolean) {
+        rememberSpatialPerTrack.value = value
+        prefs.edit().putBoolean(KEY_REMEMBER_SPATIAL_PER_TRACK, value).apply()
+    }
+
+    fun setDeviceAudioProfilesJson(value: String) {
+        deviceAudioProfilesJson.value = value
+        prefs.edit().putString(KEY_DEVICE_AUDIO_PROFILES, value).apply()
+    }
+
+    fun setTrackSpatialMemoryJson(value: String) {
+        trackSpatialMemoryJson.value = value
+        prefs.edit().putString(KEY_TRACK_SPATIAL_MEMORY, value).apply()
+    }
+
+    fun applySpatialScene(scene: String) {
+        when (scene) {
+            "vocal" -> {
+                setSpatialAudioMode(SpatialAudioMode.ATMOS); setSpatialMix(0.85f); setSpatialRoom(SpatialRoom.STUDIO); setSpatialComfort(false); setSpatialSafeGuard(false)
+            }
+            "bass" -> {
+                setSpatialAudioMode(SpatialAudioMode.PDS_HD); setSpatialMix(1f); setSpatialRoom(SpatialRoom.CLUB); setSpatialComfort(false); setSpatialSafeGuard(false)
+            }
+            "live" -> {
+                setSpatialAudioMode(SpatialAudioMode.CINEMA); setSpatialMix(1f); setSpatialRoom(SpatialRoom.CONCERT_HALL); setSpatialComfort(false); setSpatialSafeGuard(false)
+            }
+            "movie" -> {
+                setSpatialAudioMode(SpatialAudioMode.DTSX); setSpatialMix(1f); setSpatialRoom(SpatialRoom.ARENA); setSpatialComfort(false); setSpatialSafeGuard(false)
+            }
+            else -> {
+                setSpatialAudioMode(SpatialAudioMode.BARRX_PRO); setSpatialMix(1f); setSpatialRoom(SpatialRoom.STUDIO); setSpatialComfort(false); setSpatialSafeGuard(false)
+            }
+        }
+        setSpatialAudio(true)
+        setAutoSpatial(false)
+    }
+
+    private fun currentSpatialJson(): org.json.JSONObject = org.json.JSONObject().apply {
+        put("enabled", spatialAudio.value)
+        put("auto", autoSpatial.value)
+        put("mode", spatialAudioMode.value.name)
+        put("mix", spatialMix.value.toDouble())
+        put("room", spatialRoom.value.name)
+        put("comfort", spatialComfort.value)
+        put("safe", spatialSafeGuard.value)
+        put("loud", spatialLoudnessMatch.value)
+        put("cW", customSpatialWidth.value.toDouble())
+        put("cD", customSpatialDepth.value.toDouble())
+        put("cB", customSpatialBass.value.toDouble())
+        put("cA", customSpatialAir.value.toDouble())
+        put("cV", customSpatialVocal.value.toDouble())
+        put("cM", customSpatialMotion.value)
+        put("dtsx", dtsxWidth.value)
+        put("bxMotion", barrxAutoMotion.value)
+        put("bxX", spatialX.value.toDouble())
+        put("bxY", spatialY.value.toDouble())
+        put("bxDist", barrxDistance.value.toDouble())
+        put("bxOrbit", barrxOrbitRadius.value.toDouble())
+        put("eqOn", equalizerEnabled.value)
+        put("eqPreset", equalizerPreset.value.name)
+        put("eqBands", org.json.JSONArray().apply { equalizerBands.value.forEach { put(it.toDouble()) } })
+    }
+
+    private fun applySpatialJson(o: org.json.JSONObject, applyEq: Boolean = true) {
+        val mode = runCatching { SpatialAudioMode.valueOf(o.optString("mode", spatialAudioMode.value.name)) }.getOrDefault(spatialAudioMode.value)
+        val room = runCatching { SpatialRoom.valueOf(o.optString("room", spatialRoom.value.name)) }.getOrDefault(spatialRoom.value)
+        setSpatialAudioMode(mode)
+        setAutoSpatial(o.optBoolean("auto", autoSpatial.value))
+        setSpatialAudio(o.optBoolean("enabled", spatialAudio.value))
+        setSpatialMix(o.optDouble("mix", spatialMix.value.toDouble()).toFloat())
+        setSpatialRoom(room)
+        setSpatialComfort(o.optBoolean("comfort", spatialComfort.value))
+        setSpatialSafeGuard(o.optBoolean("safe", spatialSafeGuard.value))
+        setSpatialLoudnessMatch(o.optBoolean("loud", spatialLoudnessMatch.value))
+        setCustomSpatialWidth(o.optDouble("cW", customSpatialWidth.value.toDouble()).toFloat())
+        setCustomSpatialDepth(o.optDouble("cD", customSpatialDepth.value.toDouble()).toFloat())
+        setCustomSpatialBass(o.optDouble("cB", customSpatialBass.value.toDouble()).toFloat())
+        setCustomSpatialAir(o.optDouble("cA", customSpatialAir.value.toDouble()).toFloat())
+        setCustomSpatialVocal(o.optDouble("cV", customSpatialVocal.value.toDouble()).toFloat())
+        setCustomSpatialMotion(o.optBoolean("cM", customSpatialMotion.value))
+        setDtsxWidth(o.optInt("dtsx", dtsxWidth.value))
+        setBarrxAutoMotion(o.optBoolean("bxMotion", barrxAutoMotion.value))
+        setSpatialX(o.optDouble("bxX", spatialX.value.toDouble()).toFloat())
+        setSpatialY(o.optDouble("bxY", spatialY.value.toDouble()).toFloat())
+        setBarrxDistance(o.optDouble("bxDist", barrxDistance.value.toDouble()).toFloat())
+        setBarrxOrbitRadius(o.optDouble("bxOrbit", barrxOrbitRadius.value.toDouble()).toFloat())
+        if (applyEq) {
+            setEqualizerEnabled(o.optBoolean("eqOn", equalizerEnabled.value))
+            val bandsArr = o.optJSONArray("eqBands")
+            if (bandsArr != null && bandsArr.length() > 0) {
+                val bands = MutableList(bandsArr.length()) { i -> bandsArr.optDouble(i, 0.0).toFloat() }
+                setEqualizerBands(bands)
+            } else {
+                val preset = runCatching { EqualizerPreset.valueOf(o.optString("eqPreset", equalizerPreset.value.name)) }.getOrDefault(equalizerPreset.value)
+                setEqualizerPreset(preset)
+            }
+        }
+    }
+
+    fun saveCurrentDeviceAudioProfile(deviceKey: String, deviceLabel: String) {
+        if (deviceKey.isBlank()) return
+        val arr = runCatching { org.json.JSONArray(deviceAudioProfilesJson.value) }.getOrDefault(org.json.JSONArray())
+        val next = org.json.JSONArray()
+        val obj = currentSpatialJson().apply {
+            put("key", deviceKey)
+            put("label", deviceLabel)
+        }
+        next.put(obj)
+        for (i in 0 until arr.length()) {
+            val it = arr.optJSONObject(i) ?: continue
+            if (it.optString("key") == deviceKey) continue
+            if (next.length() >= 5) break
+            next.put(it)
+        }
+        setDeviceAudioProfilesJson(next.toString())
+    }
+
+    fun removeDeviceAudioProfile(deviceKey: String) {
+        val arr = runCatching { org.json.JSONArray(deviceAudioProfilesJson.value) }.getOrDefault(org.json.JSONArray())
+        val next = org.json.JSONArray()
+        for (i in 0 until arr.length()) {
+            val it = arr.optJSONObject(i) ?: continue
+            if (it.optString("key") == deviceKey) continue
+            next.put(it)
+        }
+        setDeviceAudioProfilesJson(next.toString())
+    }
+
+    fun applyDeviceAudioProfile(deviceKey: String): Boolean {
+        val arr = runCatching { org.json.JSONArray(deviceAudioProfilesJson.value) }.getOrDefault(org.json.JSONArray())
+        for (i in 0 until arr.length()) {
+            val it = arr.optJSONObject(i) ?: continue
+            if (it.optString("key") == deviceKey) {
+                applySpatialJson(it, applyEq = true)
+                return true
+            }
+        }
+        return false
+    }
+
+    fun savedDeviceProfileLabel(deviceKey: String): String? {
+        val arr = runCatching { org.json.JSONArray(deviceAudioProfilesJson.value) }.getOrDefault(org.json.JSONArray())
+        for (i in 0 until arr.length()) {
+            val it = arr.optJSONObject(i) ?: continue
+            if (it.optString("key") == deviceKey) return it.optString("label", deviceKey)
+        }
+        return null
+    }
+
+    fun saveSpatialForTrack(trackKey: String) {
+        if (trackKey.isBlank()) return
+        val root = runCatching { org.json.JSONObject(trackSpatialMemoryJson.value) }.getOrDefault(org.json.JSONObject())
+        root.put(trackKey, currentSpatialJson().apply { put("ts", System.currentTimeMillis()) })
+        // cap size
+        val keys = root.keys().asSequence().toList()
+        if (keys.size > 120) {
+            val sorted = keys.sortedBy { k -> root.optJSONObject(k)?.optLong("ts", 0L) ?: 0L }
+            sorted.take(keys.size - 120).forEach { root.remove(it) }
+        }
+        setTrackSpatialMemoryJson(root.toString())
+    }
+
+    fun applySpatialForTrack(trackKey: String): Boolean {
+        if (trackKey.isBlank()) return false
+        val root = runCatching { org.json.JSONObject(trackSpatialMemoryJson.value) }.getOrDefault(org.json.JSONObject())
+        val o = root.optJSONObject(trackKey) ?: return false
+        applySpatialJson(o, applyEq = false)
+        return true
     }
 
     /** Applies a finished Earprint 30-second listening test (dB trims per band). */
@@ -3358,6 +3554,11 @@ object AppSettings {
     private const val KEY_EARPRINT_BASS_DB = "earprint_bass_db"
     private const val KEY_EARPRINT_MID_DB = "earprint_mid_db"
     private const val KEY_EARPRINT_TREBLE_DB = "earprint_treble_db"
+    private const val KEY_SPATIAL_SAFE_GUARD = "spatial_safe_guard"
+    private const val KEY_SPATIAL_LOUDNESS_MATCH = "spatial_loudness_match"
+    private const val KEY_REMEMBER_SPATIAL_PER_TRACK = "remember_spatial_per_track"
+    private const val KEY_DEVICE_AUDIO_PROFILES = "device_audio_profiles"
+    private const val KEY_TRACK_SPATIAL_MEMORY = "track_spatial_memory"
     private const val KEY_BARRX_DISTANCE = "barrx_distance"
     private const val KEY_BARRX_AUTO_MOTION = "barrx_auto_motion"
     private const val KEY_BARRX_ORBIT_RADIUS = "barrx_orbit_radius"

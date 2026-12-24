@@ -202,6 +202,19 @@ internal fun ThreeDAudioFolderScreen(
             }
         }
 
+        SettingsGroup(header = "Scene") {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("default" to "Default", "vocal" to "Vocal", "bass" to "Bass", "live" to "Live", "movie" to "Movie").forEach { (key, label) ->
+                        val selected = false
+                        Box(
+                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(MaterialTheme.colorScheme.surface).clickable { AppSettings.applySpatialScene(key) }.padding(horizontal = 14.dp, vertical = 9.dp)
+                        ) { Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface) }
+                    }
+                }
+            }
+        }
+
         SettingsGroup(header = "Model") {
             Column(Modifier.padding(vertical = 12.dp)) {
                 Row(
@@ -310,6 +323,87 @@ internal fun ThreeDAudioFolderScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            }
+        }
+
+        SettingsGroup(header = "Options") {
+            SettingsSubRow(
+                title = "Remember this song",
+                subtitle = "Auto-apply saved 3D setup for songs/albums.",
+                checked = AppSettings.rememberSpatialPerTrack.collectAsStateWithLifecycle().value,
+                onCheckedChange = { enabled ->
+                    AppSettings.setRememberSpatialPerTrack(enabled)
+                    if (enabled) {
+                        val id = AppSettings.currentPlayingMediaId
+                        if (!id.isNullOrBlank()) AppSettings.saveSpatialForTrack(id)
+                    }
+                },
+            )
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface).clickable {
+                    val id = AppSettings.currentPlayingMediaId
+                    if (!id.isNullOrBlank()) { AppSettings.saveSpatialForTrack(id); Toast.makeText(context, "Saved for this song", Toast.LENGTH_SHORT).show() }
+                    else Toast.makeText(context, "No song playing", Toast.LENGTH_SHORT).show()
+                }.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    Text("Save song", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
+                Box(modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface).clickable {
+                    val album = AppSettings.currentPlayingAlbumId
+                    if (!album.isNullOrBlank()) { AppSettings.saveSpatialForTrack("album:$album"); Toast.makeText(context, "Saved for this album", Toast.LENGTH_SHORT).show() }
+                    else Toast.makeText(context, "No album playing", Toast.LENGTH_SHORT).show()
+                }.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    Text("Save album", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            RowDivider()
+            SettingsSubRow(
+                title = "Safe bass & clarity",
+                checked = AppSettings.spatialSafeGuard.collectAsStateWithLifecycle().value,
+                onCheckedChange = { AppSettings.setSpatialSafeGuard(it) },
+            )
+            RowDivider()
+            SettingsSubRow(
+                title = "Loudness-matched compare",
+                checked = AppSettings.spatialLoudnessMatch.collectAsStateWithLifecycle().value,
+                onCheckedChange = { AppSettings.setSpatialLoudnessMatch(it) },
+            )
+            RowDivider()
+            val deviceName = AirPodsGate.connectedRtsOutputName(context) ?: "This device"
+            val deviceKey = deviceName
+            val savedLabel = AppSettings.savedDeviceProfileLabel(deviceKey)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text("Device profile", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    if (savedLabel != null) "$deviceName · saved" else "$deviceName · no saved profile",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(panelAccent.copy(alpha = 0.16f)).clickable {
+                            AppSettings.saveCurrentDeviceAudioProfile(deviceKey, deviceName)
+                            Toast.makeText(context, "Saved for $deviceName", Toast.LENGTH_SHORT).show()
+                        }.padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) { Text("Save", color = panelAccent, style = MaterialTheme.typography.labelLarge) }
+                    Box(
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface).clickable {
+                            val ok = AppSettings.applyDeviceAudioProfile(deviceKey)
+                            Toast.makeText(context, if (ok) "Applied profile" else "No saved profile", Toast.LENGTH_SHORT).show()
+                        }.padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) { Text("Apply", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface) }
+                    if (savedLabel != null) {
+                        Box(
+                            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface).clickable {
+                                AppSettings.removeDeviceAudioProfile(deviceKey)
+                                Toast.makeText(context, "Removed profile", Toast.LENGTH_SHORT).show()
+                            }.padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) { Text("Remove", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
                 }
             }
         }

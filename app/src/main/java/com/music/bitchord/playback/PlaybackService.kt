@@ -1409,6 +1409,17 @@ class PlaybackService : MediaLibraryService() {
             // The new track's subtitle and queue title now, not on the next lyric tick:
             // that ticker only runs while playing, so a change while paused kept the old ones.
             updateLyricSubtitle()
+            AppSettings.currentPlayingMediaId = mediaItem?.mediaId
+            AppSettings.currentPlayingAlbumId = mediaItem?.mediaMetadata?.extras?.getString("albumId")
+                ?: mediaItem?.mediaMetadata?.albumTitle?.toString()?.let { "album:$it" }
+            if (AppSettings.rememberSpatialPerTrack.value) {
+                val trackId = mediaItem?.mediaId
+                val albumId = AppSettings.currentPlayingAlbumId
+                val applied = if (!trackId.isNullOrBlank()) AppSettings.applySpatialForTrack(trackId) else false
+                if (!applied && !albumId.isNullOrBlank()) {
+                    AppSettings.applySpatialForTrack("album:$albumId")
+                }
+            }
             // A quality swap replaces the playing item, which Media3
             // reports here as a playlist change â€” indistinguishable, from
             // this callback's point of view, from the queue moving on. It
@@ -8853,6 +8864,12 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.spatialBypass.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
+            AppSettings.spatialSafeGuard.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.spatialLoudnessMatch.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
             AppSettings.customSpatialWidth.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
@@ -8969,7 +8986,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun applySpatialAudioEnabled() {
         val bypassed = AppSettings.spatialBypass.value
-        val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos && !bypassed
+        val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
         val autoSpatial = AppSettings.autoSpatial.value
         val mode = if (autoSpatial) {
             8 // Auto-Spatial: the processor analyses the song and picks a mode
@@ -8985,6 +9002,8 @@ class PlaybackService : MediaLibraryService() {
         val mix = AppSettings.spatialMix.value
         val room = AppSettings.spatialRoom.value
         val comfort = AppSettings.spatialComfort.value
+        val safeGuard = AppSettings.spatialSafeGuard.value
+        val loudnessMatch = AppSettings.spatialLoudnessMatch.value
         val earOn = AppSettings.earprintEnabled.value
         val earBass = if (earOn) AppSettings.earprintBassDb.value else 0f
         val earMid = if (earOn) AppSettings.earprintMidDb.value else 0f
@@ -9046,6 +9065,12 @@ class PlaybackService : MediaLibraryService() {
         spatialAudioProcessorB.roomDamping = room.damping
         spatialAudioProcessorA.comfortMode = comfort
         spatialAudioProcessorB.comfortMode = comfort
+        spatialAudioProcessorA.safeGuard = safeGuard
+        spatialAudioProcessorB.safeGuard = safeGuard
+        spatialAudioProcessorA.loudnessMatch = loudnessMatch
+        spatialAudioProcessorB.loudnessMatch = loudnessMatch
+        spatialAudioProcessorA.bypass = bypassed
+        spatialAudioProcessorB.bypass = bypassed
         spatialAudioProcessorA.earprintBassDb = earBass
         spatialAudioProcessorB.earprintBassDb = earBass
         spatialAudioProcessorA.earprintMidDb = earMid

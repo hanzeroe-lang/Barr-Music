@@ -106,6 +106,12 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     @Volatile var roomDamping: Float = 1f
     /** Crossfeed/comfort mode: softens hard pans and harsh highs. */
     @Volatile var comfortMode: Boolean = false
+    /** Safe guard: tame bass boom and harsh highs. */
+    @Volatile var safeGuard: Boolean = false
+    /** Loudness-match bypass/compare by trimming processed level slightly. */
+    @Volatile var loudnessMatch: Boolean = true
+    /** A/B bypass (output dry signal) while keeping processor state ready. */
+    @Volatile var bypass: Boolean = false
     /** Earprint per-band trims in dB (applied at the output stage). */
     @Volatile var earprintBassDb: Float = 0f
     @Volatile var earprintMidDb: Float = 0f
@@ -562,11 +568,28 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
      * processor, never inside Auto-Spatial children, so effects cannot stack.
      */
     private fun postProcess(dryL: Float, dryR: Float, wetL: Float, wetR: Float): Pair<Float, Float> {
-        val targetMix = mix.coerceIn(0f, 1f)
+        val targetMix = if (bypass) 0f else mix.coerceIn(0f, 1f)
         mixSm += 0.004f * (targetMix - mixSm)
         if (mixSm < 0.0005f) mixSm = 0f
         var l = dryL + (wetL - dryL) * mixSm
         var r = dryR + (wetR - dryR) * mixSm
+        if (bypass) {
+            if (loudnessMatch) {
+                val g = 0.92f
+                l = dryL * g; r = dryR * g
+            } else {
+                l = dryL; r = dryR
+            }
+            if (!l.isFinite() || !r.isFinite()) return dryL to dryR
+            val peak = max(abs(l), abs(r))
+            if (peak > 0.98f) { val g = 0.98f / peak; return (l * g) to (r * g) }
+            return l to r
+        }
+        if (safeGuard) {
+            val lowL = l * 0.25f + earLowL * 0.75f
+            val lowR = r * 0.25f + earLowR * 0.75f
+            l -= lowL * 0.06f; r -= lowR * 0.06f
+        }
         if (comfortMode) {
             // Gentle crossfeed + softened top + narrower hard pans so older or
             // harshly panned recordings stay comfortable over long sessions.
