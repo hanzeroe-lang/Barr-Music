@@ -2111,6 +2111,21 @@ fun SettingsScreen(
                         onClick = onLyricsSources,
                     )
                 }
+                val hideLyricsActionsTitle = "Hide lyrics actions"
+                row(hideLyricsActionsTitle, "lyrics", "hide", "actions", "translate", "romanize") {
+                    SettingsRow(
+                        icon = SfIcons.Translate,
+                        title = hideLyricsActionsTitle,
+                        subtitle = "Hides the translate and romanize buttons over the lyrics",
+                        trailing = {
+                            IosSwitch(
+                                checked = hideLyricsActions,
+                                onCheckedChange = AppSettings::setHideLyricsActions,
+                            )
+                        },
+                        onClick = { AppSettings.setHideLyricsActions(!hideLyricsActions) },
+                    )
+                }
                 val translationLanguageTitle = stringResource(R.string.translation_language)
                 row(translationLanguageTitle, "lyrics", "translate") {
                     SettingsRow(

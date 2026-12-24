@@ -844,7 +844,7 @@ object AppSettings {
      * reaches third-party lyric databases for every track played, so it stays
      * a switch, and [lyricsSources] narrows which of them get asked.
      */
-    val hideLyricsActions = MutableStateFlow(true)
+    val hideLyricsActions = MutableStateFlow(false)
     val liquidGlassChromaticAberration = MutableStateFlow(true)
     /** How frosted the liquid glass tint is (0.10 = transparent, 0.50 = frosted). */
     val liquidGlassOpacity = MutableStateFlow(0.22f)
@@ -1486,7 +1486,7 @@ object AppSettings {
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
             )
         }.getOrDefault(LastPlayerScreen.MAIN)
-        hideLyricsActions.value = prefs.getBoolean(KEY_HIDE_LYRICS_ACTIONS, true)
+        hideLyricsActions.value = prefs.getBoolean(KEY_HIDE_LYRICS_ACTIONS, false)
         liquidGlassChromaticAberration.value = prefs.getBoolean(KEY_LIQUID_GLASS_CHROMATIC_ABERRATION, true)
         liquidGlassOpacity.value = prefs.getFloat(KEY_LIQUID_GLASS_OPACITY, 0.22f).coerceIn(0.10f, 0.50f)
         syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
