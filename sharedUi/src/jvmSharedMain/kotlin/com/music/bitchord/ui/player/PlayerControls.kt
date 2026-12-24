@@ -374,7 +374,11 @@ internal fun PlaybackQualityLabel(
     val metered by PlayerSettings.meteredConnection.collectAsStateWithLifecycle()
     val ceilingOverride by PlayerSettings.streamCeilingOverride.collectAsStateWithLifecycle()
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
+    val spatialEnabled by PlayerSettings.spatialAudioEnabled.collectAsStateWithLifecycle()
     val spatialMode by PlayerSettings.spatialAudioMode.collectAsStateWithLifecycle()
+    // Spatial names only replace the normal quality badge while spatial audio
+    // is actually switched on; with it off the player shows Lossless/Hi-Res.
+    val spatialActive = spatialEnabled
     // Whether this playback session is even asking for a lossless stream ÃƒÆ’Â¢ÃƒÂ¢Ã¢â‚¬Å¡Â¬ÃƒÂ¢Ã¢â€šÂ¬Â the
     // same computation SourceResolver.requestForNow() makes, mirrored here so
     // "Loading lossless" only appears when a lossless fetch is actually in
@@ -395,10 +399,10 @@ internal fun PlaybackQualityLabel(
         stillRacing = song.videoId in racingLossless,
         losslessRequested = effectiveQuality == AudioQuality.LOSSLESS,
         nerdStats = nerdStats,
-        spatialAtmosSelected = spatialMode == 1,
-        spatialDtsxSelected = spatialMode == 5,
-        spatialBarrxSelected = spatialMode == 6,
-        spatialPdsSelected = spatialMode == 7,
+        spatialAtmosSelected = spatialActive && spatialMode == 1,
+        spatialDtsxSelected = spatialActive && spatialMode == 5,
+        spatialBarrxSelected = spatialActive && spatialMode == 6,
+        spatialPdsSelected = spatialActive && spatialMode == 7,
         modifier = modifier,
     )
 }
@@ -2365,7 +2369,7 @@ private fun LosslessOrStats(
         spatialPdsSelected && nerdStats?.isLossless == true -> LosslessLabel(
             text = "PDS: HD",
             animated = true,
-            iconPainter = painterResource(Res.drawable.ic_lossless),
+            iconPainter = painterResource(Res.drawable.ic_logo_badge),
             modifier = modifier,
         )
         nerdStats?.isLossless == true -> LosslessLabel(

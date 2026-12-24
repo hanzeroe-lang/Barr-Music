@@ -346,14 +346,15 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             // 5) Mix dry + reflections + tail. Close = tactile and in-head;
             //    far = recessed, wetter, roomier.
             val dryG = (if (pds) 0.80f else 0.86f) - 0.16f * dist
-            val wetG = (if (pds) 0.22f else 0.14f) + 0.40f * dist
-            val tailG = (if (pds) 0.24f else 0.16f) + 0.44f * dist
+            val wetG = (if (pds) 0.20f else 0.14f) + 0.40f * dist
+            val tailG = (if (pds) 0.22f else 0.16f) + 0.44f * dist
             var outL = dffL * dryG + reflL * wetG + bxTailLpL * tailG
             var outR = dffR * dryG + reflR * wetG + bxTailLpR * tailG
 
             // Tight centered bass, added once at a controlled level. PDS: HD
-            // carries a noticeably fuller low end.
-            val bassG = if (pds) 1.16f else 0.78f
+            // carries a noticeably fuller, softer low end without driving the
+            // mix into saturation.
+            val bassG = if (pds) 0.95f else 0.78f
             outL += bass * bassG
             outR += bass * bassG
 
@@ -407,30 +408,40 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
             outL = outL - bxMudL * mudCut + airL * airAmt
             outR = outR - bxMudR * mudCut + airR * airAmt
 
-            if (pds) {
-                // Rich harmonic warmth: soft saturation thickens the body and
-                // rounds peaks instead of letting them clip.
-                outL = kotlin.math.tanh(outL * 1.22f) / 1.05f
-                outR = kotlin.math.tanh(outR * 1.22f) / 1.05f
-            }
-
             // 9) RTS: 3D runs 3 dB under the other modes for a softer, cleaner
             //    balance, then a smooth stereo-linked limiter catches any rare
             //    peaks with gain reduction instead of waveshaper crunch.
-            //    PDS: HD is deliberately louder, with a slightly higher ceiling.
-            val master = if (pds) 0.96f else 0.708f
+            //    PDS: HD is a touch louder than RTS: 3D, but the signal stays
+            //    linear until a high knee; only rare peaks get gently rounded
+            //    toward its ceiling. No waveshaping of the whole mix, so it
+            //    stays smooth and soft instead of crackling at the ceiling.
+            val master = if (pds) 0.80f else 0.708f
             outL *= master
             outR *= master
-            val ceiling = if (pds) 0.95f else 0.90f
-            val peak = max(abs(outL), abs(outR))
-            val targetGain = if (peak > ceiling) ceiling / peak else 1f
-            if (targetGain < bxLimGain) {
-                bxLimGain = targetGain
+            if (pds) {
+                val knee = 0.76f
+                val ceiling = 0.90f
+                fun roundPeak(v: Float): Float {
+                    val av = abs(v)
+                    return if (av <= knee) v else {
+                        val span = ceiling - knee
+                        kotlin.math.sign(v) * (knee + span * kotlin.math.tanh((av - knee) / span))
+                    }
+                }
+                outL = roundPeak(outL)
+                outR = roundPeak(outR)
             } else {
-                bxLimGain += (if (pds) 0.0012f else 0.0008f) * (targetGain - bxLimGain)
+                val ceiling = 0.90f
+                val peak = max(abs(outL), abs(outR))
+                val targetGain = if (peak > ceiling) ceiling / peak else 1f
+                if (targetGain < bxLimGain) {
+                    bxLimGain = targetGain
+                } else {
+                    bxLimGain += 0.0008f * (targetGain - bxLimGain)
+                }
+                outL *= bxLimGain
+                outR *= bxLimGain
             }
-            outL *= bxLimGain
-            outR *= bxLimGain
 
             i0 = (i0 + 1) % dL.size; i1 = (i1 + 1) % dL.size; i2 = (i2 + 1) % dL.size; i3 = (i3 + 1) % dL.size; i4 = (i4 + 1) % dL.size
             e1 = (e1 + 1) % eL.size; e2 = (e2 + 1) % eL.size; e3 = (e3 + 1) % eL.size

@@ -307,7 +307,9 @@ interface PlayerSettingsSource {
     /** Hide the device status bar while the player is up. Always false where there is none. */
     val hideStatusBar: StateFlow<Boolean>
     val hideLyricsActions: StateFlow<Boolean>
-    /** Spatial audio mode: 0=Enhanced,1=Dolby Atmos,2=Spatial Audio,3=Cinema 4DX,4=Sony 360. */
+    /** Whether spatial audio processing is switched on for playback. */
+    val spatialAudioEnabled: StateFlow<Boolean>
+    /** Spatial audio mode: 1=Atmos, 2=Spatial Audio, 3=Cinema 4DX, 5=DTS:X, 6=RTS: 3D, 7=PDS: HD. */
     val spatialAudioMode: StateFlow<Int>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     val playerTheme: StateFlow<PlayerTheme>

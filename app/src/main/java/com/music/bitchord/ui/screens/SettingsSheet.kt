@@ -702,23 +702,31 @@ fun SettingsScreen(
                 // second is true. The stored preference is left untouched either
                 // way â€” see [AppSettings.dolbyAtmos].
                 row("Spatial Audio [Beta]", "spatial", "3d", "surround", "atmos") {
+                    fun lockedMessage(mode: SpatialAudioMode): String? = when (mode) {
+                        SpatialAudioMode.BARRX_PRO -> if (!com.music.bitchord.playback.AirPodsGate.isRtsOutputAvailable(context)) {
+                            "RTS: 3D requires AirPods or wired headphones. Connect one and scan to enable."
+                        } else {
+                            null
+                        }
+                        SpatialAudioMode.SURROUND -> if (!com.music.bitchord.playback.AirPodsGate.isAirPodsConnected(context)) {
+                            "Spatial Audio requires AirPods. Connect AirPods to enable."
+                        } else {
+                            null
+                        }
+                        else -> null
+                    }
                     BypassedByBitPerfect(bitPerfectReady) {
                         SettingsRow(
                             icon = SfIcons.SurroundSound,
                             title = "Spatial Audio [Beta]",
-                            subtitle = if (spatialAudio) "${spatialAudioMode.label}: ${spatialAudioMode.detail}" else "Immersive 3D soundstage for any headphones. Off by default.",
+                            subtitle = if (spatialAudio) "${spatialAudioMode.label}: ${spatialAudioMode.detail}" else "Immersive 3D soundstage for headphones. Off by default.",
                             trailing = {
                                 IosSwitch(
                                     checked = spatialAudio,
                                     onCheckedChange = { enabled ->
-                                        if (enabled && spatialAudioMode == SpatialAudioMode.BARRX_PRO &&
-                                            com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context) == null
-                                        ) {
-                                            android.widget.Toast.makeText(
-                                                context,
-                                                "RTS 3D requires AirPods. Connect AirPods and scan to enable.",
-                                                android.widget.Toast.LENGTH_SHORT,
-                                            ).show()
+                                        val blocked = if (enabled) lockedMessage(spatialAudioMode) else null
+                                        if (blocked != null) {
+                                            Toast.makeText(context, blocked, Toast.LENGTH_SHORT).show()
                                         } else {
                                             AppSettings.setSpatialAudio(enabled)
                                         }
@@ -727,14 +735,9 @@ fun SettingsScreen(
                             },
                             onClick = {
                                 val next = !spatialAudio
-                                if (next && spatialAudioMode == SpatialAudioMode.BARRX_PRO &&
-                                    com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context) == null
-                                ) {
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        "RTS 3D requires AirPods. Connect AirPods and scan to enable.",
-                                        android.widget.Toast.LENGTH_SHORT,
-                                    ).show()
+                                val blocked = if (next) lockedMessage(spatialAudioMode) else null
+                                if (blocked != null) {
+                                    Toast.makeText(context, blocked, Toast.LENGTH_SHORT).show()
                                 } else {
                                     AppSettings.setSpatialAudio(next)
                                 }
@@ -762,29 +765,41 @@ fun SettingsScreen(
                                         fadeOut(tween(120)),
                                 ) {
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        val airPodsAvailable = com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context) != null
+                                        val airPodsAvailable = com.music.bitchord.playback.AirPodsGate.isAirPodsConnected(context)
+                                        val rtsAvailable = com.music.bitchord.playback.AirPodsGate.isRtsOutputAvailable(context)
                                         SpatialAudioMode.entries.forEach { mode ->
                                             val selected = mode == spatialAudioMode
-                                            val rtsLocked = mode == SpatialAudioMode.BARRX_PRO && !airPodsAvailable
+                                            val rtsLocked = mode == SpatialAudioMode.BARRX_PRO && !rtsAvailable
+                                            val spatialLocked = mode == SpatialAudioMode.SURROUND && !airPodsAvailable
+                                            val locked = rtsLocked || spatialLocked
+                                            val lockedDetail = when {
+                                                rtsLocked -> "Connect AirPods or wired headphones to use RTS: 3D"
+                                                spatialLocked -> "Connect AirPods to use Spatial Audio"
+                                                else -> null
+                                            }
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clip(RoundedCornerShape(12.dp))
                                                     .clickable {
-                                                        if (mode == SpatialAudioMode.BARRX_PRO) {
-                                                            val airPods = com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context)
-                                                            if (airPods == null) {
-                                                                android.widget.Toast.makeText(
-                                                                    context,
-                                                                    "AirPods not detected. Connect your AirPods, then scan again.",
-                                                                    android.widget.Toast.LENGTH_SHORT,
-                                                                ).show()
-                                                                return@clickable
+                                                        val blocked = when (mode) {
+                                                            SpatialAudioMode.BARRX_PRO -> if (!com.music.bitchord.playback.AirPodsGate.isRtsOutputAvailable(context)) {
+                                                                "AirPods or wired headphones not detected. Connect one, then scan again."
+                                                            } else {
+                                                                null
                                                             }
-                                                            com.music.bitchord.playback.RtsAirPodsGuard.markManualRtsSelection()
-                                                        } else {
-                                                            com.music.bitchord.playback.RtsAirPodsGuard.markManualRtsSelection()
+                                                            SpatialAudioMode.SURROUND -> if (!com.music.bitchord.playback.AirPodsGate.isAirPodsConnected(context)) {
+                                                                "AirPods not detected. Connect your AirPods to use Spatial Audio."
+                                                            } else {
+                                                                null
+                                                            }
+                                                            else -> null
                                                         }
+                                                        if (blocked != null) {
+                                                            Toast.makeText(context, blocked, Toast.LENGTH_SHORT).show()
+                                                            return@clickable
+                                                        }
+                                                        com.music.bitchord.playback.RtsAirPodsGuard.markManualRtsSelection()
                                                         AppSettings.setSpatialAudioMode(mode)
                                                         spatialModeListOpen = false
                                                         settingsScope.launch {
@@ -807,20 +822,30 @@ fun SettingsScreen(
                                                                     .padding(end = 5.dp),
                                                             )
                                                         }
+                                                        if (mode == SpatialAudioMode.PDS_HD) {
+                                                            Image(
+                                                                painter = painterResource(R.drawable.ic_logo),
+                                                                contentDescription = null,
+                                                                modifier = Modifier
+                                                                    .width(20.dp)
+                                                                    .height(13.dp)
+                                                                    .padding(end = 5.dp),
+                                                            )
+                                                        }
                                                         Text(
                                                             mode.label,
                                                             style = MaterialTheme.typography.bodyMedium,
                                                             color = when {
-                                                                rtsLocked -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                                                locked -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                                                 selected -> MaterialTheme.colorScheme.primary
                                                                 else -> MaterialTheme.colorScheme.onSurface
                                                             },
                                                         )
                                                     }
                                                     Text(
-                                                        if (rtsLocked) "Connect AirPods to use RTS 3D" else mode.detail,
+                                                        lockedDetail ?: mode.detail,
                                                         style = MaterialTheme.typography.bodySmall,
-                                                        color = if (rtsLocked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        color = if (locked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f) else MaterialTheme.colorScheme.onSurfaceVariant,
                                                     )
                                                 }
                                                 if (selected) {
@@ -865,6 +890,16 @@ fun SettingsScreen(
                                                                 .padding(end = 5.dp),
                                                         )
                                                     }
+                                                    if (spatialAudioMode == SpatialAudioMode.PDS_HD) {
+                                                        Image(
+                                                            painter = painterResource(R.drawable.ic_logo),
+                                                            contentDescription = null,
+                                                            modifier = Modifier
+                                                                .width(20.dp)
+                                                                .height(13.dp)
+                                                                .padding(end = 5.dp),
+                                                        )
+                                                    }
                                                     Text(spatialAudioMode.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                                                 }
                                                 Text(spatialAudioMode.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -875,26 +910,22 @@ fun SettingsScreen(
                                         }
 
                                         if (spatialAudioMode == SpatialAudioMode.SURROUND) {
-                                            Text("BarrMusic Surround-Sound is tuned for clean, Apple-like 3D depth and instrument layering (no direction gimmicks).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                            Text("Spatial Audio is Apple's own AirPods-only model. Connect AirPods to use it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                         }
                                         if (spatialAudioMode == SpatialAudioMode.PDS_HD) {
-                                            Text("PDS: HD uses the RTS: 3D engine with constant automatic rotation, extra loudness, deeper bass and richer warmth. No controls needed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                            Text("PDS: HD is a softer optimised version of RTS 3D, optimised to work on any device. It always rotates automatically and has no controls.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                         }
                                         if (spatialAudioMode == SpatialAudioMode.BARRX_PRO) {
                                             val bxAccent = Color(0xFF34C759)
                                             val bxBg = Color(0xFF1B1B1D)
                                             val bxLabel = Color(0xFF8E8E93)
-                                            var airPodsName by remember { mutableStateOf(com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context)) }
+                                            var rtsOutputName by remember { mutableStateOf(com.music.bitchord.playback.AirPodsGate.connectedRtsOutputName(context)) }
                                             LaunchedEffect(Unit) {
-                                                val found = com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context)
-                                                airPodsName = found
+                                                val found = com.music.bitchord.playback.AirPodsGate.connectedRtsOutputName(context)
+                                                rtsOutputName = found
                                                 if (found == null && spatialAudio) {
-                                                    AppSettings.setSpatialAudio(false)
-                                                    android.widget.Toast.makeText(
-                                                        context,
-                                                        "RTS 3D disabled: AirPods not detected.",
-                                                        android.widget.Toast.LENGTH_SHORT,
-                                                    ).show()
+                                                    // Let the guard auto-switch to the any-device fallback.
+                                                    com.music.bitchord.playback.RtsAirPodsGuard.enforceNow(context)
                                                 }
                                             }
                                             Column(
@@ -906,28 +937,28 @@ fun SettingsScreen(
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                             ) {
                                                 Text(
-                                                    text = if (airPodsName != null) "AirPods connected: $airPodsName" else "AirPods required for RTS 3D",
+                                                    text = if (rtsOutputName != null) "RTS: 3D ready: $rtsOutputName" else "AirPods or wired headphones required for RTS: 3D",
                                                     style = MaterialTheme.typography.labelMedium,
-                                                    color = if (airPodsName != null) Color(0xFF8FE3A1) else Color(0xFFFFB4AB),
+                                                    color = if (rtsOutputName != null) Color(0xFF8FE3A1) else Color(0xFFFFB4AB),
                                                     textAlign = TextAlign.Center,
                                                 )
                                                 Spacer(Modifier.height(8.dp))
                                                 Text(
-                                                    text = if (airPodsName != null) "Scan again" else "Scan AirPods",
+                                                    text = if (rtsOutputName != null) "Scan again" else "Scan headphones",
                                                     style = MaterialTheme.typography.labelLarge,
                                                     color = bxAccent,
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(999.dp))
                                                         .clickable {
-                                                            val found = com.music.bitchord.playback.AirPodsGate.connectedAirPodsName(context)
-                                                            airPodsName = found
+                                                            val found = com.music.bitchord.playback.AirPodsGate.connectedRtsOutputName(context)
+                                                            rtsOutputName = found
                                                             if (found != null) {
                                                                 AppSettings.setSpatialAudio(true)
                                                             }
-                                                            android.widget.Toast.makeText(
+                                                            Toast.makeText(
                                                                 context,
-                                                                if (found != null) "AirPods detected: $found. RTS 3D is ready." else "No AirPods detected. Connect AirPods and try again.",
-                                                                android.widget.Toast.LENGTH_SHORT,
+                                                                if (found != null) "RTS: 3D ready: $found." else "No AirPods or wired headphones detected. Connect one and try again.",
+                                                                Toast.LENGTH_SHORT,
                                                             ).show()
                                                         }
                                                         .padding(horizontal = 14.dp, vertical = 8.dp),

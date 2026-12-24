@@ -115,12 +115,12 @@ enum class BitPerfectMode {
  * a configured source's bit-exact file end up as a file on disk.
  */
 enum class SpatialAudioMode(val label: String, val detail: String) {
-    BARRX_PRO("RTS: 3D", "Flagship 3D dome: far, crisp, tactile, with real-time direction"),
-    PDS_HD("PDS: HD", "RTS-style 3D that auto-rotates constantly: louder, deeper bass, richer warmth"),
-    ATMOS("Dolby Atmos", "Deeper 3D wrap-around, more immersive"),
-    SURROUND("Spatial Audio", "Apple-like 3D depth: layered, crisp, immersive"),
-    CINEMA("Cinema 4DX", "Every instrument placed at a different 3D angle, cinema-like"),
-    DTSX("DTS:X", "Studio-speaker width, externalization, and crisp punch for headphones"),
+    BARRX_PRO("RTS: 3D", "Flagship 3D model from BarrAudio"),
+    PDS_HD("PDS: HD", "A softer optimised version of RTS 3D, optimised to work on any device"),
+    ATMOS("Dolby Atmos", "Dolby's Flagship 3D audio model"),
+    SURROUND("Spatial Audio", "Apple's own AirPods-only model"),
+    CINEMA("Cinema 4DX", "Odeon's cinema stem separation model for richer, more layered 3D sound"),
+    DTSX("DTS:X", "DTS:X is a true 3D soundstage"),
 }
 
 enum class SpatialDirection(val label: String) {
